@@ -86,7 +86,7 @@ async function clPull(first){
   let r=await native.cloud('get');
   if(!r.ok&&r.e==='AUTH'){if(!await clGate('انتهت الجلسة، سجّل الدخول من جديد'))return false;r=await native.cloud('get')}
   if(!r.ok){toast('تعذّر الاتصال بالسحابة: '+r.m);clBadge('err');return false}
-  const rl=await native.cloud('role');if(rl.ok)S.cl.role=rl.v||'';S.cl.ro=clIsRO(S.cl.role);
+  const rl=await native.cloud('role');if(rl.ok)S.cl.role=rl.v||'';await clLoadRoles();S.cl.ro=clIsRO(S.cl.role);try{const m=await native.cloud('me');if(m.ok&&m.v)S.ap.me=m.v}catch{}
   if(!r.v){ // السحابة فارغة
     if(S.cl.role==='admin'){ // السحابة فارغة: رفع تلقائي لمرة واحدة (لا يستبدل شيئًا)
       clBadge('sync','رفع البيانات…');const m=await clUpload();toast(m.slice(0,160));
@@ -232,24 +232,30 @@ Object.assign(act,{
 });
 
 /* ---- إدارة المستخدمين (للمدير) ---- */
-const CL_ROLES=[['admin','المالك (صلاحية شاملة)'],['accountant','المحاسب'],['officer','موظف إدارة الأملاك'],['supervisor','مشرف الصيانة والنظافة'],['pm','مدير مشروع'],['editor','محرر (تعديل كامل)'],['viewer','اطلاع فقط']];
-const clIsRO=r=>{if(r==='viewer')return true;if(r==='admin')return false;const o=((S.db&&S.db.settings&&S.db.settings.rolePerm)||{})[r];if(o&&typeof o.direct==='boolean')return !o.direct;return['accountant','officer','supervisor','pm'].includes(r)};
-const clRoleL=r=>(CL_ROLES.find(x=>x[0]===r)||[0,'بلا دور'])[1];
+const CL_DEF=[{key:'admin',label:'المالك (صلاحية شاملة)',builtin:1,direct:true},{key:'accountant',label:'المحاسب',builtin:1},{key:'officer',label:'موظف إدارة الأملاك',builtin:1},{key:'supervisor',label:'مشرف الصيانة والنظافة',builtin:1,nav:['maint','props','approvals']},{key:'pm',label:'مدير مشروع',builtin:1,scoped:true,nav:['maint','props','approvals','alerts']},{key:'editor',label:'محرر (تعديل كامل)',builtin:1,direct:true},{key:'viewer',label:'اطلاع فقط',builtin:1}];
+const clRoles=()=>S.cl&&S.cl.roles&&S.cl.roles.length?S.cl.roles:CL_DEF;
+const clRole=k=>clRoles().find(x=>x.key===k)||null;
+const clRoleL=r=>(clRole(r)||{label:'بلا دور'}).label;
+const clIsRO=r=>{if(r==='viewer')return true;if(r==='admin')return false;const o=clRole(r);return o?!o.direct:true};
+async function clLoadRoles(){
+  try{const a=await native.cloud('roles'),b=await native.cloud('chains');
+    if(a.ok&&Array.isArray(a.v)&&a.v.length)S.cl.roles=a.v;if(b.ok&&Array.isArray(b.v))S.cl.chains=b.v;
+    if(S.cl.role)S.cl.ro=clIsRO(S.cl.role)}catch{}}
 const clGenPw=()=>{const a='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=crypto.getRandomValues(new Uint32Array(12));return[...b].map(x=>a[x%a.length]).join('')};
 async function clUsersDlg(msg){
   const r=await native.cloud('users',{action:'list'});
   if(!r.ok){toast('تعذّر جلب المستخدمين: '+(r.e==='FORBIDDEN'?'للمدير فقط':r.m));return}
-  const L=r.v.users||[];
+  const L=r.v.users||[];S.cl.unames={};for(const u of L)S.cl.unames[u.id]=u.full_name||u.email;
   const rows=L.map(u=>({cells:[
     `<input class="clun" data-i="${esc(u.id)}" value="${esc(u.full_name||'')}" placeholder="الاسم" style="min-width:150px;width:100%"><div class="mut" style="font-size:12px;margin-top:3px;direction:ltr;text-align:right"><bdi>${esc(u.email)}</bdi>${u.me?' <small>(أنت)</small>':''}</div>`,
-    `<select class="clur" data-i="${esc(u.id)}">${u.role?'':'<option value="" selected>— بلا دور —</option>'}${CL_ROLES.map(([k,l])=>`<option value="${k}"${u.role===k?' selected':''}>${l}</option>`).join('')}</select>`,
-    u.role==='pm'?`<button class="btn sm" data-a="clUProj" data-i="${esc(u.id)}" data-p="${esc((u.projects||[]).join(','))}">المشاريع (${(u.projects||[]).length})</button>`:'<span class="mut">—</span>',
+    `<select class="clur" data-i="${esc(u.id)}">${u.role?'':'<option value="" selected>— بلا دور —</option>'}${clRoles().map(r=>`<option value="${esc(r.key)}"${u.role===r.key?' selected':''}>${esc(r.label)}</option>`).join('')}</select>`,
+    `<button class="btn sm" data-a="clUProj" data-i="${esc(u.id)}" data-p="${esc((u.projects||[]).join(','))}">المشاريع (${(u.projects||[]).length})</button>`,
     u.last_sign_in_at?esc(new Date(u.last_sign_in_at).toLocaleString('ar-SA')):'<span class="mut">لم يدخل بعد</span>',
     `<button class="btn sm p" data-a="clUSave" data-i="${esc(u.id)}">حفظ</button> <button class="btn sm" data-a="clUPw" data-i="${esc(u.id)}" data-e="${esc(u.email)}">كلمة مرور</button> ${u.me?'':`<button class="btn sm dng" data-a="clUDel" data-i="${esc(u.id)}">حذف</button>`}`]}));
   $('#stm').innerHTML=`<div class="dh"><div><h2>إدارة المستخدمين</h2><p>${L.length} مستخدم</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div><div class="db">
-<div class="acts"><button class="btn p" data-a="clUAdd">+ إضافة مستخدم</button></div><p class="sub" id="clumsg" role="status">${msg?esc(msg):''}</p>
+<div class="acts"><button class="btn p" data-a="clUAdd">+ إضافة مستخدم</button><button class="btn" data-a="clRolesDlg">الأدوار والصلاحيات</button><button class="btn" data-a="clChainsDlg">سلاسل الاعتماد</button></div><p class="sub" id="clumsg" role="status">${msg?esc(msg):''}</p>
 ${T([{h:'المستخدم',k:'t'},{h:'الدور',k:'t'},{h:'المشاريع',k:'t'},{h:'آخر دخول',k:'d'},{h:'',k:'ac'}],rows)}
-${rpMatrix()}<h3>ما يستطيعه كل دور</h3>${T([{h:'الدور',k:'t'},{h:'الصلاحيات',k:'t'}],[
+<h3>ما يستطيعه كل دور</h3>${T([{h:'الدور',k:'t'},{h:'الصلاحيات',k:'t'}],[
  {cells:['<b>المالك</b>','صلاحية شاملة: يعدّل مباشرة ويدير المستخدمين، ويعتمد المرحلة الأخيرة في كل سلسلة (أو يتخطى المراحل)']},
  {cells:['<b>المحاسب</b>','يطّلع على كل شيء. يسجّل التحصيلات (إيجار، مياه، صيانة…) بمرفق إلزامي ← اعتماد المالك. يعتمد مرحلة المحاسب في طلبات الموظفين والصيانة']},
  {cells:['<b>موظف إدارة الأملاك</b>','يسجّل دفعات الإيجار وتحصيل المياه والخدمات والاتفاقيات بمرفق إلزامي ← اعتماد المحاسب ثم المالك']},
@@ -266,33 +272,20 @@ async function clUSaveRow(id,quiet){
   if(nm){const r=await native.cloud('users',{action:'setName',user_id:id,full_name:nm.value});if(r.ok)m.push('الاسم');else{ok=false;clUMsg(r.m||'تعذّر حفظ الاسم')}}
   if(rl&&rl.value){const r=await native.cloud('users',{action:'setRole',user_id:id,role:rl.value});if(r.ok)m.push('الدور');else{ok=false;clUMsg(r.m||'تعذّر تغيير الدور');clUsersDlg();return}}
   if(ok)clUMsg('✓ تم حفظ '+m.join(' و')+(nm&&nm.value?' — '+nm.value:''))}
-/* ---------- مصفوفة الصلاحيات القابلة للتعديل (للمالك) ---------- */
-const RP_ROLES=['accountant','officer','supervisor','pm','editor','viewer'];
-function rpMatrix(){
-  const vs=VIEWS.filter(([k])=>k!=='audit'&&k!=='approvals'&&k!=='help');
-  const head=`<tr><th>القسم</th>${RP_ROLES.map(r=>`<th>${esc(clRoleL(r).replace(/ \(.*\)/,''))}</th>`).join('')}</tr>`;
-  const body=vs.map(([k,l])=>`<tr><td>${esc(l)}</td>${RP_ROLES.map(r=>`<td class="d"><input type="checkbox" data-rp="${r}|${k}"${rpNav(r).includes(k)?' checked':''}></td>`).join('')}</tr>`).join('')
-   +`<tr class="grp"><td><b>تعديل مباشر بلا موافقات</b></td>${RP_ROLES.map(r=>`<td class="d"><input type="checkbox" data-rpd="${r}"${r==='viewer'?' disabled':''}${!clIsRO(r)?' checked':''}></td>`).join('')}</tr>`;
-  return `<h3>الصلاحيات حسب العمل</h3><p class="sub">حدّد الأقسام التي يراها كل دور، وهل يعدّل مباشرة أم عبر سلسلة الموافقات. يُحفظ التغيير فورًا ويسري عند دخول المستخدم أو تحديث بياناته. سلاسل الاعتماد (من يعتمد ماذا) ثابتة من الخادم.</p><div class="tw"><table class="rpm"><thead>${head}</thead><tbody>${body}</tbody></table></div><div class="acts"><button class="btn" data-a="rpReset">إعادة الإعدادات الافتراضية</button></div>`}
 document.addEventListener('change',async e=>{
   const t=e.target;if(!t.classList)return;
   if(t.classList.contains('clur')||t.classList.contains('clun'))return clUSaveRow(t.dataset.i);
-  if(t.dataset&&(t.dataset.rp||t.dataset.rpd)){
-    const st=S.db.settings;st.rolePerm=st.rolePerm||{};
-    if(t.dataset.rp){const[r,k]=t.dataset.rp.split('|'),o=st.rolePerm[r]=st.rolePerm[r]||{};const s=new Set(rpNav(r));t.checked?s.add(k):s.delete(k);o.nav=[...s]}
-    else{const r=t.dataset.rpd,o=st.rolePerm[r]=st.rolePerm[r]||{};o.direct=t.checked}
-    persist();clUMsg('✓ حُفظت الصلاحيات')}
 });
 Object.assign(act,{
-  clUsers:()=>clUsersDlg(),clUSave:b=>clUSaveRow(b.dataset.i),rpReset:()=>{delete S.db.settings.rolePerm;persist();clUsersDlg('✓ أُعيدت الإعدادات الافتراضية')},
+  clUsers:()=>clUsersDlg(),clUSave:b=>clUSaveRow(b.dataset.i),
   clUProj:b=>{const id=b.dataset.i,sel=new Set((b.dataset.p||'').split(',').filter(Boolean));
-    $('#frm').innerHTML=`<div class="dh"><h2>مشاريع مدير المشروع</h2><button class="x" data-a="fclose" aria-label="إغلاق">✕</button></div><div class="fg"><div class="full remi">يعتمد هذا المستخدم عروض الأسعار وإقفال الصيانة للمشاريع المحددة فقط.</div>${PL().map(([k,n])=>`<label class="full" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-pj="${esc(k)}"${sel.has(k)?' checked':''}> ${esc(n)}</label>`).join('')}</div><div class="ft"><button class="btn p" id="pjSave">حفظ</button><button class="btn" data-a="fclose">إلغاء</button></div>`;
+    $('#frm').innerHTML=`<div class="dh"><h2>مشاريع المستخدم</h2><button class="x" data-a="fclose" aria-label="إغلاق">✕</button></div><div class="fg"><div class="full remi">يرى هذا المستخدم بيانات المشاريع المحددة فقط ويعتمد طلباتها. إن لم تحدد أي مشروع يرى كل المشاريع (عدا الأدوار المقيَّدة بالمشاريع مثل مدير المشروع فلا ترى شيئًا حتى تُسند لها مشاريع).</div>${PL().map(([k,n])=>`<label class="full" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-pj="${esc(k)}"${sel.has(k)?' checked':''}> ${esc(n)}</label>`).join('')}</div><div class="ft"><button class="btn p" id="pjSave">حفظ</button><button class="btn" data-a="fclose">إلغاء</button></div>`;
     $('#frm').showModal();
     $('#pjSave').onclick=async()=>{const ids=[...$('#frm').querySelectorAll('[data-pj]:checked')].map(x=>x.dataset.pj);const r=await native.cloud('users',{action:'setProjects',user_id:id,projects:ids});$('#frm').close();toast(r.ok?'تم حفظ المشاريع':(r.m||'تعذّر الحفظ'));if(r.ok)clUsersDlg()}},
   clUAdd:()=>formDlg({title:'إضافة مستخدم',save:'إنشاء الحساب',vals:{role:'editor',pw:clGenPw()},fields:[
     {k:'email',l:'البريد الإلكتروني',t:'email',full:true},{k:'name',l:'الاسم',full:true},
     {k:'pw',l:'كلمة المرور (10 أحرف فأكثر، انسخها وأعطها له)',t:'text',full:true},
-    {k:'role',l:'الدور',t:'select',opts:CL_ROLES,full:true}],
+    {k:'role',l:'الدور',t:'select',opts:clRoles().map(r=>[r.key,r.label]),full:true}],
     onSave:o=>{
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(o.email))return 'البريد الإلكتروني غير صحيح';
       if(o.pw.length<10)return 'كلمة المرور يجب ألا تقل عن 10 أحرف';

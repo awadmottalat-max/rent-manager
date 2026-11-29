@@ -81,9 +81,9 @@ function svDlg(id){
 const svRefresh=()=>{persist();render();if($('#stm').open&&S.svId&&svById(S.svId))svDlg(S.svId)};
 function svPayForm(id){
   const x=svById(id);if(!x)return;
-  formDlg({title:'تسجيل سداد — '+x.type+' '+x.year+' وحدة '+x.unit,save:'تسجيل',vals:{date:iso(TODAY),amount:svRem(x)||''},fields:[{k:'date',l:'تاريخ السداد',t:'date'},{k:'amount',l:'المبلغ (شامل الضريبة)',t:'number'},{k:'note',l:'ملاحظة / رقم الحوالة',full:1},...(apprMode()?[{k:'files',l:'المرفقات (إلزامية)',t:'files'}]:[])],
+  formDlg({title:'تسجيل سداد — '+x.type+' '+x.year+' وحدة '+x.unit,save:'تسجيل',vals:{date:iso(TODAY),amount:svRem(x)||''},fields:[{k:'date',l:'تاريخ السداد',t:'date'},{k:'amount',l:'المبلغ (شامل الضريبة)',t:'number'},{k:'note',l:'ملاحظة / رقم الحوالة',full:1},...(apprMode('svc_pay')?[{k:'files',l:'المرفقات (إلزامية)',t:'files'}]:[])],
     onSave:o=>{const a=+o.amount;if(!(a>0))return 'أدخل مبلغًا صحيحًا';if(!o.date)return 'أدخل تاريخ السداد';if(a>svRem(x)+0.005)return 'المبلغ أكبر من المتبقي ('+fm(svRem(x))+')';
-      if(apprMode()){if(!(o.files||[]).length)return 'المرفقات إلزامية (إيصال السداد)';apSubmit('svc_pay',x.pid,'سداد '+x.type+' '+x.year+' — وحدة '+x.unit,a,{id:x.id,pay:{id:'q'+uid(),date:o.date,amount:a,note:o.note}},o.files);return}
+      if(apprMode('svc_pay')){if(!(o.files||[]).length)return 'المرفقات إلزامية (إيصال السداد)';apSubmit('svc_pay',x.pid,'سداد '+x.type+' '+x.year+' — وحدة '+x.unit,a,{id:x.id,pay:{id:'q'+uid(),date:o.date,amount:a,note:o.note}},o.files);return}
       (x.pays=x.pays||[]).push({id:'q'+uid(),date:o.date,amount:a,note:o.note});svLog(x,'سداد: '+fm(a));svRefresh();toast('تم تسجيل السداد');setTimeout(()=>svDlg(id),60)}});
   setTimeout(()=>document.getElementById('ff_amount')?.focus(),90);
 }
@@ -98,7 +98,7 @@ function svWaForm(id){
   const ta=document.getElementById('ff_text');if(ta)ta.rows=8;
 }
 function vSvc(){
-  const E=S.sv,all=SV(),pn=id=>P()[id]?.name||'—',q=E.q.toLowerCase();
+  const E=S.sv,all=SV().filter(x=>{const s=scopeSet();return !s||s.has(x.pid)}),pn=id=>P()[id]?.name||'—',q=E.q.toLowerCase();
   const L=all.filter(x=>(MS(E.p,x.pid))&&AO(E.t,z=>x.type===z)&&AO(E.w,z=>x.party===z)&&AO(E.e,z=>x.payee===z)&&AO(E.y,z=>String(x.year)===String(z))&&AO(E.s,z=>z==='open'?svRem(x)>0.005:z==='late'?svLate(x):z==='carry'?svCarry(x):svRem(x)<=0.005)&&(!q||txt(x.unit,x.name,pn(x.pid),x.type,x.no).includes(q))).sort((a,b)=>(+b.year-+a.year)||String(a.unit).localeCompare(String(b.unit),'ar',{numeric:true}));
   const kp=(l,v,i,c,val)=>val==null?`<div class="kp static ${c||''}"><span>${l}</span><b>${v}</b><i>${i||''}</i></div>`:kpf(l,v,'sv.s',val,{i,cls:c==='lt'?'l':c});
   const cols=[{h:'الرقم',k:'d'},{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'النوع',k:'t'},{h:'السنة',k:'d'},{h:'على',k:'t'},{h:'الاسم',k:'t'},{h:'تُدفع إلى',k:'t'},{h:'الإجمالي',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'},{h:'الاستحقاق',k:'d'},{h:'الحالة',k:'d'}];

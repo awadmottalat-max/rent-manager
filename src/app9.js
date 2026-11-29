@@ -45,7 +45,7 @@ function mtForm(id){
     onSave:o=>{
       if(!o.pid||!P()[o.pid])return 'اختر المشروع';if(!o.unit)return 'أدخل رقم الوحدة';if(!mtUnits(o.pid).some(u=>normU(u)===normU(o.unit)))return 'رقم الوحدة غير موجود في المشروع المختار';if(!o.desc)return 'اكتب وصف الطلب';
       if(!numOk(o.cost))return 'التكلفة غير صحيحة';if(o.payer==='tenant'&&Number(o.cost)>0&&!o.due)o.due=iso(TODAY);
-      if(S.cl&&S.cl.on&&S.cl.ro&&S.cl.role==='supervisor'){
+      if(apprMode('mt_quote')){
         if(x)return 'لا يمكن تعديل الطلب مباشرة. استخدم «طلب إقفال» أو راجع مدير المشروع';
         const cx0=mtCtx(o.pid,o.unit);
         apSubmit('mt_quote',o.pid,'عرض سعر '+(o.cat||mtKindL({kind:o.kind}))+' — وحدة '+o.unit,Number(o.cost)||0,{req:{id:'m'+uid(),pid:o.pid,unit:o.unit,kind:o.kind,cat:o.cat,prio:o.prio,date:o.date||iso(TODAY),desc:o.desc,payer:o.payer,cost:Number(o.cost)||0,due:o.payer==='tenant'?o.due:'',vendor:o.vendor,vphone:o.vphone,owner:o.owner||cx0.owner||'',tenant:o.tenant||cx0.tenant||''}},o.files,true);return}
@@ -80,7 +80,7 @@ function mtDlg(id){
     :x.payer==='warranty'?'طلب على الضمان — تتحمله الشركة المالكة للمشروع ولا يُخصم من المالك أو المستأجر.':'';
   const chip=x.status==='done'?'ok':x.status==='cancel'?'':x.prio==='urgent'?'late':'warn';
   $('#stm').innerHTML=`<div class="dh"><div><h2>طلب ${mtKindL(x)} رقم ${x.no} — وحدة ${esc(x.unit)}</h2><p>${esc(p.name)} · ${esc(x.cat||mtKindL(x))} · <span class="ch ${chip}">${MT_STL[x.status]}</span>${x.prio==='urgent'?' <span class="ch late">عاجل</span>':''}</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div>
-<div class="db"><div class="acts"><button class="btn p" data-a="mtEdit" data-i="${x.id}">تعديل الطلب</button>${S.cl&&S.cl.on&&S.cl.role==='supervisor'&&!['done','cancel'].includes(x.status)?`<button class="btn p" data-a="mtClose" data-i="${x.id}">طلب إقفال</button>`:''}<button class="btn" data-a="mtWa" data-i="${x.id}">إرسال للفني عبر واتساب</button><button class="btn" data-a="mtAtt" data-i="${x.id}">المرفقات${(x.files||[]).length?' ('+x.files.length+')':''}</button><button class="btn dng" data-a="mtDel" data-i="${x.id}">حذف</button></div>
+<div class="db"><div class="acts"><button class="btn p" data-a="mtEdit" data-i="${x.id}">تعديل الطلب</button>${apprMode('mt_close')&&!['done','cancel'].includes(x.status)?`<button class="btn p" data-a="mtClose" data-i="${x.id}">طلب إقفال</button>`:''}<button class="btn" data-a="mtWa" data-i="${x.id}">إرسال للفني عبر واتساب</button><button class="btn" data-a="mtAtt" data-i="${x.id}">المرفقات${(x.files||[]).length?' ('+x.files.length+')':''}</button><button class="btn dng" data-a="mtDel" data-i="${x.id}">حذف</button></div>
 <h3>الحالة</h3><div class="acts">${MT_ST.map(([s,l])=>`<button class="btn sm${x.status===s?' p':''}" data-a="mtSt" data-i="${x.id}" data-s="${s}">${l}</button>`).join('')}</div>
 <h3>بيانات الطلب</h3><div class="mtk">${k('المشروع',esc(p.name))}${k('الوحدة',esc(x.unit))}${k('المالك',esc(x.owner))}${k('المستأجر',esc(x.tenant))}${k('النوع / التصنيف',esc(mtKindL(x)+(x.cat?' — '+x.cat:'')))}${k('الأولوية',x.prio==='urgent'?'عاجل':'عادي')}${k('تاريخ الطلب',fs_(x.date))}${k('تاريخ الإنجاز',x.done?fs_(x.done):'')}${k('الجهة المنفذة',esc(x.vendor))}${k('جوال الفني',esc(x.vphone))}</div>
 <p style="margin:10px 0;white-space:pre-wrap">${esc(x.desc)}</p>
@@ -94,8 +94,8 @@ ${(x.notes||[]).length?`<ul class="mtl">${[...x.notes].reverse().map(n=>`<li><sm
 const mtRefresh=()=>{persist();render();if($('#stm').open&&S.mtId&&mtById(S.mtId))mtDlg(S.mtId)};
 function mtPayForm(id){
   const x=mtById(id);if(!x)return;
-  formDlg({title:'تسجيل سداد من المستأجر — طلب '+x.no,save:'تسجيل',vals:{date:iso(TODAY),amount:mtRem(x)||''},fields:[{k:'date',l:'تاريخ السداد',t:'date'},{k:'amount',l:'المبلغ',t:'number'},{k:'note',l:'ملاحظة / رقم الحوالة',full:1},...(apprMode()?[{k:'files',l:'المرفقات (إلزامية)',t:'files'}]:[])],
-    onSave:o=>{const a=+o.amount;if(!(a>0))return 'أدخل مبلغًا صحيحًا';if(!o.date)return 'أدخل تاريخ السداد';if(apprMode()){if(!(o.files||[]).length)return 'المرفقات إلزامية (إيصال السداد)';apSubmit('mt_pay',x.pid,'سداد صيانة — طلب '+x.no+' وحدة '+x.unit,a,{id:x.id,pay:{id:'q'+uid(),date:o.date,amount:a,note:o.note}},o.files);return}
+  formDlg({title:'تسجيل سداد من المستأجر — طلب '+x.no,save:'تسجيل',vals:{date:iso(TODAY),amount:mtRem(x)||''},fields:[{k:'date',l:'تاريخ السداد',t:'date'},{k:'amount',l:'المبلغ',t:'number'},{k:'note',l:'ملاحظة / رقم الحوالة',full:1},...(apprMode('mt_pay')?[{k:'files',l:'المرفقات (إلزامية)',t:'files'}]:[])],
+    onSave:o=>{const a=+o.amount;if(!(a>0))return 'أدخل مبلغًا صحيحًا';if(!o.date)return 'أدخل تاريخ السداد';if(apprMode('mt_pay')){if(!(o.files||[]).length)return 'المرفقات إلزامية (إيصال السداد)';apSubmit('mt_pay',x.pid,'سداد صيانة — طلب '+x.no+' وحدة '+x.unit,a,{id:x.id,pay:{id:'q'+uid(),date:o.date,amount:a,note:o.note}},o.files);return}
 (x.pays=x.pays||[]).push({id:'q'+uid(),date:o.date,amount:a,note:o.note});mtLog(x,'سداد من المستأجر: '+fm(a));mtRefresh();toast('تم تسجيل السداد');setTimeout(()=>mtDlg(id),60)}});
   setTimeout(()=>$('#ff_amount')?.focus(),90);
 }
@@ -109,8 +109,8 @@ function mtWaForm(id){
   const ta=document.getElementById('ff_text');if(ta)ta.rows=8;
 }
 function vMaint(){
-  const E=S.mt,all=MT(),pn=id=>P()[id]?.name||'—';
-  const pmS=S.cl&&S.cl.on&&S.cl.role==='pm'?(S.ap.me&&S.ap.me.projects||[]):null,q=E.q.toLowerCase(),L=all.filter(x=>(!pmS||pmS.includes(x.pid))&&(MS(E.p,x.pid))&&AO(E.k,z=>x.kind===z)&&AO(E.y,z=>x.payer===z)&&AO(E.r,z=>x.prio===z)&&AO(E.c,z=>x.cat===z)&&AO(E.v,z=>x.vendor===z)&&mtPer(x,E.d)&&AO(E.s,z=>z==='open'?mtOpenQ(x):z==='late'?mtLate(x):x.status===z)&&(!q||txt(x.unit,x.tenant,x.owner,x.desc,x.vendor,pn(x.pid),x.no).includes(q)));
+  const E=S.mt,all=MT().filter(x=>{const s=scopeSet();return !s||s.has(x.pid)}),pn=id=>P()[id]?.name||'—';
+  const pmS=null,q=E.q.toLowerCase(),L=all.filter(x=>(!pmS||pmS.includes(x.pid))&&(MS(E.p,x.pid))&&AO(E.k,z=>x.kind===z)&&AO(E.y,z=>x.payer===z)&&AO(E.r,z=>x.prio===z)&&AO(E.c,z=>x.cat===z)&&AO(E.v,z=>x.vendor===z)&&mtPer(x,E.d)&&AO(E.s,z=>z==='open'?mtOpenQ(x):z==='late'?mtLate(x):x.status===z)&&(!q||txt(x.unit,x.tenant,x.owner,x.desc,x.vendor,pn(x.pid),x.no).includes(q)));
   const SO={new:(a,b)=>String(b.date).localeCompare(String(a.date))||b.no-a.no,old:(a,b)=>String(a.date).localeCompare(String(b.date))||a.no-b.no,cost:(a,b)=>mtCost(b)-mtCost(a),urg:(a,b)=>(b.prio==='urgent')-(a.prio==='urgent')||String(a.date).localeCompare(String(b.date))};L.sort(SO[E.o]||SO.new);
   const cats=[...new Set(all.map(x=>x.cat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')),vens=[...new Set(all.map(x=>x.vendor).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
   const open=all.filter(mtOpenQ),sm=(f,g)=>sum(all.filter(f),g);

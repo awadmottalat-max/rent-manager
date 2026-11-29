@@ -1,24 +1,27 @@
 /* الموافقات: طلبات الاعتماد (محاسب ← مالك، موظف ← محاسب ← مالك…) وتطبيق المعتمد منها على البيانات */
 'use strict';
 const AP_KIND={rent_pay:'دفعة إيجار',svc_pay:'سداد رسوم / مياه / خدمات',mt_pay:'سداد صيانة',other_pay:'تحصيل آخر',agreement:'اتفاقية',mt_quote:'عرض سعر صيانة',mt_close:'إقفال طلب صيانة'};
-const AP_ROLE={admin:'المالك',accountant:'المحاسب',officer:'موظف إدارة الأملاك',supervisor:'مشرف الصيانة والنظافة',pm:'مدير المشروع',editor:'محرر',viewer:'اطلاع'};
 const AP_ST={pending:'بانتظار الاعتماد',approved:'معتمد',rejected:'مرفوض',cancelled:'ملغى'};
 Object.assign(S,{ap:{list:[],tab:'me',q:'',st:'',me:null,applying:false,fail:{}}});
-const apprMode=()=>!!(S.cl&&S.cl.on&&S.cl.ro&&['accountant','officer'].includes(S.cl.role));
+const apChainFor=kind=>{const c=(S.cl&&S.cl.chains||[]).find(x=>x.kind===kind&&x.role===S.cl.role);return c?c.steps:null};
+const apprMode=kind=>!!(S.cl&&S.cl.on&&S.cl.ro&&(kind?apChainFor(kind):(S.cl.chains||[]).some(x=>x.role===S.cl.role)));
+const apRoleL=x=>String(x||'').startsWith('u:')?((S.cl&&S.cl.unames&&S.cl.unames[x.slice(2)])||'مستخدم محدد'):clRoleL(x);
 const apTime=t=>{try{return auTime(new Date(t).getTime())}catch{return''}};
 const apCanDecide=r=>{
   if(!S.cl||!S.cl.on||r.status!=='pending')return false;const role=S.cl.role,me=S.ap.me;
   if(role==='admin')return true;
   if(r.created_by&&me&&r.created_by===me.uid)return false;
-  if(r.chain[r.step]!==role)return false;
-  if(role==='pm')return(me&&me.projects||[]).includes(r.project_id);
-  return true;
+  const st=r.chain[r.step];if(!(st===role||(me&&st==='u:'+me.uid)))return false;
+  const o=clRole(role),mine=(me&&me.projects)||[];
+  if(o&&o.scoped)return mine.includes(r.project_id);
+  return !mine.length||!r.project_id||mine.includes(r.project_id);
 };
 const apMine=r=>S.ap.me&&r.created_by===S.ap.me.uid;
 const apPendingMe=()=>S.ap.list.filter(apCanDecide);
 async function apFetch(){
   if(!S.cl||!S.cl.on||!S.cl.base||!S.cl.role)return;
   if(!S.ap.me){const m=await native.cloud('me');if(m.ok&&m.v)S.ap.me=m.v}
+  await clLoadRoles();
   const r=await native.cloud('apprList');if(!r.ok)return;
   const old=JSON.stringify(S.ap.list.map(x=>[x.id,x.status,x.step,x.applied]));
   S.ap.list=r.v||[];
@@ -54,7 +57,7 @@ async function apApply(){
     }
   }finally{S.cl.ro=was;S.ap.applying=false}
 }
-function apStamp(r,pay){pay.ap=r.no;pay.apBy=(r.log||[]).filter(l=>l.act==='approve').map(l=>(l.name||AP_ROLE[l.role]||'')).filter(Boolean).join('، ');pay.apFiles=(r.files||[]).map(f=>f.name)}
+function apStamp(r,pay){pay.ap=r.no;pay.apBy=(r.log||[]).filter(l=>l.act==='approve').map(l=>(l.name||apRoleL(l.role)||'')).filter(Boolean).join('، ');pay.apFiles=(r.files||[]).map(f=>f.name)}
 function apDo(r){
   const pl=r.payload||{};
   if(r.kind==='rent_pay'){
@@ -76,7 +79,7 @@ function apDo(r){
   }
   if(r.kind==='agreement'){
     const o=pl.obj;if(!o)return false;if(A_().some(x=>x.id===o.id))return true;
-    const g={...o,ap:r.no,apBy:(r.log||[]).filter(l=>l.act==='approve').map(l=>l.name||AP_ROLE[l.role]||'').filter(Boolean).join('، '),apFiles:(r.files||[]).map(f=>f.name)};
+    const g={...o,ap:r.no,apBy:(r.log||[]).filter(l=>l.act==='approve').map(l=>l.name||apRoleL(l.role)||'').filter(Boolean).join('، '),apFiles:(r.files||[]).map(f=>f.name)};
     A_().push(g);persist();render();return true;
   }
   if(r.kind==='mt_quote'){
@@ -103,7 +106,7 @@ async function apSubmit(kind,pid,title,amount,payload,files,optional){
   toast('أُرسل الطلب للاعتماد — لا يُحتسب حتى الاعتماد النهائي');apFetch();return true;
 }
 /* ---------- الصفحة ---------- */
-function apChain(r){return(r.chain||[]).map((x,i)=>{const done=r.status==='approved'||i<r.step,cur=r.status==='pending'&&i===r.step,rej=r.status==='rejected'&&i===r.step;return`<span class="ch ${done?'ok':rej?'bad':cur?'warn':''}">${done?'✓ ':rej?'✕ ':''}${esc(AP_ROLE[x]||x)}</span>`}).join(' ← ')}
+function apChain(r){return(r.chain||[]).map((x,i)=>{const done=r.status==='approved'||i<r.step,cur=r.status==='pending'&&i===r.step,rej=r.status==='rejected'&&i===r.step;return`<span class="ch ${done?'ok':rej?'bad':cur?'warn':''}">${done?'✓ ':rej?'✕ ':''}${esc(apRoleL(x))}</span>`}).join(' ← ')}
 function vApprovals(){
   const A=S.ap,q=A.q.toLowerCase(),all=A.list;
   const tabs=[['me','بانتظار اعتمادي',all.filter(apCanDecide).length],['mine','طلباتي',all.filter(apMine).length],['all','كل الطلبات',all.length]];
@@ -111,8 +114,8 @@ function vApprovals(){
   const pn=id=>(P()[id]||{}).name||'';
   const L=base.filter(r=>MS(A.st,r.status)&&(!q||[r.title,r.created_name,pn(r.project_id),AP_KIND[r.kind],r.no].join(' ').toLowerCase().includes(q)));
   const cols=[{h:'رقم',k:'d'},{h:'النوع',k:'t'},{h:'المشروع',k:'t'},{h:'البيان',k:'t'},{h:'المبلغ',k:'n'},{h:'مقدّم الطلب',k:'t'},{h:'التاريخ',k:'d'},{h:'مراحل الاعتماد',k:'t'},{h:'الحالة',k:'t'},{h:'مرفقات',k:'n'}];
-  const rws=L.map(r=>({cls:r.status==='pending'&&apCanDecide(r)?'soon':r.status==='rejected'?'late':'',attrs:` data-a="apOpen" data-i="${esc(r.id)}"`,cells:[r.no,esc(AP_KIND[r.kind]||r.kind),esc(pn(r.project_id))||'—',esc(r.title),r.amount!=null?fm(r.amount):'—',esc(r.created_name||AP_ROLE[r.created_role]||''),apTime(r.created_at),apChain(r),`<span class="ch ${r.status==='approved'?'ok':r.status==='rejected'?'bad':r.status==='pending'?'warn':''}">${AP_ST[r.status]||r.status}</span>`,(r.files||[]).length||'—']}));
-  S.pm={title:'الموافقات',sub:L.length+' طلب',cols,rows:L.map(r=>({cells:[r.no,AP_KIND[r.kind]||r.kind,pn(r.project_id),r.title,r.amount!=null?fm(r.amount):'',r.created_name||'',apTime(r.created_at),(r.chain||[]).map(x=>AP_ROLE[x]).join(' ← '),AP_ST[r.status],(r.files||[]).length]})),foot:null,footSpan:0};
+  const rws=L.map(r=>({cls:r.status==='pending'&&apCanDecide(r)?'soon':r.status==='rejected'?'late':'',attrs:` data-a="apOpen" data-i="${esc(r.id)}"`,cells:[r.no,esc(AP_KIND[r.kind]||r.kind),esc(pn(r.project_id))||'—',esc(r.title),r.amount!=null?fm(r.amount):'—',esc(r.created_name||apRoleL(r.created_role)||''),apTime(r.created_at),apChain(r),`<span class="ch ${r.status==='approved'?'ok':r.status==='rejected'?'bad':r.status==='pending'?'warn':''}">${AP_ST[r.status]||r.status}</span>`,(r.files||[]).length||'—']}));
+  S.pm={title:'الموافقات',sub:L.length+' طلب',cols,rows:L.map(r=>({cells:[r.no,AP_KIND[r.kind]||r.kind,pn(r.project_id),r.title,r.amount!=null?fm(r.amount):'',r.created_name||'',apTime(r.created_at),(r.chain||[]).map(x=>apRoleL(x)).join(' ← '),AP_ST[r.status],(r.files||[]).length]})),foot:null,footSpan:0};
   return `<h1>الموافقات</h1><p class="sub">الدفعات والطلبات لا تُحتسب في المتبقي ولا في التقارير إلا بعد الاعتماد النهائي، ثم تُسجَّل تلقائيًا في العقد أو الطلب المعني.</p>
 <div class="tabs">${tabs.map(([k,l,n])=>`<button class="btn sm${A.tab===k?' p':''}" data-a="apTab" data-t="${k}">${l}${n?' ('+n+')':''}</button>`).join('')}</div>
 <div class="bar">${msel('ap.st',Object.entries(AP_ST),'كل الحالات')}<input type="search" id="ap_q" placeholder="بحث: بيان، مقدّم الطلب، مشروع" value="${esc(A.q)}">${pbtn('list')}</div>
@@ -122,11 +125,11 @@ VF.approvals=vApprovals;
 function apDlg(id){
   const r=S.ap.list.find(x=>x.id===id);if(!r)return;
   const pn=(P()[r.project_id]||{}).name||'';
-  const logs=(r.log||[]).map(l=>`<tr><td class="num">${apTime(l.at)}</td><td>${esc(l.name||AP_ROLE[l.role]||'')}</td><td>${{submit:'أرسل الطلب',approve:'اعتمد'+(l.all?' (نهائي)':''),reject:'رفض',cancel:'ألغى'}[l.act]||l.act}</td><td>${esc(l.note||'')}</td></tr>`).join('');
+  const logs=(r.log||[]).map(l=>`<tr><td class="num">${apTime(l.at)}</td><td>${esc(l.name||apRoleL(l.role)||'')}</td><td>${{submit:'أرسل الطلب',approve:'اعتمد'+(l.all?' (نهائي)':''),reject:'رفض',cancel:'ألغى'}[l.act]||l.act}</td><td>${esc(l.note||'')}</td></tr>`).join('');
   const files=(r.files||[]).map((f,i)=>`<button class="btn sm" data-a="apFile" data-i="${esc(r.id)}" data-n="${i}">📎 ${esc(f.name)} <small>${fsz(f.size||0)}</small></button>`).join(' ')||'<span class="mut">لا مرفقات</span>';
   const can=apCanDecide(r);
   $('#stm').innerHTML=`<div class="dh"><div><h2>طلب رقم ${r.no} — ${esc(AP_KIND[r.kind]||r.kind)}</h2><p>${AP_ST[r.status]}</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div><div class="db">
-${T([{h:'المشروع',k:'t'},{h:'البيان',k:'t'},{h:'المبلغ',k:'n'},{h:'مقدّم الطلب',k:'t'},{h:'التاريخ',k:'d'}],[{cells:[esc(pn)||'—',esc(r.title),r.amount!=null?'<b>'+fm(r.amount)+'</b>':'—',esc(r.created_name||'')+' <small>('+esc(AP_ROLE[r.created_role]||'')+')</small>',apTime(r.created_at)]}])}
+${T([{h:'المشروع',k:'t'},{h:'البيان',k:'t'},{h:'المبلغ',k:'n'},{h:'مقدّم الطلب',k:'t'},{h:'التاريخ',k:'d'}],[{cells:[esc(pn)||'—',esc(r.title),r.amount!=null?'<b>'+fm(r.amount)+'</b>':'—',esc(r.created_name||'')+' <small>('+esc(apRoleL(r.created_role)||'')+')</small>',apTime(r.created_at)]}])}
 <h3>مراحل الاعتماد</h3><p>${apChain(r)}</p>
 <h3>المرفقات${r.status==='pending'?'':' <small class="mut">(تُحذف من السحابة بعد الاعتماد أو الرفض)</small>'}</h3><p>${files}</p>
 <h3>السجل</h3><table class="t"><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>ملاحظة</th></tr></thead><tbody>${logs}</tbody></table>

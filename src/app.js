@@ -23,7 +23,10 @@ async function flush(){if(!dirty)return;dirty=false;lastFlush=Date.now();try{awa
   if(S.cl&&S.cl.on&&!S.cl.ro&&S.cl.base)await clPush()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty){clearTimeout(st);flush()}});
 window.addEventListener('beforeunload',()=>{if(dirty){clearTimeout(st);native.saveSync(S.db);dirty=false}});
-const P=()=>S.db.projects;
+/* نطاق المشاريع: الدور المقيَّد أو من أُسندت له مشاريع يرى مشاريعه فقط */
+const scopeSet=()=>{const c=S.cl;if(!c||!c.on||!c.role||c.role==='admin')return null;const o=typeof clRole==='function'?clRole(c.role):null,mine=(S.ap&&S.ap.me&&S.ap.me.projects)||[];return(o&&o.scoped)||mine.length?new Set(mine):null};
+let _ps=null;
+const P=()=>{const s=scopeSet(),pr=S.db.projects;if(!s)return pr;const k=[...s].join('|');if(_ps&&_ps.src===pr&&_ps.k===k)return _ps.v;const v={};for(const id in pr)if(s.has(id))v[id]=pr[id];_ps={src:pr,k,v};return v};
 function mutate(pid,fn){const p=structuredClone(P()[pid]);fn(p);P()[pid]=p;persist();render()}
 
 /* ---------- بيانات مشتقة ---------- */
@@ -123,9 +126,7 @@ const NAVIC={approvals:'wallet',audit:'file',alerts:'bell',dash:'dash',avail:'ke
 const VIEWS=[['dash','لوحة التحكم'],['alerts','التنبيهات'],['avail','الشقق المتاحة'],['contracts','العقود'],['ext','العقود الخارجية'],['ended','العقود المنتهية'],['due','المستحقات'],['flow','التدفقات النقدية'],['renew','التجديدات'],['props','المشاريع والوحدات'],['owners','الملاك'],['tenants','المستأجرون'],['agr','اتفاقيات التأجير'],['fin','التحليل المالي'],['maint','الصيانة والنظافة'],['svc','الرسوم والخدمات'],['inv','حصر الوحدات والملاك'],['rep','التقارير'],['approvals','الموافقات'],['audit','سجل التعديلات'],['help','دليل الاستخدام'],['settings','الإعدادات']];
 const VF={};
 function go(v){S.view=v;render();$('main').scrollTop=0}
-const NAV_LIM={supervisor:['maint','props','approvals'],pm:['maint','props','approvals','alerts']};
-const rpOf=r=>((S.db&&S.db.settings&&S.db.settings.rolePerm)||{})[r]||null;
-function rpNav(r){const o=rpOf(r);if(o&&Array.isArray(o.nav))return o.nav;if(NAV_LIM[r])return NAV_LIM[r];return VIEWS.map(v=>v[0]).filter(k=>k!=='audit'&&k!=='approvals'&&k!=='help'&&(k!=='settings'||r==='editor'))}
+function rpNav(r){const o=typeof clRole==='function'?clRole(r):null;if(o&&Array.isArray(o.nav))return o.nav;return VIEWS.map(v=>v[0]).filter(k=>k!=='audit'&&k!=='approvals'&&k!=='help'&&(k!=='settings'||r==='editor'))}
 function navOk(k){const c=S.cl;if(!c||!c.on)return k!=='approvals';
   if(k==='approvals'||k==='help')return true;if(k==='audit')return c.role==='admin';
   if(c.role==='admin')return true;
@@ -307,7 +308,7 @@ function payForm(pid,cid,amount,instNo){
       {k:'files',l:'المرفقات (إيصال الحوالة، صورة الشيك…)',t:'files'}],
     onSave:o=>{const a=+o.amount;if(!(a>0))return 'أدخل مبلغًا صحيحًا';if(!o.date)return 'أدخل تاريخ التحصيل';
       if(o.from&&o.to&&o.to<o.from)return 'نهاية فترة الاستحقاق قبل بدايتها';
-      if(apprMode()){if(!(o.files||[]).length)return 'المرفقات إلزامية: أرفق إيصال الحوالة أو صورة الشيك';
+      if(apprMode('rent_pay')){if(!(o.files||[]).length)return 'المرفقات إلزامية: أرفق إيصال الحوالة أو صورة الشيك';
         const k0=o.inst===''||o.inst==null?null:+o.inst;
         apSubmit('rent_pay',pid,'دفعة إيجار — وحدة '+c.unit+' / '+c.tenant,a,{pid,cid,pay:{id:'i'+uid(),date:o.date,amount:a,from:o.from,to:o.to,method:o.method,note:o.note,sap:o.sap,inst:k0!=null&&I[k0]?I[k0].n:undefined}},o.files);return}
       const rno=S.db.settings.nextReceipt||1;S.db.settings.nextReceipt=rno+1;

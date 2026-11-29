@@ -81,6 +81,12 @@ module.exports=function(app,ipcMain,safeStorage,netFetch,attFile,openPath){
     return r;
   }
   async function stDel(paths){if(!paths||!paths.length)return;await stReq('DELETE','object/approvals',JSON.stringify({prefixes:paths}),'application/json').catch(()=>0)}
+  H('roles',async()=>raw('/rest/v1/roles?select=*&order=sort.asc,label.asc'));
+  H('chains',async()=>raw('/rest/v1/approval_chains?select=*'));
+  H('roleSave',async(k,l,nav,direct,scoped)=>{await rpc('role_save',{p_key:String(k),p_label:String(l),p_nav:Array.isArray(nav)?nav.map(String):null,p_direct:!!direct,p_scoped:!!scoped});return true});
+  H('roleDel',async k=>{await rpc('role_delete',{p_key:String(k)});return true});
+  H('chainSave',async(kind,role,steps)=>{await rpc('chain_save',{p_kind:String(kind),p_role:String(role),p_steps:(steps||[]).map(String)});return true});
+  H('chainDel',async(kind,role)=>{await rpc('chain_delete',{p_kind:String(kind),p_role:String(role)});return true});
   H('apprList',async()=>raw('/rest/v1/approval_requests?select=*&order=created_at.desc&limit=300'));
   H('apprSubmit',async(kind,project,title,amount,payload,files)=>{
     const up=[],dir='u'+crypto.randomUUID();

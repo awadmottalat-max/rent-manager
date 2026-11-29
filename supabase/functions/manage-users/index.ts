@@ -2,7 +2,6 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 // إدارة المستخدمين: للمدير (admin) فقط. نتحقق من الهوية والدور داخل الدالة نفسها.
 // النشر: verify_jwt=false لأن التحقق يتم هنا (التوكنات غير المتماثلة).
-const ROLES = ['admin', 'editor', 'viewer', 'accountant', 'officer', 'supervisor', 'pm'];
 const cleanProj = (v: unknown) => Array.isArray(v) ? v.map((x) => String(x).slice(0, 64)).slice(0, 200) : [];
 const url = Deno.env.get('SUPABASE_URL')!;
 const sk = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -12,6 +11,11 @@ const json = (o: unknown, s = 200) =>
   new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json' } });
 const bad = (m: string, s = 400) => json({ error: m }, s);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+async function roleOk(r: string) {
+  const { data } = await db.from('roles').select('key').eq('key', r).maybeSingle();
+  return !!data;
+}
 
 async function adminCount(exceptId?: string) {
   const { data } = await db.from('profiles').select('user_id').eq('role', 'admin');
@@ -51,7 +55,7 @@ Deno.serve(async (req) => {
     const name = String(b.full_name || '').trim().slice(0, 120);
     if (!EMAIL.test(email)) return bad('البريد الإلكتروني غير صحيح');
     if (pw.length < 10) return bad('كلمة المرور يجب ألا تقل عن 10 أحرف');
-    if (!ROLES.includes(role)) return bad('الدور غير صحيح');
+    if (!(await roleOk(role))) return bad('الدور غير صحيح');
     const { data: cu, error } = await db.auth.admin.createUser({ email, password: pw, email_confirm: true });
     if (error || !cu?.user) return bad(/already|registered|exists/i.test(error?.message || '') ? 'هذا البريد مسجَّل مسبقًا' : (error?.message || 'تعذّر إنشاء الحساب'), 400);
     const { error: pe } = await db.from('profiles').upsert({ user_id: cu.user.id, role, full_name: name || null, projects: cleanProj(b.projects) });
@@ -64,7 +68,7 @@ Deno.serve(async (req) => {
 
   if (act === 'setRole') {
     const role = String(b.role || '');
-    if (!ROLES.includes(role)) return bad('الدور غير صحيح');
+    if (!(await roleOk(role))) return bad('الدور غير صحيح');
     if (role !== 'admin' && (await adminCount(id)) === 0) return bad('لا يمكن إزالة آخر مدير');
     const { error } = await db.from('profiles').upsert({ user_id: id, role });
     return error ? bad(error.message, 500) : json({ ok: true });

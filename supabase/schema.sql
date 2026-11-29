@@ -383,3 +383,180 @@ create policy approvals_ins on storage.objects for insert to authenticated
   with check (bucket_id = 'approvals' and (select public.my_role()) is not null and (select public.my_role()) <> 'viewer');
 create policy approvals_del on storage.objects for delete to authenticated
   using (bucket_id = 'approvals' and (select public.my_role()) is not null and (select public.my_role()) <> 'viewer');
+-- ================= المرحلة ٤: أدوار وسلاسل اعتماد مرنة =================
+create table if not exists public.roles (
+  key     text primary key check (key ~ '^[a-z][a-z0-9_]{1,30}$'),
+  label   text not null check (char_length(label) between 1 and 80),
+  builtin boolean not null default false,
+  nav     text[],
+  direct  boolean not null default false,
+  scoped  boolean not null default false,
+  sort    int not null default 100
+);
+insert into public.roles(key,label,builtin,nav,direct,scoped,sort) values
+ ('admin','المالك (صلاحية شاملة)',true,null,true,false,0),
+ ('accountant','المحاسب',true,null,false,false,10),
+ ('officer','موظف إدارة الأملاك',true,null,false,false,20),
+ ('supervisor','مشرف الصيانة والنظافة',true,array['maint','props','approvals'],false,false,30),
+ ('pm','مدير مشروع',true,array['maint','props','approvals','alerts'],false,true,40),
+ ('editor','محرر (تعديل كامل)',true,null,true,false,50),
+ ('viewer','اطلاع فقط',true,null,false,false,60)
+on conflict (key) do nothing;
+alter table public.roles enable row level security;
+drop policy if exists roles_read on public.roles;
+create policy roles_read on public.roles for select to authenticated using ((select public.my_role()) is not null);
+revoke all on public.roles from anon, authenticated;
+grant select on public.roles to authenticated;
+grant select on public.roles to service_role;
+
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles drop constraint if exists profiles_role_fk;
+alter table public.profiles add constraint profiles_role_fk foreign key (role) references public.roles(key) on update cascade;
+
+create table if not exists public.approval_chains (
+  kind  text not null,
+  role  text not null references public.roles(key) on delete cascade on update cascade,
+  steps text[] not null check (cardinality(steps) between 1 and 8),
+  primary key (kind, role)
+);
+insert into public.approval_chains(kind, role, steps) values
+ ('rent_pay','accountant',array['admin']),('svc_pay','accountant',array['admin']),
+ ('mt_pay','accountant',array['admin']),('other_pay','accountant',array['admin']),
+ ('rent_pay','officer',array['accountant','admin']),('svc_pay','officer',array['accountant','admin']),
+ ('agreement','officer',array['accountant','admin']),
+ ('mt_quote','supervisor',array['pm']),('mt_close','supervisor',array['pm','accountant','admin'])
+on conflict do nothing;
+alter table public.approval_chains enable row level security;
+drop policy if exists chains_read on public.approval_chains;
+create policy chains_read on public.approval_chains for select to authenticated using ((select public.my_role()) is not null);
+revoke all on public.approval_chains from anon, authenticated;
+grant select on public.approval_chains to authenticated;
+
+-- السلسلة تُقرأ من الجدول بدل القيم الثابتة
+create or replace function public.appr_chain(p_kind text, p_role text) returns text[]
+language sql stable security definer set search_path = '' as $$
+  select steps from public.approval_chains where kind = p_kind and role = p_role
+$$;
+
+-- هل المشروع ضمن نطاق المستخدم؟ الدور المقيَّد: بمشاريعه فقط. غير المقيَّد: كل المشاريع ما لم تُسنَد له مشاريع.
+create or replace function public.proj_ok(p text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select case
+    when coalesce((select scoped from public.roles where key = public.my_role()), false)
+      then coalesce(p,'') = any(public.my_projects())
+    else cardinality(public.my_projects()) = 0 or coalesce(p,'') = '' or p = any(public.my_projects())
+  end
+$$;
+revoke all on function public.proj_ok(text) from public, anon;
+grant execute on function public.proj_ok(text) to authenticated;
+
+drop policy if exists approval_read on public.approval_requests;
+create policy approval_read on public.approval_requests for select to authenticated using (
+  (select public.my_role()) in ('admin','editor')
+  or created_by = (select auth.uid())
+  or (status = 'approved' and not applied and (select public.my_role()) is not null and (select public.my_role()) <> 'viewer')
+  or (((select public.my_role()) = any(chain) or ('u:' || (select auth.uid())::text) = any(chain))
+      and public.proj_ok(project_id))
+);
+
+create or replace function public.appr_submit(p_kind text, p_project text, p_title text, p_amount numeric, p_payload jsonb, p_files jsonb)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare
+  v_role text := public.my_role(); v_uid uuid := (select auth.uid());
+  v_chain text[]; v_id uuid; v_name text; v_need boolean;
+begin
+  v_chain := public.appr_chain(p_kind, v_role);
+  if v_chain is null then raise exception 'FORBIDDEN' using errcode = '42501'; end if;
+  if coalesce(p_title,'') = '' or p_payload is null then raise exception 'BAD_DATA' using errcode = '22023'; end if;
+  if p_files is null or jsonb_typeof(p_files) <> 'array' then p_files := '[]'::jsonb; end if;
+  if coalesce(p_project,'') <> '' and not public.proj_ok(p_project) then
+    raise exception 'FORBIDDEN_PROJECT' using errcode = '42501';
+  end if;
+  v_need := p_kind in ('rent_pay','svc_pay','mt_pay','other_pay','agreement') or (p_kind = 'mt_close' and coalesce(p_payload->>'paid','') = 'true');
+  if v_need and jsonb_array_length(p_files) = 0 then raise exception 'FILES_REQUIRED' using errcode = '22023'; end if;
+  select full_name into v_name from public.profiles where user_id = v_uid;
+  insert into public.approval_requests(kind, project_id, title, amount, payload, chain, files, created_by, created_name, created_role, log)
+  values (p_kind, p_project, left(p_title, 300), p_amount, p_payload, v_chain, p_files, v_uid, v_name, v_role,
+          jsonb_build_array(jsonb_build_object('act','submit','role',v_role,'by',v_uid,'name',v_name,'at',now())))
+  returning id into v_id;
+  return v_id;
+end $$;
+
+create or replace function public.appr_decide(p_id uuid, p_approve boolean, p_note text default '', p_all boolean default false)
+returns text language plpgsql security definer set search_path = '' as $$
+declare
+  v_role text := public.my_role(); v_uid uuid := (select auth.uid());
+  r public.approval_requests; v_step text; v_name text; v_next int; v_status text;
+begin
+  select * into r from public.approval_requests where id = p_id for update;
+  if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
+  if r.status <> 'pending' then raise exception 'NOT_PENDING' using errcode = 'P0001'; end if;
+  v_step := r.chain[r.step + 1];
+  if v_role is null or v_role = 'viewer' then raise exception 'FORBIDDEN' using errcode = '42501'; end if;
+  if v_role <> 'admin' then
+    if not (v_step = v_role or v_step = 'u:' || v_uid::text) then raise exception 'FORBIDDEN' using errcode = '42501'; end if;
+    if r.created_by = v_uid then raise exception 'SELF_APPROVE' using errcode = '42501'; end if;
+    if not public.proj_ok(r.project_id) then raise exception 'FORBIDDEN_PROJECT' using errcode = '42501'; end if;
+  end if;
+  if not p_approve and coalesce(trim(p_note),'') = '' then raise exception 'NOTE_REQUIRED' using errcode = '22023'; end if;
+  select full_name into v_name from public.profiles where user_id = v_uid;
+  if not p_approve then
+    v_status := 'rejected'; v_next := r.step;
+  else
+    v_next := case when p_all and v_role = 'admin' then cardinality(r.chain) else r.step + 1 end;
+    v_status := case when v_next >= cardinality(r.chain) then 'approved' else 'pending' end;
+  end if;
+  update public.approval_requests set step = v_next, status = v_status,
+    log = log || jsonb_build_array(jsonb_build_object('act', case when p_approve then 'approve' else 'reject' end,
+      'step', v_step, 'role', v_role, 'by', v_uid, 'name', v_name, 'at', now(), 'note', left(coalesce(p_note,''), 500), 'all', p_all and v_role = 'admin'))
+  where id = p_id;
+  return v_status;
+end $$;
+
+-- إدارة الأدوار والسلاسل (للمالك فقط)
+create or replace function public.role_save(p_key text, p_label text, p_nav text[], p_direct boolean, p_scoped boolean)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if public.my_role() <> 'admin' then raise exception 'FORBIDDEN' using errcode = '42501'; end if;
+  if p_key !~ '^[a-z][a-z0-9_]{1,30}$' or coalesce(trim(p_label),'') = '' then raise exception 'BAD_DATA' using errcode = '22023'; end if;
+  if p_key = 'admin' then
+    update public.roles set label = left(trim(p_label),80) where key = 'admin';
+  else
+    insert into public.roles(key,label,nav,direct,scoped,sort) values (p_key, left(trim(p_label),80), p_nav, coalesce(p_direct,false) and p_key <> 'viewer', coalesce(p_scoped,false), 100)
+    on conflict (key) do update set label = excluded.label, nav = excluded.nav, direct = excluded.direct, scoped = excluded.scoped;
+  end if;
+end $$;
+create or replace function public.role_delete(p_key text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if public.my_role() <> 'admin' then raise exception 'FORBIDDEN' using errcode = '42501'; end if;
+  if exists(select 1 from public.roles where key = p_key and builtin) then raise exception 'BUILTIN' using errcode = '22023'; end if;
+  if exists(select 1 from public.profiles where role = p_key) then raise exception 'ROLE_IN_USE' using errcode = '22023'; end if;
+  delete from public.roles where key = p_key;
+end $$;
+create or replace function public.chain_save(p_kind text, p_role text, p_steps text[]) returns void
+language plpgsql security definer set search_path = '' as $$
+declare s text;
+begin
+  if public.my_role() <> 'admin' then raise exception 'FORBIDDEN' using errcode = '42501'; end if;
+  if p_kind not in ('rent_pay','svc_pay','mt_pay','other_pay','agreement','mt_quote','mt_close') then raise exception 'BAD_KIND' using errcode = '22023'; end if;
+  if not exists(select 1 from public.roles where key = p_role) or p_role in ('admin','viewer') then raise exception 'BAD_ROLE' using errcode = '22023'; end if;
+  if p_steps is null or cardinality(p_steps) not between 1 and 8 then raise exception 'BAD_STEPS' using errcode = '22023'; end if;
+  foreach s in array p_steps loop
+    if s like 'u:%' then
+      if not exists(select 1 from public.profiles where user_id::text = substr(s,3)) then raise exception 'BAD_STEP' using errcode = '22023'; end if;
+    elsif not exists(select 1 from public.roles where key = s and key <> 'viewer') then raise exception 'BAD_STEP' using errcode = '22023'; end if;
+  end loop;
+  insert into public.approval_chains(kind, role, steps) values (p_kind, p_role, p_steps)
+  on conflict (kind, role) do update set steps = excluded.steps;
+end $$;
+create or replace function public.chain_delete(p_kind text, p_role text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if public.my_role() <> 'admin' then raise exception 'FORBIDDEN' using errcode = '42501'; end if;
+  delete from public.approval_chains where kind = p_kind and role = p_role;
+end $$;
+revoke all on function public.appr_chain(text,text), public.role_save(text,text,text[],boolean,boolean), public.role_delete(text),
+  public.chain_save(text,text,text[]), public.chain_delete(text,text) from public, anon;
+grant execute on function public.role_save(text,text,text[],boolean,boolean), public.role_delete(text),
+  public.chain_save(text,text,text[]), public.chain_delete(text,text) to authenticated;
