@@ -463,3 +463,18 @@ dialog::backdrop{background:#0b153580;backdrop-filter:blur(3px)}
 .kp.kf.on::after{bottom:auto!important;top:9px!important;inset-inline-start:9px!important;width:18px;height:18px;line-height:18px;font-size:11px}
 .side{width:236px}.brand{padding:8px 10px;margin-bottom:10px}.brand img{width:78px}
 @media screen{#nav button{padding:7px 12px;font-size:13.5px}#nav{gap:1px}#nav .lo{margin-top:8px;padding-top:8px}}
+/* 1.35 */
+#stm{max-width:min(1100px,96vw)}
+.rpm{border-collapse:collapse;width:100%;font-size:13px}.rpm th,.rpm td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:center}.rpm th:first-child,.rpm td:first-child{text-align:right}.rpm td.d input{width:17px;height:17px;accent-color:var(--acc)}
+/* 1.35: تحسين جداول PDF/الطباعة */
+.doc table:not(.an-tb){font-size:11px;border:0;border-collapse:separate;border-spacing:0}
+.doc table:not(.an-tb) thead{display:table-header-group}.doc table:not(.an-tb) tfoot{display:table-footer-group}
+.doc table:not(.an-tb) tr{page-break-inside:avoid;break-inside:avoid}
+.doc table:not(.an-tb) th{background:#14234b;color:#fff;border:0;border-bottom:2px solid #b8975a;padding:7px 8px;font-weight:700;text-align:center;font-size:11px}
+.doc table:not(.an-tb) td{border:0;border-bottom:1px solid #dfe6f1;padding:5px 8px;vertical-align:middle}
+.doc table:not(.an-tb) td.n{text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}.doc table:not(.an-tb) td.d{text-align:center;white-space:nowrap}
+.doc tr.late td{background:#fdecec!important}.doc tr.soon td{background:#fff8e6!important}
+.doc tr.grp td{background:#e4ecf7!important;color:#14234b;font-weight:700;border-top:1px solid #b9c6dc}
+.doc tfoot td{background:#e4ecf7!important;color:#14234b;font-weight:800;border-top:2px solid #14234b;border-bottom:0}
+.doc .lh{border-bottom:3px solid #b8975a;padding-bottom:8px;margin-bottom:12px}
+@page{margin:12mm 10mm}

@@ -1,0 +1,35 @@
+'use strict';
+/* مصنّف Excel منسّق (يعمل في العملية الرئيسية): عنوان، رأس ملوّن، تظليل متناوب، تجميد، أرقام، إجماليات */
+const ExcelJS=require('exceljs');
+const ACC='FF14234B',GOLD='FFB8975A',ZEB='FFF3F6FB',GRP='FFE4ECF7',LATE='FFFDECEC';
+async function build(model){
+  const wb=new ExcelJS.Workbook();wb.creator='Kathib';wb.created=new Date();
+  for(const sh of model.sheets){
+    const ws=wb.addWorksheet(String(sh.name||'تقرير').replace(/[\\\/?*\[\]:]/g,' ').slice(0,31),{views:[{rightToLeft:true,state:'frozen',ySplit:4,showGridLines:false}],
+      pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9,margins:{left:.4,right:.4,top:.5,bottom:.5,header:.2,footer:.2}},
+      headerFooter:{oddFooter:'&Cصفحة &P من &N'}});
+    const cols=sh.cols,N=Math.max(1,cols.length);
+    const t=ws.addRow([sh.title||'']);
+    t.getCell(1).value=sh.title||'';ws.mergeCells(1,1,1,N);t.getCell(1).font={bold:true,size:16,color:{argb:ACC}};t.getCell(1).alignment={horizontal:'right',vertical:'middle'};t.height=28;
+    const s=ws.addRow([sh.sub||'']);ws.mergeCells(2,1,2,N);s.getCell(1).font={size:10,color:{argb:'FF56637E'}};s.getCell(1).alignment={horizontal:'right',wrapText:true,vertical:'middle'};s.height=sh.sub&&sh.sub.length>110?30:18;
+    ws.addRow([]);ws.getRow(3).height=6;
+    const h=ws.addRow(cols.map(c=>c.h));h.height=24;
+    h.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'},size:11};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:ACC}};c.alignment={horizontal:'center',vertical:'middle',wrapText:true};c.border={bottom:{style:'medium',color:{argb:GOLD}}}});
+    const thin={style:'thin',color:{argb:'FFDCE4F0'}};let z=0,hasGrp=false;
+    for(const r of sh.rows){
+      if(r.grp){hasGrp=true;z=0;const row=ws.addRow([r.cells[0]]);ws.mergeCells(row.number,1,row.number,N);const c=row.getCell(1);c.font={bold:true,color:{argb:ACC}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:GRP}};c.alignment={horizontal:'right',vertical:'middle'};row.height=20;continue}
+      const row=ws.addRow(r.cells);row.height=r.h||18;
+      row.eachCell({includeEmpty:true},(c,i)=>{const k=(cols[i-1]||{}).k;
+        c.border={bottom:thin};c.alignment={vertical:'middle',wrapText:true,horizontal:k==='n'?'left':k==='d'?'center':'right'};
+        if(k==='n'&&typeof c.value==='number')c.numFmt='#,##0.00;[Red]-#,##0.00';
+        if(r.late)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:LATE}};else if(z%2)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:ZEB}}});
+      z++;
+    }
+    if(sh.foot){const f=ws.addRow(sh.foot);f.height=22;f.eachCell({includeEmpty:true},(c,i)=>{const k=(cols[i-1]||{}).k;c.font={bold:true,color:{argb:ACC}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:GRP}};c.border={top:{style:'medium',color:{argb:ACC}}};c.alignment={vertical:'middle',horizontal:k==='n'?'left':'right'};if(k==='n'&&typeof c.value==='number')c.numFmt='#,##0.00;[Red]-#,##0.00'});}
+    cols.forEach((c,i)=>{let w=String(c.h).length+4;for(const r of sh.rows){if(r.grp)continue;const v=r.cells[i];const l=typeof v==='number'?12:Math.min(60,String(v??'').split('\n').reduce((a,b)=>Math.max(a,b.length),0));if(l+3>w)w=l+3}ws.getColumn(i+1).width=Math.min(c.max||46,Math.max(c.min||9,w))});
+    if(!hasGrp&&sh.rows.length)ws.autoFilter={from:{row:4,column:1},to:{row:4,column:N}};
+    ws.headerFooter.oddHeader='';ws.pageSetup.printTitlesRow='4:4';
+  }
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}
+module.exports={build};

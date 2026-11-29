@@ -4,17 +4,20 @@ Object.assign(S,{rp:{tab:'ov',p:'',owner:'',tenant:'',from:'',to:'',rep:'pay',fo
 const plain=h=>{const d=document.createElement('div');d.innerHTML=String(h??'');return d.textContent.replace(/\s+/g,' ').trim()};
 async function exportXlsx(name,m){
   if(!m){toast('لا يوجد تقرير لتصديره');return}
-  const cols=m.cols.filter(c=>c.k!=='ac'),aoa=[[tr(m.title)],[tr(plain(m.sub||''))],[],cols.map(c=>tr(plain(c.h)))];
-  const cv=(c,h)=>{const t=tr(plain(h));if(c&&c.k==='n'){const n=Number(t.replace(/[,٬\s]/g,''));if(t!==''&&isFinite(n))return n}return t};
-  for(const r of m.rows){const sp=r.span||0;let cells=r.cells;
-    if(sp>1)cells=[cells[0],...Array(sp-1).fill(''),...cells.slice(1)];
-    aoa.push(cols.map((c,i)=>cv(c,cells[i]??'')))}
-  if(m.foot){let f=m.foot;if(m.footSpan>1)f=[f[0],...Array(m.footSpan-1).fill(''),...f.slice(1)];aoa.push(cols.map((c,i)=>cv(c,f[i]??'')))}
-  const ws=XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols']=cols.map((c,i)=>({wch:Math.min(38,Math.max(10,...aoa.slice(3).map(r=>String(r[i]??'').length+2)))}));
-  ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:Math.max(0,cols.length-1)}},{s:{r:1,c:0},e:{r:1,c:Math.max(0,cols.length-1)}}];
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,plain(m.title).slice(0,28)||'تقرير');
-  wb.Workbook={Views:[{RTL:true}]};
+  const cols=m.cols.filter(c=>c.k!=='ac');
+  const cv=(c,h)=>{if(typeof h==='number')return h;const t=tr(plain(h));if(c&&c.k==='n'){const n=Number(t.replace(/[,٬\s]/g,''));if(t!==''&&isFinite(n))return n}return t};
+  const exp=(cells,sp)=>{if(sp>1)cells=[cells[0],...Array(sp-1).fill(''),...cells.slice(1)];return cols.map((c,i)=>cv(c,cells[i]??''))};
+  const rows=[];
+  for(const r of m.rows){
+    if((r.cls||'').includes('grp')){if(!m.keepGrp)continue;rows.push({grp:true,cells:[tr(plain(r.cells[0]))]});continue}
+    rows.push({cells:exp(r.cells,r.span||0),late:(r.cls||'').includes('late')})}
+  const foot=m.foot?exp(m.foot,m.footSpan||0):null;
+  const model={sheets:[{name:plain(m.title).slice(0,28)||'تقرير',title:tr(m.title),sub:tr(plain(m.sub||'')),cols:cols.map(c=>({h:tr(plain(c.h)),k:c.k,max:c.max,min:c.min})),rows,foot}]};
+  let bytes;try{bytes=await native.xlsxBuild(model)}catch(e){bytes=null}
+  if(bytes){const f=await native.saveFile(safe(name)+'-'+iso(TODAY)+'.xlsx',new Uint8Array(bytes));if(f)toast('تم الحفظ');return}
+  const aoa=[[model.sheets[0].title],[model.sheets[0].sub],[],cols.map(c=>tr(plain(c.h))),...rows.filter(r=>!r.grp).map(r=>r.cells)];if(foot)aoa.push(foot);
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=cols.map(()=>({wch:18}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,model.sheets[0].name);wb.Workbook={Views:[{RTL:true}]};
   await saveWb(safe(name)+'-'+iso(TODAY)+'.xlsx',wb);
 }
 /* ===== رسوم بيانية ===== */
@@ -203,9 +206,37 @@ function tabTables(all){
   return bar+html;
 }
 function rpRange(D){return `<label>من ${dateField('rp_from',D.from)}</label><label>إلى ${dateField('rp_to',D.to)}</label>`}
-const RT=[['ov','نظرة عامة'],['owner','كشف حساب مالك'],['tenant','كشف حساب مستأجر'],['tab','تقارير جدولية']];
+const RT=[['ov','نظرة عامة'],['owner','كشف حساب مالك'],['tenant','كشف حساب مستأجر'],['mc','مقارنة الأشهر'],['tab','تقارير جدولية']];
+/* ---------- مقارنة الأشهر: المتوقع مقابل المسدد لكل مشروع ---------- */
+function tabMc(all){
+  const D=S.rp,yrs=new Set();for(const x of all)for(const i of x.r.inst)if(i.date!=null)yrs.add(+iso(i.date).slice(0,4));
+  const YL=[...yrs].sort((a,b)=>b-a);const cy=+iso(TODAY).slice(0,4);if(!D.y||!yrs.has(+D.y))D.y=String(yrs.has(cy)?cy:YL[0]||cy);
+  const M={},PRJ={};
+  for(const x of all){if(!MS(D.p,x.pid))continue;
+    for(const i of x.r.inst){if(i.date==null)continue;const k=iso(i.date).slice(0,7);if(k.slice(0,4)!==D.y)continue;
+      const e=(M[x.pid+'|'+k]=M[x.pid+'|'+k]||{pid:x.pid,pn:x.pn,k,exp:0,paid:0,late:0,cash:0});e.exp+=i.amount;e.paid+=i.paid||0;if(i.late)e.late+=i.due||0}
+    for(const pm of x.c.payments||[]){const t=pd(pm.collected||pm.date);if(t==null)continue;const k=iso(t).slice(0,7);if(k.slice(0,4)!==D.y)continue;
+      const e=(M[x.pid+'|'+k]=M[x.pid+'|'+k]||{pid:x.pid,pn:x.pn,k,exp:0,paid:0,late:0,cash:0});e.cash+=+pm.amount||0}}
+  const E=Object.values(M),mons=Array.from({length:12},(_,i)=>D.y+'-'+String(i+1).padStart(2,'0'));
+  const pct=(a,b)=>b>0?Math.round(a/b*100):null,pc=v=>v==null?'—':v+'%';
+  const byM=mons.map(k=>{const L=E.filter(e=>e.k===k);return{k,exp:sum(L,o=>o.exp),paid:sum(L,o=>o.paid),late:sum(L,o=>o.late),cash:sum(L,o=>o.cash)}});
+  const projs=[...new Set(E.map(e=>e.pid))].sort((a,b)=>pname(a).localeCompare(pname(b),'ar'));
+  const detail=[];for(const pid of projs)for(const k of mons){const e=M[pid+'|'+k];if(!e||(!e.exp&&!e.cash))continue;detail.push(e)}
+  const cols=[{h:'المشروع',k:'t'},{h:'الشهر',k:'d'},{h:'المتوقع (أقساط الشهر)',k:'n'},{h:'المسدد منها',k:'n'},{h:'المتبقي',k:'n'},{h:'نسبة التحصيل',k:'d'},{h:'المتأخر',k:'n'},{h:'المحصَّل نقدًا خلال الشهر',k:'n'}];
+  const rws=detail.map(e=>({cls:e.exp>0&&e.paid<e.exp*.7&&e.k<iso(TODAY).slice(0,7)?'late':'',cells:[esc(pname(e.pid)),'<bdi>'+e.k+'</bdi>',fm(e.exp),fm(e.paid),fm(Math.max(0,e.exp-e.paid)),pc(pct(e.paid,e.exp)),fm(e.late),fm(e.cash)]}));
+  const T0={exp:sum(byM,o=>o.exp),paid:sum(byM,o=>o.paid),late:sum(byM,o=>o.late),cash:sum(byM,o=>o.cash)};
+  const foot=['الإجمالي '+D.y,fm(T0.exp),fm(T0.paid),fm(Math.max(0,T0.exp-T0.paid)),pc(pct(T0.paid,T0.exp)),fm(T0.late),fm(T0.cash)];
+  S.pm={title:'مقارنة الأشهر — المتوقع مقابل المسدد',sub:'سنة '+D.y+(D.p?' — المشروع: '+MSV(D.p).map(pname).join('، '):' — كل المشاريع')+' — المتوقع = أقساط الشهر حسب تاريخ استحقاقها؛ الأسطر الملوّنة = شهر مضى بتحصيل أقل من 70%',cols,rows:rws,foot,footSpan:2};
+  const mrows=byM.map(g=>{const p=pct(g.paid,g.exp);return{cls:g.exp>0&&p!=null&&p<70&&g.k<iso(TODAY).slice(0,7)?'late':'',cells:['<b><bdi>'+g.k+'</bdi></b>',fm(g.exp),fm(g.paid),fm(Math.max(0,g.exp-g.paid)),pc(p),fm(g.late),fm(g.cash)]}});
+  const heat=projs.map(pid=>({cells:['<b>'+esc(pname(pid))+'</b>',...mons.map(k=>{const e=M[pid+'|'+k];if(!e||!e.exp)return'<span class="mut">·</span>';const p=pct(e.paid,e.exp),past=k<iso(TODAY).slice(0,7);
+    const c=p>=95?'#1f7a46':p>=70?'#b7791f':past?'#c0392b':'#56637e';return`<b style="color:${c}" title="${esc(fm(e.paid))} / ${esc(fm(e.exp))}">${p}%</b>`})]}));
+  const bar=`<div class="bar"><label>السنة <select id="rp_y">${YL.map(y=>`<option value="${y}"${String(y)===D.y?' selected':''}>${y}</option>`).join('')}</select></label>${msel('rp.p',PL(),'كل المشاريع')}${pbtn('list')}</div>`;
+  return bar+`<div class="kpis sm"><div class="kp static"><span>المتوقع</span><b>${fm(T0.exp)}</b></div><div class="kp static"><span>المسدد منها</span><b>${fm(T0.paid)}</b></div><div class="kp static"><span>المتبقي</span><b class="l">${fm(Math.max(0,T0.exp-T0.paid))}</b></div><div class="kp static"><span>نسبة التحصيل</span><b>${pc(pct(T0.paid,T0.exp))}</b></div></div>
+<h3>حسب الشهر (كل المشاريع المختارة)</h3>${T([{h:'الشهر',k:'d'},{h:'المتوقع',k:'n'},{h:'المسدد منها',k:'n'},{h:'المتبقي',k:'n'},{h:'نسبة التحصيل',k:'d'},{h:'المتأخر',k:'n'},{h:'المحصَّل نقدًا',k:'n'}],mrows)}
+<h3>نسبة التحصيل لكل مشروع وشهر</h3><p class="sub">أخضر 95% فأكثر، أصفر 70–94%، أحمر أقل من 70% في شهر مضى. مرّر المؤشر لرؤية المسدد والمتوقع.</p>${T([{h:'المشروع',k:'t'},...mons.map(k=>({h:k.slice(5),k:'d'}))],heat)}`;
+}
 function vRep(all){
-  const D=S.rp;ALLR=all;const body=D.tab==='ov'?nameBar()+tabOv(all):D.tab==='owner'?tabOwner(all):D.tab==='tenant'?tabTenant(all):tabTables(all);
+  const D=S.rp;ALLR=all;const body=D.tab==='ov'?nameBar()+tabOv(all):D.tab==='owner'?tabOwner(all):D.tab==='tenant'?tabTenant(all):D.tab==='mc'?tabMc(all):tabTables(all);
   return `<h1>التقارير</h1><p class="sub">داشبورد شامل لتفاصيل الإيجارات، وكشوف حساب للمالك والمستأجر بكل حركاتهم، وتقارير جدولية جاهزة. كل تقرير يُطبع ويُحفظ PDF ويُصدَّر Excel.</p>
 <div class="tabs">${RT.map(([k,l])=>`<button data-a="rpTab" data-t="${k}" class="${D.tab===k?'on':''}">${l}</button>`).join('')}</div>${body}`;
 }
@@ -213,6 +244,6 @@ VF.rep=vRep;
 Object.assign(act,{rpKd:b=>{S.rp.kd=b.dataset.k||'';render()},rpClear:()=>{Object.assign(S.rp,{fo:'',ft:'',p:''});render()},rpTab:b=>{S.rp.tab=b.dataset.t;render()},xlsx:()=>exportXlsx(S.pm?.title||'report',S.pm)});
 document.addEventListener('change',e=>{
   const id=e.target.id,v=e.target.value,D=S.rp;
-  if(id==='rp_owner')D.owner=v;else if(id==='rp_tenant')D.tenant=v;else if(id==='rp_from')D.from=v;else if(id==='rp_to')D.to=v;else if(id==='rp_p')D.p=v;else if(id==='rp_rep')D.rep=v;else if(id==='rp_fo')D.fo=v.trim();else if(id==='rp_ft')D.ft=v.trim();else return;
+  if(id==='rp_owner')D.owner=v;else if(id==='rp_tenant')D.tenant=v;else if(id==='rp_from')D.from=v;else if(id==='rp_to')D.to=v;else if(id==='rp_p')D.p=v;else if(id==='rp_rep')D.rep=v;else if(id==='rp_y')D.y=v;else if(id==='rp_fo')D.fo=v.trim();else if(id==='rp_ft')D.ft=v.trim();else return;
   render();
 });

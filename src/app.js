@@ -117,17 +117,19 @@ db:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3
 alert:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/>',
 clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'};
 const ico=(k,c)=>`<svg class="ic ${c||''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||''}</svg>`;
-const NAVIC={approvals:'wallet',audit:'file',alerts:'bell',dash:'dash',avail:'key',contracts:'file',ext:'ext',maint:'tool',svc:'calc',inv:'db',ended:'filex',due:'wallet',flow:'trend',renew:'refresh',props:'building',owners:'users',tenants:'users',agr:'sign',fin:'calc',rep:'chart',settings:'db'};
+const NAVIC={approvals:'wallet',audit:'file',alerts:'bell',dash:'dash',avail:'key',contracts:'file',ext:'ext',maint:'tool',svc:'calc',inv:'db',ended:'filex',due:'wallet',flow:'trend',renew:'refresh',props:'building',owners:'users',tenants:'users',agr:'sign',fin:'calc',rep:'chart',settings:'db',help:'file'};
 
 /* ---------- التنقل ---------- */
-const VIEWS=[['dash','لوحة التحكم'],['alerts','التنبيهات'],['avail','الشقق المتاحة'],['contracts','العقود'],['ext','العقود الخارجية'],['ended','العقود المنتهية'],['due','المستحقات'],['flow','التدفقات النقدية'],['renew','التجديدات'],['props','المشاريع والوحدات'],['owners','الملاك'],['tenants','المستأجرون'],['agr','اتفاقيات التأجير'],['fin','التحليل المالي'],['maint','الصيانة والنظافة'],['svc','الرسوم والخدمات'],['inv','حصر الوحدات والملاك'],['rep','التقارير'],['approvals','الموافقات'],['audit','سجل التعديلات'],['settings','الإعدادات']];
+const VIEWS=[['dash','لوحة التحكم'],['alerts','التنبيهات'],['avail','الشقق المتاحة'],['contracts','العقود'],['ext','العقود الخارجية'],['ended','العقود المنتهية'],['due','المستحقات'],['flow','التدفقات النقدية'],['renew','التجديدات'],['props','المشاريع والوحدات'],['owners','الملاك'],['tenants','المستأجرون'],['agr','اتفاقيات التأجير'],['fin','التحليل المالي'],['maint','الصيانة والنظافة'],['svc','الرسوم والخدمات'],['inv','حصر الوحدات والملاك'],['rep','التقارير'],['approvals','الموافقات'],['audit','سجل التعديلات'],['help','دليل الاستخدام'],['settings','الإعدادات']];
 const VF={};
 function go(v){S.view=v;render();$('main').scrollTop=0}
 const NAV_LIM={supervisor:['maint','props','approvals'],pm:['maint','props','approvals','alerts']};
+const rpOf=r=>((S.db&&S.db.settings&&S.db.settings.rolePerm)||{})[r]||null;
+function rpNav(r){const o=rpOf(r);if(o&&Array.isArray(o.nav))return o.nav;if(NAV_LIM[r])return NAV_LIM[r];return VIEWS.map(v=>v[0]).filter(k=>k!=='audit'&&k!=='approvals'&&k!=='help'&&(k!=='settings'||r==='editor'))}
 function navOk(k){const c=S.cl;if(!c||!c.on)return k!=='approvals';
-  if(k==='approvals')return true;if(k==='audit')return c.role==='admin';
-  if(k==='settings')return c.role==='admin'||c.role==='editor';
-  const L=NAV_LIM[c.role];return !L||L.includes(k)}
+  if(k==='approvals'||k==='help')return true;if(k==='audit')return c.role==='admin';
+  if(c.role==='admin')return true;
+  return rpNav(c.role).includes(k)}
 function renderNav(all){
   const late=all.filter(x=>x.r.late_n).length,ren=renewalsOpen(all,90).length;
   const pendN=all.filter(x=>x.r.st==='منتهي'&&endState(x.pid,x.c)==='pend').length;
@@ -135,6 +137,7 @@ function renderNav(all){
   $('#nav').innerHTML=VIEWS.filter(([k])=>navOk(k)).map(([k,l])=>`<button data-a="go" data-v="${k}" class="${S.view===k?'on':''}">${ico(NAVIC[k])}<span>${l}</span>${bd[k]||''}</button>`).join('')+(S.cl&&S.cl.on?`${clWho()}<button data-a="clLogout" class="lo" title="${esc(S.cl.email||'')}"><span>تسجيل الخروج</span></button>`:'');
 }
 function render(){
+  if(S.cl&&S.cl.on&&S.cl.role&&S.ap&&!S.ap.applying&&typeof clIsRO==='function')S.cl.ro=clIsRO(S.cl.role);
   if(!navOk(S.view)){const f=VIEWS.find(([k])=>navOk(k));if(f)S.view=f[0]}
   const allX=rows(),all=allX.filter(x=>!x.ext);renderNav(all);
   const v=$('#view'),kf=document.activeElement&&document.activeElement.id;
@@ -376,7 +379,7 @@ function dueModel(all,D){
   const cols=act?[{h:'تاريخ التحصيل',k:'d'},{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'المالك',k:'t'},{h:'المستأجر',k:'t'},{h:'المبلغ',k:'n'},{h:'استحقاق من',k:'d'},{h:'استحقاق إلى',k:'d'},{h:'سند',k:'d'},{h:'ملاحظة',k:'t'}]
    :[{h:'الاستحقاق',k:'d'},{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'المالك',k:'t'},{h:'المستأجر',k:'t'},{h:'القسط',k:'d'},{h:'مبلغ القسط',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'},{h:'الحالة',k:'t'},{h:'',k:'ac'}];
   const gk=o=>o.t==null?'بلا تاريخ':D.g==='month'?iso(o.t).slice(0,7):D.g==='day'?iso(o.t):'';
-  const rws=[],lim=D.print?1e9:800;let last=null,gi=null,shown=0;const G=[];
+  const rws=[],lim=D.print?1e9:(D.lim||150);let last=null,gi=null,shown=0;const G=[];
   const lineRow=o=>{const x=o.x,u=`<td></td>`;
     return act?{attrs:open_(x),cells:[o.t==null?'بلا تاريخ':fd(o.t),...pu(x),esc(x.c.owner)||'—',esc(x.c.tenant)||'—','<b>'+fm(o.amount)+'</b>',fs_(o.pm.from),fs_(o.pm.to),o.pm.rno?String(o.pm.rno).padStart(5,'0'):'—',esc(o.note)||'—']}
     :{cls:o.i.late?'late':o.i.soon?'soon':'',attrs:open_(x),cells:[fd(o.t),...pu(x),esc(x.c.owner)||'—',esc(x.c.tenant)||'—',o.n,fm(o.amount),fm(o.paid),'<b>'+fm(o.due)+'</b>',chip(o.i),o.i.status!=='paid'?`<button class="btn sm p" data-a="qpay" data-p="${esc(x.pid)}" data-c="${esc(x.c.id)}" data-v="${o.due}" data-n="${o.n}">دفعة</button>`+(o.i.late||o.i.soon?` <button class="btn sm" data-a="remind" data-p="${esc(x.pid)}" data-c="${esc(x.c.id)}" title="تذكير بالسداد عبر واتساب">تذكير</button>`:''):'']}};
@@ -395,14 +398,27 @@ const rangeBar=(sc,D,extra)=>`<div class="bar"><label>الشهر <input type="mo
 <label>من ${dateField(sc+'_from',D.from)}</label><label>إلى ${dateField(sc+'_to',D.to)}</label>
 ${selH(sc+'_g',[['month','تجميع شهري'],['day','تجميع يومي'],['none','بدون تجميع']],D.g)}
 <button class="btn" data-a="dueClear" data-d="${sc}">مسح التاريخ</button>${pbtn('list')}<button class="btn" data-a="dueCsv" data-d="${sc}">تصدير CSV</button>${extra||''}</div>`;
+function dueTenantModel(m,D){
+  const G=new Map();
+  for(const o of m.L){const k=o.x.pid+'|'+o.x.c.id;let g=G.get(k);if(!g){g={x:o.x,late:[],all:[],amount:0,paid:0,due:0,open:0};G.set(k,g)}
+    g.all.push(o);g.amount+=o.amount;g.paid+=o.paid;g.due+=o.due;if(o.i&&o.i.status!=='paid')g.open++;if(o.i&&o.i.late)g.late.push(o)}
+  const arr=[...G.values()].sort((a,b)=>String(a.x.c.tenant||'').localeCompare(String(b.x.c.tenant||''),'ar')||a.x.pn.localeCompare(b.x.pn,'ar')||String(a.x.c.unit).localeCompare(String(b.x.c.unit),'ar',{numeric:true}));
+  const cols=[{h:'المستأجر',k:'t',max:34},{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'المالك',k:'t',max:30},{h:'الحالة',k:'t'},{h:'تواريخ الاستحقاق',k:'t',max:44},{h:'مبلغ الأقساط',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'}];
+  const dates=g=>(g.late.length?g.late:g.all).map(o=>'<bdi>'+iso(o.t)+'</bdi>').join('، ');
+  const rows=arr.map(g=>{const n=g.late.length,st=n?'متأخر ('+n+')':g.open?'مستحق ('+g.open+')':'مسدد';
+    return{cls:n?'late':'',cells:['<b>'+(esc(g.x.c.tenant)||'—')+'</b>',esc(g.x.pn),esc(g.x.c.unit)||'—',esc(g.x.c.owner)||'—',st,dates(g),fm(g.amount),fm(g.paid),'<b>'+fm(g.due)+'</b>']}});
+  const nl=sum(arr,g=>g.late.length);
+  return{cols,rows,foot:['الإجمالي ('+arr.length+' مستأجرًا — '+nl+' دفعة متأخرة)',fm(sum(arr,g=>g.amount)),fm(sum(arr,g=>g.paid)),fm(sum(arr,g=>g.due))],footSpan:6,
+    sub:m.sub+' — الرقم بين القوسين في «الحالة» = عدد الدفعات المتأخرة'};
+}
 function vDues(all){
-  const D=S.due;D.mode='exp';const m=dueModel(all,D),L=m.L,L0=MSV(D.s).length?dueModel(all,{...D,s:''}).L:L;S.pm={...m};
+  const D=S.due;D.mode='exp';const m=dueModel(all,D),L=m.L,L0=MSV(D.s).length?dueModel(all,{...D,s:''}).L:L;S.pm={...m,...dueTenantModel(m,D)};
   return `<h1>المستحقات</h1><p class="sub">الأقساط المستحقة على المستأجرين حسب تاريخ الاستحقاق، مع المشروع والوحدة والمالك والمستأجر لكل سطر. زر «دفعة» يقيّد السداد ويطبع سند القبض.</p>
 <div class="bar">${msel('due.p',PL(),'كل المشاريع')}${msel('due.cs',MSopts(DCS_LAB),'كل حالات العقد')}${msel('due.s',MSopts(DS_LAB).filter(o=>o[0]!=='all'),'كل الأقساط')}
 <input type="search" id="due_q" placeholder="بحث: وحدة، مستأجر، مالك" value="${esc(D.q)}"></div>${rangeBar('due',D)}
 <div class="kpis">${kpf('عدد الأقساط',L0.length,'due.s','',{i:'اضغط لعرض الكل'})}${kpf('إجمالي الأقساط',fm(sum(L0,o=>o.amount)),'due.s','',{on:false})}
 ${kpf('المسدد منها',fm(sum(L0,o=>o.paid)),'due.s','paid',{i:'الأقساط المسددة بالكامل'})}${kpf('المستحق غير المسدد',fm(sum(L0,o=>o.due)),'due.s','open',{cls:'l',i:'كل غير المسدد'})}</div>
-${T(m.cols,m.rows,{foot:m.foot,footSpan:m.footSpan})}${m.truncated?'<p class="sub" style="margin-top:8px">يُعرض أول 800 بند فقط؛ الإجماليات تشمل الكل. ضيّق الفترة أو استخدم الطباعة/CSV للكل.</p>':''}`;
+${T(m.cols,m.rows,{foot:m.foot,footSpan:m.footSpan})}${m.truncated?`<div class="acts" style="margin-top:10px"><span class="sub">يُعرض ${m.rows.filter(r=>!(r.cls||'').includes('grp')).length} من ${m.L.length} بندًا (الإجماليات تشمل الكل)</span><button class="btn" data-a="moreRows" data-d="${D===S.flow?'fl':'du'}">عرض 200 إضافية</button><button class="btn" data-a="moreRows" data-d="${D===S.flow?'fl':'du'}" data-all="1">عرض الكل</button></div>`:''}`;
 }
 function flowSummary(all,D){
   const from=pd(D.from),to=pd(D.to),q=D.q.toLowerCase(),M={};
@@ -429,7 +445,7 @@ ${selH('fl_mode',[['exp','تفاصيل المتوقع (الأقساط)'],['act',
 <input type="search" id="fl_q" placeholder="بحث: وحدة، مستأجر، مالك" value="${esc(D.q)}"></div>${rangeBar('fl',D)}
 <div class="kpis">${kpf('المتوقع في الفترة',fm(tE),'flow.mode','exp',{raw:1,def:'exp',i:'عرض تفاصيل الأقساط'})}${kpf('المحصَّل فعليًا',fm(tC),'flow.mode','act',{raw:1,def:'exp',i:'عرض تفاصيل الدفعات'})}${kpf('الفرق',fm(tC-tE),'flow.neg','1',{raw:1,def:'',cls:tC<tE?'l':'',i:'الأشهر التي فيها عجز'})}</div>
 <h3>ملخص الفترات</h3>${T([{h:D.g==='day'?'اليوم':'الشهر',k:'d'},{h:'المتوقع',k:'n'},{h:'المحصَّل فعليًا',k:'n'},{h:'الفرق',k:'n'}],sumRows,{foot:['الإجمالي',fm(tE),fm(tC),fm(tC-tE)]})}
-<h3>${act?'تفاصيل المحصَّل فعليًا':'تفاصيل المتوقع'}</h3>${T(m.cols,m.rows,{foot:m.foot,footSpan:m.footSpan})}${m.truncated?'<p class="sub" style="margin-top:8px">يُعرض أول 800 بند فقط؛ الإجماليات تشمل الكل.</p>':''}`;
+<h3>${act?'تفاصيل المحصَّل فعليًا':'تفاصيل المتوقع'}</h3>${T(m.cols,m.rows,{foot:m.foot,footSpan:m.footSpan})}${m.truncated?`<div class="acts" style="margin-top:10px"><span class="sub">يُعرض ${m.rows.filter(r=>!(r.cls||'').includes('grp')).length} من ${m.L.length} بندًا (الإجماليات تشمل الكل)</span><button class="btn" data-a="moreRows" data-d="${D===S.flow?'fl':'du'}">عرض 200 إضافية</button><button class="btn" data-a="moreRows" data-d="${D===S.flow?'fl':'du'}" data-all="1">عرض الكل</button></div>`:''}`;
 }
 
 /* ---------- العقود المنتهية ---------- */
@@ -729,6 +745,7 @@ const act={
     const h=act?['التاريخ','المشروع','الوحدة','المالك','المستأجر','المبلغ','ملاحظة']:['الاستحقاق','المشروع','الوحدة','المالك','المستأجر','القسط','مبلغ القسط','المسدد','المتبقي'];
     const out=[h.map(csvq).join(','),...L.map(o=>(act?[o.t?iso(o.t):'',o.x.pn,o.x.c.unit,o.x.c.owner,o.x.c.tenant,o.amount,o.note]:[o.t?iso(o.t):'',o.x.pn,o.x.c.unit,o.x.c.owner,o.x.c.tenant,o.n,o.amount,o.paid,o.due]).map(csvq).join(','))];
     saveText('cashflow.csv',out.join('\r\n'))},
+  moreRows:b=>{const D=b.dataset.d==='fl'?S.flow:S.due,sc=$('main').scrollTop;D.lim=b.dataset.all?1e9:(D.lim||150)+200;render();$('main').scrollTop=sc},
   dueClear:b=>{Object.assign(b.dataset.d==='fl'?S.flow:S.due,{from:'',to:'',m:''});render()},
   delC:b=>arm(b,()=>{const{pid,cid}=S.cur;$('#det').close();mutate(pid,p=>{p.contracts=p.contracts.filter(c=>c.id!==cid)})}),
   prTab:b=>{S.pr.tab=b.dataset.t;render()},pu_clear:()=>{Object.assign(S.pr,{up:'',us:'',uo:'',ut:'',uq:''});render()},

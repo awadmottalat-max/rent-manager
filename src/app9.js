@@ -45,7 +45,7 @@ function mtForm(id){
     onSave:o=>{
       if(!o.pid||!P()[o.pid])return 'اختر المشروع';if(!o.unit)return 'أدخل رقم الوحدة';if(!mtUnits(o.pid).some(u=>normU(u)===normU(o.unit)))return 'رقم الوحدة غير موجود في المشروع المختار';if(!o.desc)return 'اكتب وصف الطلب';
       if(!numOk(o.cost))return 'التكلفة غير صحيحة';if(o.payer==='tenant'&&Number(o.cost)>0&&!o.due)o.due=iso(TODAY);
-      if(S.cl&&S.cl.on&&S.cl.role==='supervisor'){
+      if(S.cl&&S.cl.on&&S.cl.ro&&S.cl.role==='supervisor'){
         if(x)return 'لا يمكن تعديل الطلب مباشرة. استخدم «طلب إقفال» أو راجع مدير المشروع';
         const cx0=mtCtx(o.pid,o.unit);
         apSubmit('mt_quote',o.pid,'عرض سعر '+(o.cat||mtKindL({kind:o.kind}))+' — وحدة '+o.unit,Number(o.cost)||0,{req:{id:'m'+uid(),pid:o.pid,unit:o.unit,kind:o.kind,cat:o.cat,prio:o.prio,date:o.date||iso(TODAY),desc:o.desc,payer:o.payer,cost:Number(o.cost)||0,due:o.payer==='tenant'?o.due:'',vendor:o.vendor,vphone:o.vphone,owner:o.owner||cx0.owner||'',tenant:o.tenant||cx0.tenant||''}},o.files,true);return}

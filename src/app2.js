@@ -80,7 +80,7 @@ ${f('بنود الاتفاقية (قابلة للتعديل)',`<textarea id="ag_
   $('#ag_save').onclick=()=>{const o=agrCollect();
     if(!o.unit)return toast('أدخل رقم الوحدة');if(!o.pid)return toast('اختر المشروع');if(!(o.annualRent>0))return toast('أدخل الإيجار السنوي');
     o.files=attGet('ag');
-    if(S.cl&&S.cl.on&&S.cl.role==='officer'){
+    if(S.cl&&S.cl.on&&S.cl.ro&&S.cl.role==='officer'){
       if(id)return toast('لا يمكن تعديل الاتفاقية مباشرة');
       if(!o.files.length)return toast('المرفقات إلزامية للاتفاقية');
       attCommit();$('#frm').close();

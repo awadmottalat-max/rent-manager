@@ -4,7 +4,7 @@ const AP_KIND={rent_pay:'دفعة إيجار',svc_pay:'سداد رسوم / مي�
 const AP_ROLE={admin:'المالك',accountant:'المحاسب',officer:'موظف إدارة الأملاك',supervisor:'مشرف الصيانة والنظافة',pm:'مدير المشروع',editor:'محرر',viewer:'اطلاع'};
 const AP_ST={pending:'بانتظار الاعتماد',approved:'معتمد',rejected:'مرفوض',cancelled:'ملغى'};
 Object.assign(S,{ap:{list:[],tab:'me',q:'',st:'',me:null,applying:false,fail:{}}});
-const apprMode=()=>!!(S.cl&&S.cl.on&&['accountant','officer'].includes(S.cl.role));
+const apprMode=()=>!!(S.cl&&S.cl.on&&S.cl.ro&&['accountant','officer'].includes(S.cl.role));
 const apTime=t=>{try{return auTime(new Date(t).getTime())}catch{return''}};
 const apCanDecide=r=>{
   if(!S.cl||!S.cl.on||r.status!=='pending')return false;const role=S.cl.role,me=S.ap.me;

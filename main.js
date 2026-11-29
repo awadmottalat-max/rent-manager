@@ -129,6 +129,7 @@ if(!lock)app.quit();else{
     });
     ipcMain.handle('report:dir',()=>{const d=path.join(dataDir,'reports');fs.mkdirSync(d,{recursive:true});return shell.openPath(d)});
     ipcMain.handle('print:now',(_e,a5)=>{win.webContents.print(a5?{printBackground:true,pageSize:'A5',landscape:true,margins:{marginType:'none'}}:{printBackground:true})});
+    ipcMain.handle('xlsx:build',async(_e,model)=>require('./src/xl.js').build(model));
     ipcMain.handle('path:show',(_e,p)=>shell.showItemInFolder(p));
     ipcMain.handle('template:save',async()=>{
       const buf=await require('./src/template.js').build();
