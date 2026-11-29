@@ -305,7 +305,7 @@ begin
   if cardinality(public.my_projects()) > 0 and coalesce(p_project,'') <> '' and not (p_project = any(public.my_projects())) then
     raise exception 'FORBIDDEN_PROJECT' using errcode = '42501';
   end if;
-  v_need := p_kind in ('rent_pay','svc_pay','mt_pay','other_pay','agreement') or (p_kind = 'mt_close' and coalesce(p_payload->>'paid','') = 'true');
+  v_need := p_kind in ('rent_pay','svc_pay','mt_pay','other_pay','fee_pay','agreement') or (p_kind = 'mt_close' and coalesce(p_payload->>'paid','') = 'true');
   if v_need and jsonb_array_length(p_files) = 0 then raise exception 'FILES_REQUIRED' using errcode = '22023'; end if;
   select full_name into v_name from public.profiles where user_id = v_uid;
   insert into public.approval_requests(kind, project_id, title, amount, payload, chain, files, created_by, created_name, created_role, log)
@@ -472,7 +472,7 @@ begin
   if coalesce(p_project,'') <> '' and not public.proj_ok(p_project) then
     raise exception 'FORBIDDEN_PROJECT' using errcode = '42501';
   end if;
-  v_need := p_kind in ('rent_pay','svc_pay','mt_pay','other_pay','agreement') or (p_kind = 'mt_close' and coalesce(p_payload->>'paid','') = 'true');
+  v_need := p_kind in ('rent_pay','svc_pay','mt_pay','other_pay','fee_pay','agreement') or (p_kind = 'mt_close' and coalesce(p_payload->>'paid','') = 'true');
   if v_need and jsonb_array_length(p_files) = 0 then raise exception 'FILES_REQUIRED' using errcode = '22023'; end if;
   select full_name into v_name from public.profiles where user_id = v_uid;
   insert into public.approval_requests(kind, project_id, title, amount, payload, chain, files, created_by, created_name, created_role, log)
@@ -539,7 +539,7 @@ language plpgsql security definer set search_path = '' as $$
 declare s text;
 begin
   if public.my_role() <> 'admin' then raise exception 'FORBIDDEN' using errcode = '42501'; end if;
-  if p_kind not in ('rent_pay','svc_pay','mt_pay','other_pay','agreement','mt_quote','mt_close') then raise exception 'BAD_KIND' using errcode = '22023'; end if;
+  if p_kind not in ('rent_pay','svc_pay','mt_pay','other_pay','fee_pay','agreement','mt_quote','mt_close') then raise exception 'BAD_KIND' using errcode = '22023'; end if;
   if not exists(select 1 from public.roles where key = p_role) or p_role in ('admin','viewer') then raise exception 'BAD_ROLE' using errcode = '22023'; end if;
   if p_steps is null or cardinality(p_steps) not between 1 and 8 then raise exception 'BAD_STEPS' using errcode = '22023'; end if;
   foreach s in array p_steps loop
@@ -560,3 +560,9 @@ revoke all on function public.appr_chain(text,text), public.role_save(text,text,
   public.chain_save(text,text,text[]), public.chain_delete(text,text) from public, anon;
 grant execute on function public.role_save(text,text,text[],boolean,boolean), public.role_delete(text),
   public.chain_save(text,text,text[]), public.chain_delete(text,text) to authenticated;
+
+-- ================= المرحلة ٤ب: نوع عملية «سداد رسوم عقد خارجي» =================
+insert into public.approval_chains(kind, role, steps) values
+ ('fee_pay','accountant',array['admin']),('fee_pay','officer',array['accountant','admin'])
+on conflict do nothing;
+-- (يُعاد تعريف appr_submit وchain_save بإضافة 'fee_pay' إلى قائمة الأنواع وقائمة المرفقات الإلزامية)

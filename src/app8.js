@@ -21,8 +21,10 @@ ${ps.length?T([{h:'التاريخ',k:'d'},{h:'البند',k:'t'},{h:'المبل�
 function feePayForm(amount){
   const x=curX();if(!x)return;const pid=x.pid,cid=x.c.id;
   formDlg({title:'تسجيل سداد رسوم الإدارة — '+esc(x.c.unit)+' / '+esc(x.c.tenant),save:'تسجيل',vals:{date:iso(TODAY),amount:amount??''},
-    fields:[...(x.f.ls.total>0?[{k:'item',l:'البند',t:'select',opts:[['mg','رسوم إدارة الأملاك'],['ls','رسوم عقد الإيجار']],full:1}]:[]),{k:'date',l:'تاريخ السداد',t:'date'},{k:'amount',l:'المبلغ',t:'number'},{k:'method',l:'طريقة الدفع',t:'select',opts:[['','—'],['نقدًا','نقدًا'],['حوالة بنكية','حوالة بنكية'],['شيك','شيك'],['شبكة','شبكة / بطاقة']]},{k:'note',l:'ملاحظة / رقم الحوالة'}],
+    fields:[...(x.f.ls.total>0?[{k:'item',l:'البند',t:'select',opts:[['mg','رسوم إدارة الأملاك'],['ls','رسوم عقد الإيجار']],full:1}]:[]),{k:'date',l:'تاريخ السداد',t:'date'},{k:'amount',l:'المبلغ',t:'number'},{k:'method',l:'طريقة الدفع',t:'select',opts:[['','—'],['نقدًا','نقدًا'],['حوالة بنكية','حوالة بنكية'],['شيك','شيك'],['شبكة','شبكة / بطاقة']]},{k:'note',l:'ملاحظة / رقم الحوالة'},...(apprMode('fee_pay')?[{k:'files',l:'المرفقات (إلزامية)',t:'files'}]:[])],
     onSave:o=>{const a=+o.amount;if(!(a>0))return 'أدخل مبلغًا صحيحًا';if(!o.date)return 'أدخل تاريخ السداد';
+      if(apprMode('fee_pay')){if(!(o.files||[]).length)return 'المرفقات إلزامية: أرفق إيصال الحوالة أو صورة الشيك';
+        apSubmit('fee_pay',pid,'سداد رسوم عقد خارجي — وحدة '+x.c.unit+' / '+x.c.tenant,a,{pid,cid,k:o.item==='ls'?'cfeePays':'feePays',pay:{id:'f'+uid(),date:o.date,amount:a,method:o.method,note:o.note}},o.files);return}
       mutate(pid,p=>{const c=p.contracts.find(c=>c.id===cid);const k=o.item==='ls'?'cfeePays':'feePays';(c[k]=c[k]||[]).push({id:'f'+uid(),date:o.date,amount:a,method:o.method,note:o.note})});toast('تم تسجيل سداد الرسوم')}});
   const remOf=k=>{const o=x.f[k];return Math.max(0,Math.round(((+o.total||0)-(+o.paid||0))*100)/100)};
   const it=document.getElementById('ff_item'),am=document.getElementById('ff_amount');

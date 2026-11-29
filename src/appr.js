@@ -1,6 +1,6 @@
 /* الموافقات: طلبات الاعتماد (محاسب ← مالك، موظف ← محاسب ← مالك…) وتطبيق المعتمد منها على البيانات */
 'use strict';
-const AP_KIND={rent_pay:'دفعة إيجار',svc_pay:'سداد رسوم / مياه / خدمات',mt_pay:'سداد صيانة',other_pay:'تحصيل آخر',agreement:'اتفاقية',mt_quote:'عرض سعر صيانة',mt_close:'إقفال طلب صيانة'};
+const AP_KIND={rent_pay:'دفعة إيجار',svc_pay:'سداد رسوم / مياه / خدمات',mt_pay:'سداد صيانة',other_pay:'تحصيل آخر',fee_pay:'سداد رسوم عقد خارجي',agreement:'اتفاقية',mt_quote:'عرض سعر صيانة',mt_close:'إقفال طلب صيانة'};
 const AP_ST={pending:'بانتظار الاعتماد',approved:'معتمد',rejected:'مرفوض',cancelled:'ملغى'};
 Object.assign(S,{ap:{list:[],tab:'me',q:'',st:'',me:null,applying:false,fail:{}}});
 const apChainFor=kind=>{const c=(S.cl&&S.cl.chains||[]).find(x=>x.kind===kind&&x.role===S.cl.role);return c?c.steps:null};
@@ -66,6 +66,11 @@ function apDo(r){
     const rno=S.db.settings.nextReceipt||1;S.db.settings.nextReceipt=rno+1;
     const pay={...pl.pay,rno};apStamp(r,pay);
     mutate(pl.pid,q=>{const cc=q.contracts.find(x=>x.id===pl.cid);(cc.payments=cc.payments||[]).push(pay)});return true;
+  }
+  if(r.kind==='fee_pay'){
+    const q=P()[pl.pid],c=q&&q.contracts.find(x=>x.id===pl.cid);if(!c)return false;const k=pl.k==='cfeePays'?'cfeePays':'feePays';
+    if((c[k]||[]).some(x=>x.id===pl.pay.id))return true;
+    const pay={...pl.pay};apStamp(r,pay);mutate(pl.pid,pp=>{const cc=pp.contracts.find(x=>x.id===pl.cid);(cc[k]=cc[k]||[]).push(pay)});return true;
   }
   if(r.kind==='svc_pay'){
     const x=svById(pl.id);if(!x)return false;
