@@ -5,9 +5,9 @@ const APPS=[
  {k:'rent',l:'إيجار',d:'العقود والتحصيل والملاك والمشاريع',ic:'building-2',views:['alerts','avail','contracts','ext','ended','due','flow','renew','tenants','agr','props','owners','inv','fin'],kinds:['rent_pay','fee_pay','agreement'],rep:['ov','owner','tenant','mc','tab'],reps:['pay','age','proj','own','ded','units']},
  {k:'maint',l:'صيانة',d:'الصيانة والنظافة وعروض الأسعار',ic:'wrench',views:['maint'],kinds:['mt_quote','mt_close','mt_pay'],rep:['mt'],reps:[]},
  {k:'svc',l:'خدمات',d:'المياه والرسوم والخدمات',ic:'droplets',views:['svc'],kinds:['svc_pay','other_pay'],rep:['sv'],reps:[]},
- {k:'admin',l:'إدارة',d:'الموافقات والإعدادات وسجل التعديلات',ic:'shield-check',views:['audit','settings','help'],kinds:null,rep:['ov','owner','tenant','mc','tab','mt','sv'],reps:['pay','age','proj','own','ded','units']}
+ {k:'admin',l:'إدارة',d:'الموافقات والإعدادات وسجل التعديلات',ic:'shield-check',views:['audit','settings'],kinds:null,rep:['ov','owner','tenant','mc','tab','mt','sv'],reps:['pay','age','proj','own','ded','units']}
 ];
-const APP_SHARED=['rep','approvals'];
+const APP_SHARED=['rep','approvals','help'];
 const appBy=k=>APPS.find(a=>a.k===k)||null;
 function appOfView(v){
   if(v==='dash')return 'home';
@@ -16,12 +16,13 @@ function appOfView(v){
 }
 function appSync(v){
   const a=appOfView(v);
-  if(a)S.app=a;else if(!S.app||S.app==='home')S.app='admin';
+  if(a)S.app=a;else if(!S.app||S.app==='home'||!appVisible(S.app))S.app=(APPS.find(x=>appVisible(x.k))||APPS[APPS.length-1]).k;
   S.appLast=S.appLast||{};if(S.app!=='home')S.appLast[S.app]=v;
 }
 const curApp=()=>appBy(S.app)||appBy('admin');
 function appItems(k){
-  const A=appBy(k),main=A.views.filter(navOk),sh=APP_SHARED.filter(navOk);
+  const A=appBy(k),main=A.views.filter(navOk);
+  const sh=(main.length||(k==='admin'&&!APPS.some(a=>a.k!=='admin'&&a.views.some(navOk))))?APP_SHARED.filter(navOk):[];
   return{main,sh,all:[...main,...sh]};
 }
 const appVisible=k=>appItems(k).all.length>0;
@@ -64,7 +65,7 @@ function homeTiles(all){
   }catch(e){}
   return `<section class="apps" aria-label="التطبيقات">${APPS.filter(a=>appVisible(a.k)).map(a=>`<button class="apt apt-${a.k}" data-a="app" data-k="${a.k}"><em>${luIco(a.ic)}</em><b>${a.l}</b><p>${a.d}</p><div class="chips">${(st[a.k]||[]).map(([t,i,c])=>`<span class="${c||''}">${luIco(i)}${t}</span>`).join('')}</div><i class="go">${luIco('layers')}</i></button>`).join('')}</section>`;
 }
-{const _d=VF.dash||vDash;VF.dash=function(all){return homeTiles(all)+_d(all)}}
+{const _d=VF.dash||vDash;VF.dash=function(all){return homeTiles(all)+(['alerts','contracts','due','flow','props'].some(navOk)?_d(all):'')}}
 /* ---------- التقارير الخاصة بكل تطبيق ---------- */
 const RTALL=[...RT,['mt','تقرير الصيانة'],['sv','تقرير الرسوم والخدمات']];
 function repsFor(){const A=curApp(),ks=A.reps||[];if(!ks.includes(S.rp.rep))S.rp.rep=ks[0]||S.rp.rep;return Object.entries(REPS).filter(([k])=>ks.includes(k))}

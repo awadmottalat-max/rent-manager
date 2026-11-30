@@ -139,9 +139,10 @@ function renderNav(all){
 }
 function render(){
   if(S.cl&&S.cl.on&&S.cl.role&&S.ap&&!S.ap.applying&&typeof clIsRO==='function')S.cl.ro=clIsRO(S.cl.role);
-  if(!navOk(S.view)){const f=VIEWS.find(([k])=>navOk(k));if(f)S.view=f[0]}
+  if(!navOk(S.view)&&S.view!=='dash'){const f=VIEWS.find(([k])=>navOk(k)&&k!=='dash');S.view=f?f[0]:'dash'}
+  if(S.view!=='dash'&&typeof appOfView==='function'){const ak=appOfView(S.view);if(ak&&typeof appVisible==='function'&&!appVisible(ak)){S.view='dash';S.app='home'}}
   if(typeof appSync==='function')appSync(S.view);
-  const allX=rows(),all=allX.filter(x=>!x.ext);renderNav(all);if(typeof renderAppBar==='function')renderAppBar();
+  const allX=rows(),all=allX.filter(x=>!x.ext);renderNav(all);if(typeof renderAppBar==='function')renderAppBar();if(window.qmRefresh)window.qmRefresh();
   const v=$('#view'),kf=document.activeElement&&document.activeElement.id;
   S.pm=null;
   v.innerHTML=(VF[S.view]||vDash)(S.view==='ext'?allX.filter(x=>x.ext):all);
