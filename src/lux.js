@@ -6,9 +6,9 @@
   const paint=()=>{const en=window.LANG==='en';if(dt)dt.innerHTML='<b>'+f(en?'en-US':'ar-SA-u-ca-gregory-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</b><span>'+f(en?'en-US-u-ca-islamic-umalqura-nu-latn':'ar-SA-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'long',year:'numeric'})+'</span>'};paint();document.addEventListener('langchange',paint);
   const gs=document.getElementById('gs');
   if(gs)gs.addEventListener('keydown',e=>{if(e.key!=='Enter'||!navOk('contracts'))return;S.f={p:'',q:gs.value.trim(),s:''};go('contracts');gs.value='';gs.blur()});
-  const QV={'عقد إيجار جديد':'contracts','مشروع جديد':'props','مالك جديد':'owners','مستأجر جديد':'tenants','اتفاقية تأجير':'agr','تحليل مالي':'fin','طلب صيانة':'maint','بند رسوم/خدمات':'svc'};
+  const QV={'عقد إيجار جديد':'contracts','مشروع جديد':'props','مالك جديد':'owners','مستأجر جديد':'tenants','اتفاقية تأجير':'agr','تحليل مالي':'fin','طلب صيانة':'maint','رسم خدمات':'svc','رسم مياه':'wat'};
   const Q0=[['عقد إيجار جديد','file',()=>contractForm(false)],['مشروع جديد','building',()=>projForm(null)],['مالك جديد','users',()=>partyForm('owners','')],['مستأجر جديد','users',()=>partyForm('tenants','')],['اتفاقية تأجير','sign',()=>agrForm(null)],['تحليل مالي','calc',()=>anForm(null)]];
-  Q0.splice(Q0.length-1,0,['طلب صيانة','wrench',()=>mtForm()],['بند رسوم/خدمات','receipt',()=>svForm()]);
+  Q0.splice(Q0.length-1,0,['طلب صيانة','wrench',()=>mtForm()],['رسم خدمات','receipt',()=>svForm(null,'svc')],['رسم مياه','droplets',()=>svForm(null,'wat')]);
   let Q=Q0;window.qmRefresh=()=>{Q=Q0.filter(q=>navOk(QV[q[0]]));if(qm)qm.innerHTML=Q.map((q,i)=>`<button data-q="${i}">${ico(q[1])}<span>${q[0]}</span></button>`).join('');if(qb)qb.style.display=Q.length?'':'none'};
   const qm=document.getElementById('qm'),qb=document.getElementById('qab');
   if(qm&&qb){setTimeout(()=>window.qmRefresh&&window.qmRefresh(),0);qm.innerHTML=Q.map((q,i)=>`<button data-q="${i}">${ico(q[1])}<span>${q[0]}</span></button>`).join('');

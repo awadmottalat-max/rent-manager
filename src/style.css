@@ -539,3 +539,21 @@ body.onhome .side{display:none}
 .pstrip .pk .go{padding-inline:10px;color:#6b7a99}
 @media print{.xgrp{display:none}}
 .kp.kf.on::after{top:9px!important;bottom:auto!important;inset-inline-start:auto!important;inset-inline-end:9px!important}
+
+/* ===== 1.45: بطاقات التطبيقات — أنيقة وبأحجام مضبوطة ===== */
+.apps{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin:0 0 22px}
+.apt{padding:16px 18px 14px;gap:4px;border-radius:18px;min-height:0;background:linear-gradient(180deg,#fff 0%,#f8faff 100%);box-shadow:0 1px 2px #14234b0d,0 10px 24px -14px #14234b40}
+.apt::before{height:3px;opacity:.9}
+.apt::after{content:"";position:absolute;inset-block-start:-40px;inset-inline-end:-40px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,var(--ac2,#b8975a) 0%,transparent 70%);opacity:.10;pointer-events:none}
+.apt:hover{transform:translateY(-3px);box-shadow:0 2px 4px #14234b10,0 18px 34px -14px #14234b55}
+.apt em{width:42px;height:42px;border-radius:13px;margin-bottom:8px;box-shadow:0 8px 16px -6px var(--ac1,#14234b),inset 0 1px 0 #ffffff40}
+.apt em .ic{width:21px;height:21px;stroke-width:1.7}
+.apt b{font-size:18px;letter-spacing:.2px}
+.apt p{font-size:12.5px;min-height:0;line-height:1.55}
+.apt .chips{gap:6px;margin-top:8px}
+.apt .chips span{padding:4px 9px;font-size:11.5px}
+.apt .chips span .ic{width:12px;height:12px}
+.apt .go{display:none}
+.appbar button .ic{width:17px;height:17px}
+.appbar button{padding:8px 16px}
+.apphd em{width:38px;height:38px;border-radius:12px}.apphd em .ic{width:19px;height:19px}
