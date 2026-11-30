@@ -205,9 +205,10 @@ ${ed?'<div class="full ovbox" id="cf_all" hidden></div>':''}
         newOwner:st.newOwner?{name:o.owner,phone:val('no_phone'),idno:val('no_id'),email:val('no_mail')}:null,
         newTenant:st.newTenant?{name:o.tenant,phone:val('nt_phone'),idno:val('nt_id'),email:val('nt_mail')}:null,
         ov:st.ov?.on?{cid:st.ov.cid,date:val('ov_d'),start:o.start}:null};
+      if(!attGet('cf').length)return mark(['att_cf'],'المرفقات إلزامية: أرفق العقد الموقّع أو عقد منصة إيجار قبل الإرسال');
       const ttl=(pre&&!pre._new?'تجديد عقد':'عقد جديد')+' — وحدة '+o.unit+' / '+o.tenant;
       PV('cf_save').disabled=true;
-      apSubmit('contract',pid,ttl,Number(o.rent)||null,pl,attGet('cf'),true).then(ok=>{PV('cf_save').disabled=false;if(ok)$('#frm').close()});
+      apSubmit('contract',pid,ttl,Number(o.rent)||null,pl,attGet('cf')).then(ok=>{PV('cf_save').disabled=false;if(ok)$('#frm').close()});
       return;
     }
     if(ed){
