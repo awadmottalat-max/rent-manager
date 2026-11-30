@@ -1,11 +1,10 @@
 'use strict';
-/* التطبيقات الداخلية: إيجار · صيانة · خدمات · أملاك · إدارة
+/* التطبيقات الداخلية: إيجار · صيانة · خدمات · إدارة
    تقسيم في العرض فقط — البيانات واحدة ومترابطة، وكل تطبيق مربوط بدور المستخدم وسلسلة الموافقات. */
 const APPS=[
- {k:'rent',l:'إيجار',d:'العقود والتحصيل والتجديد',ic:'building-2',views:['alerts','avail','contracts','ext','ended','due','flow','renew','tenants','agr'],kinds:['rent_pay','fee_pay','agreement'],rep:['ov','tenant','mc','tab'],reps:['pay','age','units']},
+ {k:'rent',l:'إيجار',d:'العقود والتحصيل والملاك والمشاريع',ic:'building-2',views:['alerts','avail','contracts','ext','ended','due','flow','renew','tenants','agr','props','owners','inv','fin'],kinds:['rent_pay','fee_pay','agreement'],rep:['ov','owner','tenant','mc','tab'],reps:['pay','age','proj','own','ded','units']},
  {k:'maint',l:'صيانة',d:'الصيانة والنظافة وعروض الأسعار',ic:'wrench',views:['maint'],kinds:['mt_quote','mt_close','mt_pay'],rep:['mt'],reps:[]},
  {k:'svc',l:'خدمات',d:'المياه والرسوم والخدمات',ic:'droplets',views:['svc'],kinds:['svc_pay','other_pay'],rep:['sv'],reps:[]},
- {k:'prop',l:'أملاك',d:'المشاريع والملاك والتحليل المالي',ic:'landmark',views:['props','owners','inv','fin'],kinds:[],rep:['owner','tab'],reps:['proj','own','ded','units']},
  {k:'admin',l:'إدارة',d:'الموافقات والإعدادات وسجل التعديلات',ic:'shield-check',views:['audit','settings','help'],kinds:null,rep:['ov','owner','tenant','mc','tab','mt','sv'],reps:['pay','age','proj','own','ded','units']}
 ];
 const APP_SHARED=['rep','approvals'];
@@ -48,8 +47,8 @@ function navHtml(bd){
 }
 function renderAppBar(){
   const el=document.getElementById('appbar');if(!el)return;
-  const home=S.app==='home'||!S.app;
-  el.innerHTML=`<button data-a="app" data-k="home" class="${home?'on':''}">${luIco('layout-dashboard')}<span>الرئيسية</span></button>`+APPS.filter(a=>appVisible(a.k)).map(a=>{const n=appPend(a.k);return `<button data-a="app" data-k="${a.k}" class="${S.app===a.k?'on':''}">${luIco(a.ic)}<span>${a.l}</span>${n?`<i class="bd">${n}</i>`:''}</button>`}).join('');
+  const home=S.app==='home'||!S.app;document.body.classList.toggle('onhome',home);
+  el.innerHTML=`<button data-a="app" data-k="home" class="${home?'on':''}">${luIco('layout-dashboard')}<span>الرئيسية</span></button>`+APPS.filter(a=>appVisible(a.k)).map(a=>{const n=appPend(a.k);return `<button data-a="app" data-k="${a.k}" class="${S.app===a.k?'on':''}">${luIco(a.ic)}<span>${a.l}</span>${n?`<i class="bd">${n}</i>`:''}</button>`}).join('')+(home&&S.cl&&S.cl.on?`<button data-a="clLogout" class="lo2" title="${esc(S.cl.email||'')}">${luIco('log-out')}<span>خروج</span></button>`:'');
 }
 /* ---------- الشاشة الرئيسية: بطاقات التطبيقات ---------- */
 function homeTiles(all){
@@ -58,10 +57,9 @@ function homeTiles(all){
     const act=all.filter(x=>x.r.st==='ساري'||x.r.st==='active').length,late=sum(all,x=>x.r.late||0);
     const mt=(typeof MT==='function'?MT():[]),mo=mt.filter(x=>!['done','cancel'].includes(x.status));
     const sv=(typeof SV==='function'?SV():[]),sl=sv.filter(x=>svLate(x));
-    st.rent=[[all.length+' عقد','file-text'],[late>0?fm(late)+' متأخرات':'لا متأخرات',late>0?'bell-ring':'badge-check',late>0?'bad':'ok']];
+    st.rent=[[all.length+' عقد','file-text'],[late>0?fm(late)+' متأخرات':'لا متأخرات',late>0?'bell-ring':'badge-check',late>0?'bad':'ok'],[Object.keys(P()).length+' مشروع','landmark']];
     st.maint=[[mo.length+' طلب مفتوح','wrench'],[mt.length+' إجمالي الطلبات','clipboard-list']];
     st.svc=[[sv.length+' بند','receipt'],[sl.length?sl.length+' متأخر':'لا متأخرات',sl.length?'bell-ring':'badge-check',sl.length?'bad':'ok']];
-    st.prop=[[Object.keys(P()).length+' مشروع','building-2'],[new Set(all.map(x=>x.c.owner).filter(Boolean)).size+' مالك','user-round']];
     st.admin=[[appPend('admin')+' موافقة بانتظارك','badge-check',appPend('admin')?'bad':'ok']];
   }catch(e){}
   return `<section class="apps" aria-label="التطبيقات">${APPS.filter(a=>appVisible(a.k)).map(a=>`<button class="apt apt-${a.k}" data-a="app" data-k="${a.k}"><em>${luIco(a.ic)}</em><b>${a.l}</b><p>${a.d}</p><div class="chips">${(st[a.k]||[]).map(([t,i,c])=>`<span class="${c||''}">${luIco(i)}${t}</span>`).join('')}</div><i class="go">${luIco('layers')}</i></button>`).join('')}</section>`;
