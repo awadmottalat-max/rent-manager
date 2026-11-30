@@ -198,6 +198,18 @@ ${ed?'<div class="full ovbox" id="cf_all" hidden></div>':''}
     if(st.newTenant)regAdd('tenants',o.tenant,val('nt_phone'),val('nt_id'),val('nt_mail'));
     const extra=u=>{if(st.newUnit&&u){Object.assign(u,{type:val('nu_type'),area:val('nu_area'),rooms:val('nu_rooms')})}};
     const put=(pid,c)=>{if(!P()[pid])P()[pid]={name:pn,no:'',contracts:[],units:[]};const p=structuredClone(P()[pid]);ensureUnit(p,c);extra(p.units.find(u=>normU(u.no)===normU(c.unit)));p.contracts.push(c);P()[pid]=p};
+    if(!ed&&typeof apprMode==='function'&&apprMode('contract')){
+      const c0={id:'c'+uid(),oldDates:[],prevRemaining:'',extra:0,payments:[],...d};
+      const pl={pid,pname:pn,c:c0,unit:o.unit,tenant:o.tenant,owner:o.owner,
+        newUnit:st.newUnit?{type:val('nu_type'),area:val('nu_area'),rooms:val('nu_rooms')}:null,
+        newOwner:st.newOwner?{name:o.owner,phone:val('no_phone'),idno:val('no_id'),email:val('no_mail')}:null,
+        newTenant:st.newTenant?{name:o.tenant,phone:val('nt_phone'),idno:val('nt_id'),email:val('nt_mail')}:null,
+        ov:st.ov?.on?{cid:st.ov.cid,date:val('ov_d'),start:o.start}:null};
+      const ttl=(pre&&!pre._new?'تجديد عقد':'عقد جديد')+' — وحدة '+o.unit+' / '+o.tenant;
+      PV('cf_save').disabled=true;
+      apSubmit('contract',pid,ttl,Number(o.rent)||null,pl,attGet('cf'),true).then(ok=>{PV('cf_save').disabled=false;if(ok)$('#frm').close()});
+      return;
+    }
     if(ed){
       const old=P()[edRef.pid].contracts.find(c=>c.id===edRef.cid),m={...old,...d};
       const A=applyAll(o,old,edRef.pid);if(A.err)return mark([A.id||'cb_unit'],A.err);

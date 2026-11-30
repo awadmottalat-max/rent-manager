@@ -566,3 +566,26 @@ insert into public.approval_chains(kind, role, steps) values
  ('fee_pay','accountant',array['admin']),('fee_pay','officer',array['accountant','admin'])
 on conflict do nothing;
 -- (يُعاد تعريف appr_submit وchain_save بإضافة 'fee_pay' إلى قائمة الأنواع وقائمة المرفقات الإلزامية)
+
+-- phase 4c: نوع اعتماد «contract» (عقد جديد / تجديد)
+create or replace function public.chain_save(p_kind text, p_role text, p_steps text[]) returns void
+language plpgsql security definer set search_path = '' as $$
+declare s text;
+begin
+  if public.my_role() <> 'admin' then raise exception 'FORBIDDEN' using errcode = '42501'; end if;
+  if p_kind not in ('rent_pay','svc_pay','mt_pay','other_pay','fee_pay','agreement','mt_quote','mt_close','contract') then raise exception 'BAD_KIND' using errcode = '22023'; end if;
+  if not exists(select 1 from public.roles where key = p_role) or p_role in ('admin','viewer') then raise exception 'BAD_ROLE' using errcode = '22023'; end if;
+  if p_steps is null or cardinality(p_steps) not between 1 and 8 then raise exception 'BAD_STEPS' using errcode = '22023'; end if;
+  foreach s in array p_steps loop
+    if s like 'u:%' then
+      if not exists(select 1 from public.profiles where user_id::text = substr(s,3)) then raise exception 'BAD_STEP' using errcode = '22023'; end if;
+    elsif not exists(select 1 from public.roles where key = s and key <> 'viewer') then raise exception 'BAD_STEP' using errcode = '22023'; end if;
+  end loop;
+  insert into public.approval_chains(kind, role, steps) values (p_kind, p_role, p_steps)
+  on conflict (kind, role) do update set steps = excluded.steps;
+end $$;
+revoke all on function public.chain_save(text,text,text[]) from public, anon;
+-- مسار افتراضي للعقود مطابق لمسار الدفعات لكل دور
+insert into public.approval_chains(kind, role, steps)
+select 'contract', role, steps from public.approval_chains where kind = 'rent_pay'
+on conflict (kind, role) do nothing;

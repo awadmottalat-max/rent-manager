@@ -1,6 +1,6 @@
 /* الموافقات: طلبات الاعتماد (محاسب ← مالك، موظف ← محاسب ← مالك…) وتطبيق المعتمد منها على البيانات */
 'use strict';
-const AP_KIND={rent_pay:'دفعة إيجار',svc_pay:'سداد رسوم / مياه / خدمات',mt_pay:'سداد صيانة',other_pay:'تحصيل آخر',fee_pay:'سداد رسوم عقد خارجي',agreement:'اتفاقية',mt_quote:'عرض سعر صيانة',mt_close:'إقفال طلب صيانة'};
+const AP_KIND={rent_pay:'دفعة إيجار',svc_pay:'سداد رسوم / مياه / خدمات',mt_pay:'سداد صيانة',other_pay:'تحصيل آخر',fee_pay:'سداد رسوم عقد خارجي',agreement:'اتفاقية',contract:'عقد إيجار (جديد / تجديد)',mt_quote:'عرض سعر صيانة',mt_close:'إقفال طلب صيانة'};
 const AP_ST={pending:'بانتظار الاعتماد',approved:'معتمد',rejected:'مرفوض',cancelled:'ملغى'};
 Object.assign(S,{ap:{list:[],tab:'me',q:'',st:'',me:null,applying:false,fail:{}}});
 const apChainFor=kind=>{const c=(S.cl&&S.cl.chains||[]).find(x=>x.kind===kind&&x.role===S.cl.role);return c?c.steps:null};
@@ -81,6 +81,18 @@ function apDo(r){
     const x=mtById(pl.id);if(!x)return false;
     if((x.pays||[]).some(y=>y.id===pl.pay.id))return true;
     const pay={...pl.pay};apStamp(r,pay);(x.pays=x.pays||[]).push(pay);mtLog(x,'سداد معتمد: '+fm(pay.amount));persist();render();return true;
+  }
+  if(r.kind==='contract'){
+    const o=pl.c;if(!o||!pl.pid)return false;
+    const hit=Object.values(S.db.projects).some(q=>(q.contracts||[]).some(x=>x.id===o.id));if(hit)return true;
+    const reg=(kind,x)=>{if(!x||!x.name)return;const L=PR(kind);if(L.some(z=>nm(z.name)===x.name))return;if(partyList(kind,rows()).some(z=>z.name===x.name&&z.contracts))return;L.push({id:'r'+uid(),name:x.name,phone:x.phone,idno:x.idno,email:x.email,addr:'',notes:''})};
+    reg('owners',pl.newOwner);reg('tenants',pl.newTenant);
+    const c={...o,ap:r.no,apBy:(r.log||[]).filter(l=>l.act==='approve').map(l=>l.name||apRoleL(l.role)||'').filter(Boolean).join('، '),apFiles:(r.files||[]).map(f=>f.name)};
+    if(!S.db.projects[pl.pid])S.db.projects[pl.pid]={name:pl.pname||'',no:'',contracts:[],units:[]};
+    const q=structuredClone(S.db.projects[pl.pid]);q.contracts=q.contracts||[];q.units=q.units||[];
+    ensureUnit(q,c);if(pl.newUnit){const u=q.units.find(u=>normU(u.no)===normU(c.unit));if(u)Object.assign(u,pl.newUnit)}
+    if(pl.ov){const oc=q.contracts.find(z=>z.id===pl.ov.cid);if(oc){let dt=pl.ov.date;if(!dt&&pl.ov.start)dt=iso(pd(pl.ov.start)-DAY);if(oc.start&&dt<oc.start)dt=oc.start;oc.exit={date:dt,reason:'تأجير الوحدة لمستأجر جديد قبل انتهاء العقد',note:'أُنهي تلقائيًا عند اعتماد عقد جديد للوحدة (المستأجر الجديد: '+c.tenant+')',waive:false,files:[]}}}
+    q.contracts.push(c);S.db.projects[pl.pid]=q;persist();render();return true;
   }
   if(r.kind==='agreement'){
     const o=pl.obj;if(!o)return false;if(A_().some(x=>x.id===o.id))return true;
