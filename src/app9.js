@@ -87,9 +87,10 @@ function mtDlg(id){
 <h3>التكلفة ومن يتحملها</h3><div class="sum"><div><span>التكلفة (شاملة الضريبة)</span><b>${fm(mtCost(x))}</b></div><div><span>يتحملها</span><b>${esc(MT_PL[x.payer])}</b></div>${x.payer==='tenant'?`<div><span>المسدد</span><b>${fm(mtPaid(x))}</b></div><div><span>المتبقي على المستأجر</span><b>${fm(mtRem(x))}</b></div><div><span>الاستحقاق</span><b>${fs_(x.due)}</b></div>`:''}</div>
 ${note?`<p class="sub">${note}</p>`:''}
 ${x.payer==='tenant'?`<div class="acts"><button class="btn p" data-a="mtPay" data-i="${x.id}">+ تسجيل سداد من المستأجر</button></div>${pays.length?T([{h:'التاريخ',k:'d'},{h:'المبلغ',k:'n'},{h:'ملاحظة',k:'t'},{h:'',k:'ac'}],pays.map(q=>({cells:[fs_(q.date),fm(q.amount),esc(q.note)||'—',`<button class="btn sm dng" data-a="mtPayDel" data-i="${x.id}" data-q="${esc(q.id)}">حذف</button>`]}))):'<div class="tw"><p class="empty">لا توجد دفعات مسجلة.</p></div>'}`:''}
-<h3>سجل المتابعة</h3><div class="row"><input id="mt_note" placeholder="أضف ملاحظة متابعة…" style="flex:1;min-width:200px"><button class="btn p" data-a="mtNote" data-i="${x.id}">إضافة</button></div>
+${mtQuotes(x)}${mtPhotos(x)}<h3>سجل المتابعة</h3><div class="row"><input id="mt_note" placeholder="أضف ملاحظة متابعة…" style="flex:1;min-width:200px"><button class="btn p" data-a="mtNote" data-i="${x.id}">إضافة</button></div>
 ${(x.notes||[]).length?`<ul class="mtl">${[...x.notes].reverse().map(n=>`<li><small>${esc(n.at)}</small> ${esc(n.text)}</li>`).join('')}</ul>`:'<p class="empty">لا توجد ملاحظات.</p>'}</div>`;
   if(!$('#stm').open)$('#stm').showModal();
+  mtThumbs();
 }
 const mtRefresh=()=>{persist();render();if($('#stm').open&&S.mtId&&mtById(S.mtId))mtDlg(S.mtId)};
 function mtPayForm(id){
@@ -159,3 +160,34 @@ function unitCleanDlg(pid){
     mutate(pid,q=>{q.units=(q.units||[]).filter(u=>!ids.includes(u.id))});toast('تم حذف '+ids.length+' وحدة');setTimeout(()=>projDlg(pid),80)}});
 }
 act.unitClean=()=>unitCleanDlg(S.pj);
+
+/* ===== صور قبل / بعد + مقارنة عروض الأسعار ===== */
+const MT_PH=[['before','قبل'],['after','بعد']];
+const mtRO=()=>!!(S.cl&&S.cl.ro);
+function mtPhotos(x){
+  const by=t=>(x.files||[]).map((f,i)=>({f,i})).filter(o=>o.f.tag===t);
+  const col=([t,l])=>{const L=by(t);return `<div class="phc"><h4>${l} (${L.length})</h4><div class="phg">${L.map(o=>`<figure><button type="button" class="phb" data-a="attOpen" data-f="${esc(o.f.f)}" title="${esc(o.f.name)}"><img data-th="${esc(o.f.f)}" alt="${esc(o.f.name)}"><span>${esc(o.f.name)}</span></button>${mtRO()?'':`<button type="button" class="phx" data-a="mtPhDel" data-i="${x.id}" data-n="${o.i}" aria-label="حذف">✕</button>`}</figure>`).join('')||'<p class="empty">—</p>'}</div>${mtRO()?'':`<button class="btn sm" data-a="mtPhAdd" data-i="${x.id}" data-t="${t}">+ إضافة صور ${l}</button>`}</div>`};
+  return `<h3>صور قبل / بعد</h3><div class="phs">${MT_PH.map(col).join('')}</div>`;
+}
+function mtQuotes(x){
+  const Q=x.quotes||[],mn=Q.length>1?Math.min(...Q.map(q=>+q.amount||0)):null;
+  return `<h3>مقارنة عروض الأسعار ${Q.length?'('+Q.length+')':''}</h3>${mtRO()?'':`<div class="acts"><button class="btn" data-a="mtQAdd" data-i="${x.id}">+ إضافة عرض سعر</button></div>`}`+(Q.length?T([{h:'الجهة / الفني',k:'t'},{h:'السعر (شامل الضريبة)',k:'n'},{h:'الفرق عن الأقل',k:'n'},{h:'ملاحظات',k:'t'},{h:'الحالة',k:'t'},{h:'',k:'ac'}],Q.map(q=>({cls:q.pick?'':'',cells:['<b>'+esc(q.vendor)+'</b>'+(q.phone?'<br><small>'+esc(q.phone)+'</small>':''),fm(q.amount)+(mn!=null&&+q.amount===mn?' <span class="ch ok">الأقل</span>':''),mn!=null?(+q.amount-mn>0?'+'+fm(+q.amount-mn):'—'):'—',esc(q.note)||'—',q.pick?'<span class="ch ok">معتمد</span>':'',mtRO()?'':`${q.pick?'':`<button class="btn sm p" data-a="mtQPick" data-i="${x.id}" data-q="${esc(q.id)}">اعتماد</button> `}<button class="btn sm dng" data-a="mtQDel" data-i="${x.id}" data-q="${esc(q.id)}">حذف</button>`]}))):'<div class="tw"><p class="empty">أضف عرضًا من كل مقاول لتقارن الأسعار وتعتمد الأنسب.</p></div>');
+}
+function mtThumbs(){document.querySelectorAll('#stm img[data-th]').forEach(im=>{const f=im.dataset.th;native.attThumb(f).then(u=>{if(u)im.src=u;else im.closest('button')?.classList.add('nothumb')}).catch(()=>{})})}
+function mtQuoteForm(id){
+  const x=mtById(id);if(!x)return;
+  formDlg({title:'إضافة عرض سعر — طلب '+x.no,save:'حفظ العرض',vals:{vendor:'',phone:'',amount:'',note:''},fields:[
+    {k:'vendor',l:'الجهة / الفني *',dl:[...new Set(MT().flatMap(r=>[r.vendor,...(r.quotes||[]).map(q=>q.vendor)]).filter(Boolean))]},{k:'phone',l:'الجوال'},
+    {k:'amount',l:'السعر شامل الضريبة (ريال) *',t:'number'},{k:'note',l:'ملاحظات / مدة التنفيذ / الضمان',t:'area',full:1}],
+    onSave:o=>{if(!nm(o.vendor))return 'اسم الجهة إلزامي';if(!(+o.amount>0))return 'أدخل سعرًا صحيحًا';
+      (x.quotes=x.quotes||[]).push({id:'q'+uid(),vendor:nm(o.vendor),phone:nm(o.phone),amount:+o.amount,note:o.note||'',date:iso(TODAY)});mtLog(x,'أُضيف عرض سعر: '+nm(o.vendor)+' — '+fm(+o.amount));mtRefresh();toast('تمت إضافة العرض')}});
+}
+Object.assign(act,{
+  mtQAdd:b=>mtQuoteForm(b.dataset.i),
+  mtQDel:b=>arm(b,()=>{const x=mtById(b.dataset.i);if(!x)return;x.quotes=(x.quotes||[]).filter(q=>q.id!==b.dataset.q);mtRefresh()}),
+  mtQPick:b=>{const x=mtById(b.dataset.i),q=x&&(x.quotes||[]).find(z=>z.id===b.dataset.q);if(!q)return;
+    if(typeof apprMode==='function'&&apprMode('mt_quote')){toast('اعتماد التكلفة يتم عبر طلب الاعتماد — سجّل العرض الفائز ثم قدّم طلبك');return}
+    x.quotes.forEach(z=>z.pick=z===q);x.cost=+q.amount;x.vendor=q.vendor;if(q.phone)x.vphone=q.phone;mtLog(x,'اعتُمد عرض: '+q.vendor+' — '+fm(q.amount));mtRefresh();toast('اعتُمد العرض وحُدِّثت التكلفة والجهة المنفذة')},
+  mtPhAdd:async b=>{const x=mtById(b.dataset.i);if(!x)return;const L=await native.attAdd();if(!L.length)return;const imgs=L.filter(f=>/\.(png|jpe?g|gif|webp|bmp|heic)$/i.test(f.name));
+    for(const f of L)(x.files=x.files||[]).push({...f,tag:b.dataset.t});mtLog(x,'أُضيفت '+L.length+' ملف/صورة ('+(b.dataset.t==='before'?'قبل':'بعد')+')');mtRefresh()},
+  mtPhDel:b=>arm(b,()=>{const x=mtById(b.dataset.i);if(!x)return;const f=(x.files||[])[+b.dataset.n];if(!f)return;x.files.splice(+b.dataset.n,1);native.attDel(f.f);mtRefresh()})});

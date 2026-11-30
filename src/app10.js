@@ -58,6 +58,64 @@ function svIssueDlg(dom){
   g('payee').addEventListener('change',()=>{const m=S.db.settings.svcPayee=S.db.settings.svcPayee||{};m[g('pid').value]=g('payee').value});
   pay();build();
 }
+
+/* ===== رسوم المياه: مبلغ مقطوع ثابت لكل وحدة في مشاريع محددة، مع وحدات معفاة، دون قراءات ===== */
+const watCfg=()=>S.db.settings.water||(S.db.settings.water={});
+const watEx=c=>new Set((c.ex||[]).map(normU));
+function watPlan(per,pno,year){
+  const out=[];
+  for(const[pid,c]of Object.entries(watCfg())){
+    if(!c.on||!P()[pid]||!(+c.amt>0))continue;
+    const ex=watEx(c),us=mtUnits(pid);let n=0,exn=0,dup=0,nob=0;const rows=[];
+    for(const u of us){
+      if(ex.has(normU(u))){exn++;continue}
+      const nmv=svPartyName(pid,u,c.party||'owner');
+      if((c.party||'owner')==='tenant'&&!nmv){nob++;continue}
+      const o={pid,unit:u,type:SV_DOM.wat.type,year,party:c.party||'owner',per:per==='سنوي'?'':per,pno:per==='سنوي'?'':pno};
+      if(SV().some(x=>svSame(x,o))){dup++;continue}
+      n++;rows.push({unit:u,name:nmv})}
+    out.push({pid,name:P()[pid].name,amt:+c.amt,party:c.party||'owner',total:us.length,exn,dup,nob,n,rows});
+  }
+  return out;
+}
+function watSetupDlg(){
+  const pids=Object.keys(P());if(!pids.length){toast('أضف مشروعًا أولًا');return}
+  const C=watCfg();
+  const html=`<p class="sub">فعّل المشاريع التي تُفرض فيها رسوم المياه، وحدّد المبلغ المقطوع للوحدة، ثم اكتب أرقام الوحدات المعفاة (مفصولة بفاصلة). لا حاجة لقراءات عدادات.</p>
+<div class="tw"><table><thead><tr><th>فرض الرسم</th><th>المشروع</th><th>المبلغ المقطوع للوحدة (قبل الضريبة)</th><th>على</th><th>الوحدات المعفاة</th></tr></thead><tbody>${pids.map(k=>{const c=C[k]||{};return `<tr data-p="${esc(k)}"><td><input type="checkbox" class="wt_on"${c.on?' checked':''}></td><td><b>${esc(P()[k].name)}</b><br><small>${mtUnits(k).length} وحدة</small></td><td><input type="number" step="0.01" min="0" class="wt_amt" value="${esc(c.amt||'')}" style="width:130px"></td><td><select class="wt_party">${SV_PARTY.map(([a,b])=>`<option value="${a}"${(c.party||'owner')===a?' selected':''}>${b}</option>`).join('')}</select></td><td><input type="text" class="wt_ex" value="${esc((c.ex||[]).join('، '))}" placeholder="مثال: A01، B12" style="min-width:200px;width:100%" list="dl_wtu_${esc(k)}"><datalist id="dl_wtu_${esc(k)}">${mtUnits(k).map(u=>`<option value="${esc(u)}">`).join('')}</datalist></td></tr>`}).join('')}</tbody></table></div>`;
+  formDlg({title:'إعداد رسوم المياه',save:'حفظ الإعداد',vals:{},fields:[{t:'info',k:'i',html}],onSave:()=>{
+    const nc={};
+    for(const tr of document.querySelectorAll('#frm tr[data-p]')){
+      const pid=tr.dataset.p,on=tr.querySelector('.wt_on').checked,amt=+tr.querySelector('.wt_amt').value,party=tr.querySelector('.wt_party').value;
+      const raw=tr.querySelector('.wt_ex').value.split(/[,،;\n]+/).map(x=>x.trim()).filter(Boolean);
+      if(on&&!(amt>0))return 'أدخل المبلغ المقطوع لمشروع «'+P()[pid].name+'»';
+      const known=new Map(mtUnits(pid).map(u=>[normU(u),u])),bad=raw.filter(u=>!known.has(normU(u)));
+      if(bad.length)return 'وحدات معفاة غير موجودة في «'+P()[pid].name+'»: '+bad.join('، ');
+      nc[pid]={on,amt,party,ex:[...new Set(raw.map(u=>known.get(normU(u))))]};
+    }
+    S.db.settings.water=nc;persist();render();toast('تم حفظ إعداد المياه')}});
+}
+function watIssueDlg(){
+  const cfg=Object.entries(watCfg()).filter(([k,c])=>c.on&&P()[k]&&+c.amt>0);
+  if(!cfg.length){toast('حدّد أولًا المشاريع والمبلغ من «إعداد رسوم المياه»');watSetupDlg();return}
+  const yr=+iso(TODAY).slice(0,4);
+  formDlg({title:'إصدار رسوم المياه',save:'إصدار الرسوم',vals:{year:String(yr),per:'سنوي',pno:'',due:yr+'-01-01',payee:'company'},fields:[
+    {k:'year',l:'السنة',t:'number'},{k:'per',l:'الفترة',t:'select',opts:SV_PER.map(x=>[x,x])},{k:'pno',l:'رقم الفترة — اختياري',t:'number'},
+    {k:'due',l:'تاريخ الاستحقاق',t:'date'},{k:'payee',l:'تُدفع إلى',t:'select',opts:SV_PAYEE},{t:'info',k:'i',html:'<div id="wt_prev"></div>'}],
+    onSave:o=>{
+      if(!/^\d{4}$/.test(o.year))return 'السنة غير صحيحة';if(!o.due)return 'أدخل تاريخ الاستحقاق';
+      const plan=watPlan(o.per,o.pno,o.year);let n=0;
+      for(const pl of plan)for(const r of pl.rows){
+        const no=S.db.settings.nextSvc||1;S.db.settings.nextSvc=no+1;const base=pl.amt;
+        SV().push({id:'s'+uid(),no,pid:pl.pid,unit:r.unit,type:SV_DOM.wat.type,year:+o.year,party:pl.party,...(o.per!=='سنوي'?{per:o.per,pno:o.pno||''}:{}),name:r.name,base,vat:svVat(),total:svTot(base),payee:o.payee,due:o.due,pays:[],log:[{at:mtTime(),text:'تم إصدار رسم المياه (مبلغ مقطوع)'}],created:iso(TODAY)});n++}
+      if(!n)return 'لا توجد رسوم جديدة لإصدارها (كلها مُصدرة أو معفاة)';
+      persist();render();toast('تم إصدار '+n+' رسم مياه')}});
+  const g=i=>document.getElementById('ff_'+i);
+  const paint=()=>{const plan=watPlan(g('per').value,g('pno').value,g('year').value);
+    const tn=plan.reduce((a,p)=>a+p.n,0),ta=plan.reduce((a,p)=>a+p.n*svTot(p.amt),0);
+    document.getElementById('wt_prev').innerHTML=`<div class="tw"><table><thead><tr><th>المشروع</th><th>الوحدات</th><th>معفاة</th><th>مُصدرة سابقًا</th><th>بلا مستأجر</th><th>المبلغ</th><th>ستُصدَر</th></tr></thead><tbody>${plan.map(p=>`<tr><td><b>${esc(p.name)}</b> <small>(على ${SV_PL[p.party]})</small></td><td>${p.total}</td><td>${p.exn}</td><td>${p.dup}</td><td>${p.nob}</td><td>${fm(svTot(p.amt))}</td><td><b>${p.n}</b></td></tr>`).join('')}</tbody><tfoot><tr><td colspan="6">الإجمالي: ${tn} رسم</td><td><b>${fm(ta)}</b></td></tr></tfoot></table></div>`};
+  ['per','pno','year'].forEach(k=>{g(k).addEventListener('input',paint);g(k).addEventListener('change',paint)});paint();
+}
 function svForm(id,dom){
   const x=id?svById(id):null;dom=x?svDom(x):(dom||'svc');const DM=SV_DOM[dom],yr=iso(TODAY).slice(0,4),v=x||{pid:MSV(S[DM.pf].p)[0]||Object.keys(P())[0],type:DM.type,year:yr,party:dom==='wat'?'tenant':'owner',due:yr+'-01-01',payee:'company',per:'سنوي'};
   formDlg({title:x?'تعديل الرسم رقم '+x.no:(dom==='wat'?'رسم مياه جديد':'رسم خدمات جديد'),save:'حفظ',vals:{...v,per:v.per||'سنوي',base:x?x.base:''},fields:[
@@ -124,7 +182,7 @@ function vSvc(dom){
   const open=all.filter(x=>svRem(x)>0.005),late=all.filter(svLate);
   return `<h1>${DM.l}</h1><p class="sub">${dom==='wat'?'رسوم المياه على الملاك أو المستأجرين (سنوية أو بفترات: نصف سنوي / ربع سنوي / شهري): الإجمالي شامل الضريبة والمسدد والمتبقي. اضغط البند لتسجيل السداد.':'رسوم الخدمات السنوية على الملاك أو المستأجرين: الإجمالي شامل الضريبة والمسدد والمتبقي. غير المسدد يبقى مستحقًا ويظهر «مرحّلًا» في السنة التالية. اضغط البند لتسجيل السداد.'}</p>
 <div class="bar">${msel(PF+'.p',PL(),'كل المشاريع')}${msel(PF+'.t',types.map(t=>[t,t]),'كل الأنواع')}${msel(PF+'.s',[['open','غير المسددة'],['late','المتأخرة'],['carry','المرحّلة من سنوات سابقة'],['paid','المسددة']],'كل الحالات')}${msel(PF+'.w',SV_PARTY,'المالك والمستأجر')}${msel(PF+'.y',years.map(y=>[y,y]),'كل السنوات')}${msel(PF+'.e',SV_PAYEE,'كل جهات السداد')}
-<input type="search" id="${PF}_q" placeholder="بحث: وحدة، اسم، مشروع" value="${esc(E.q)}"><button class="btn p" data-a="svIssue" data-d="${dom}">${dom==='wat'?'+ إصدار رسوم المياه':'+ إصدار رسوم الخدمات'}</button><button class="btn" data-a="svNew" data-d="${dom}">+ ${DM.one} منفرد</button>${pbtn('list')}</div>
+<input type="search" id="${PF}_q" placeholder="بحث: وحدة، اسم، مشروع" value="${esc(E.q)}">${dom==='wat'?'<button class="btn" data-a="watSetup">⚙ إعداد رسوم المياه</button>':''}<button class="btn p" data-a="svIssue" data-d="${dom}">${dom==='wat'?'+ إصدار رسوم المياه':'+ إصدار رسوم الخدمات'}</button><button class="btn" data-a="svNew" data-d="${dom}">+ ${DM.one} منفرد</button>${pbtn('list')}</div>
 <div class="kpis sm">${kp('إجمالي المستحق (شامل الضريبة)',fm(sum(open,x=>+x.total||0)+0),'للبنود غير المسددة بالكامل','','open')}${kp('المسدد',fm(sum(all,svPaid)),'','','paid')}${kp('المتبقي',fm(sum(all,svRem)),open.length+' بند','','open')}${kp('متأخر',fm(sum(late,svRem)),late.length+' بند','lt','late')}${kp('مرحّل من سنوات سابقة',fm(sum(all.filter(svCarry),svRem)),all.filter(svCarry).length+' بند','','carry')}</div>
 ${L.length?T(cols,rws,{foot:S.pm.foot}):'<p class="empty">لا توجد رسوم مطابقة. اضغط «+ إصدار ${dom===\'wat\'?\'رسوم المياه\':\'رسوم الخدمات\'}» لإنشاء الرسوم لمشروع.</p>'}${smry}`;
 }
@@ -136,7 +194,7 @@ function svOwnerSec(name,print){
   return `<h3>رسوم الخدمات والمياه على المالك</h3>${T([{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'النوع',k:'t'},{h:'السنة',k:'d'},{h:'الإجمالي',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'},{h:'الاستحقاق',k:'d'},{h:'الحالة',k:'d'}],L.map(x=>({cells:[esc(P()[x.pid]?.name||''),'<b>'+esc(x.unit)+'</b>',esc(x.type),x.year,fm(x.total),fm(svPaid(x)),fm(svRem(x)),fs_(x.due),svSt(x)]})),{print,foot:['الإجمالي','','','',fm(t),fm(pd_),fm(r),'',''],footSpan:0})}`;
 }
 const svBadge=()=>SV().filter(svLate).length;
-Object.assign(act,{svNew:b=>svForm(null,b&&b.dataset&&b.dataset.d),svIssue:b=>svIssueDlg(b&&b.dataset&&b.dataset.d),svOpen:b=>svDlg(b.dataset.i),svEdit:b=>svForm(b.dataset.i),svPay:b=>svPayForm(b.dataset.i),svWa:b=>svWaForm(b.dataset.i),
+Object.assign(act,{svNew:b=>svForm(null,b&&b.dataset&&b.dataset.d),svIssue:b=>{const d=b&&b.dataset&&b.dataset.d;d==='wat'?watIssueDlg():svIssueDlg(d)},watSetup:()=>watSetupDlg(),svOpen:b=>svDlg(b.dataset.i),svEdit:b=>svForm(b.dataset.i),svPay:b=>svPayForm(b.dataset.i),svWa:b=>svWaForm(b.dataset.i),
   svPayDel:b=>arm(b,()=>{const x=svById(b.dataset.i);if(!x)return;x.pays=(x.pays||[]).filter(q=>q.id!==b.dataset.q);svLog(x,'حُذفت دفعة مسجلة');svRefresh()}),
   svDel:b=>arm(b,()=>{S.db.svc=SV().filter(x=>x.id!==b.dataset.i);$('#stm').close();persist();render();toast('تم حذف الرسم')})});
 document.addEventListener('input',e=>{if(e.target.id==='sv_q'||e.target.id==='wt_q'){S[e.target.id.slice(0,2)==='wt'?'wt':'sv'].q=e.target.value.trim();render()}});

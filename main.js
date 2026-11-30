@@ -86,6 +86,7 @@ if(!lock)app.quit();else{
         fs.copyFileSync(src,path.join(attDir(),f));out.push({id,name:path.basename(src),size:st.size,added:new Date().toISOString().slice(0,10),f})}
       return out;
     });
+    ipcMain.handle('att:thumb',(_e,f)=>{try{const p=attPath(f);if(!/\.(png|jpe?g|gif|webp|bmp)$/i.test(p)||!exists(p))return'';const im=nativeImage.createFromPath(p);if(im.isEmpty())return'';const sz=im.getSize();return im.resize({width:Math.min(220,sz.width||220),quality:'good'}).toDataURL()}catch{return''}});
     ipcMain.handle('att:open',async(_e,f)=>{const p=attPath(f);if(!exists(p))return'الملف غير موجود (ربما حُذف من مجلد المرفقات)';return shell.openPath(p)});
     ipcMain.handle('att:del',(_e,f)=>{try{fs.unlinkSync(attPath(f))}catch{}return true});
     ipcMain.handle('att:dir',()=>shell.openPath(attDir()));

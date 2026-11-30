@@ -557,3 +557,27 @@ body.onhome .side{display:none}
 .appbar button .ic{width:17px;height:17px}
 .appbar button{padding:8px 16px}
 .apphd em{width:38px;height:38px;border-radius:12px}.apphd em .ic{width:19px;height:19px}
+
+/* ===== 1.46: مركز التحصيل + مؤشرات الأداء ===== */
+.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-top:14px}
+.kgrid .card{padding:16px 18px}.kgrid h3{margin:0 0 12px}
+.kbars{display:flex;align-items:flex-end;gap:10px;height:170px;padding-top:6px}
+.kbar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px}
+.kbar b{display:block;width:70%;min-height:3px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#2b4a94,#14234b)}
+.kbar span{font-size:12px;color:#56637e}.kbar small{font-size:10.5px;color:#7a86a1;direction:ltr}
+.krow{display:grid;grid-template-columns:minmax(110px,1.2fr) 2fr auto;gap:10px;align-items:center;padding:6px 0;font-size:13px}
+.krow i{display:block;height:8px;background:#eef2f9;border-radius:99px;overflow:hidden}.krow u{display:block;height:100%;background:linear-gradient(90deg,#d97757,#c0392b);border-radius:99px}
+.krow b{font-variant-numeric:tabular-nums;color:#b3261e}
+
+/* ===== صور قبل/بعد ===== */
+.phs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:6px 0 10px}
+.phc{border:1px solid #dfe6f2;border-radius:14px;padding:12px;background:linear-gradient(180deg,#fff,#f8faff)}
+.phc h4{margin:0 0 10px;font-size:14px;color:#14234b}
+.phg{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-bottom:10px}
+.phg figure{margin:0;position:relative}
+.phb{all:unset;cursor:pointer;display:block;width:100%;border-radius:10px;overflow:hidden;border:1px solid #d6deec;background:#eef2f9;aspect-ratio:1}
+.phb img{width:100%;height:100%;object-fit:cover;display:block}
+.phb span{position:absolute;inset-inline:0;bottom:0;padding:3px 6px;font-size:10px;color:#fff;background:linear-gradient(transparent,#000a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phb.nothumb img{display:none}.phb.nothumb::before{content:"📎";display:grid;place-items:center;height:100%;font-size:26px}
+.phx{all:unset;cursor:pointer;position:absolute;top:4px;inset-inline-start:4px;width:20px;height:20px;border-radius:50%;background:#000a;color:#fff;text-align:center;line-height:20px;font-size:11px}
+.phx:hover{background:#c0392b}

@@ -131,13 +131,14 @@ function rpNav(r){const o=typeof clRole==='function'?clRole(r):null;if(o&&Array.
 function navOk(k){const c=S.cl;if(!c||!c.on)return k!=='approvals';
   if(k==='approvals'||k==='help')return true;if(k==='audit')return c.role==='admin';
   if(k==='wat')return navOk('svc');
+  if(k==='coll')return navOk('due');if(k==='kpi')return navOk('fin')||navOk('due');
   if(k==='people')return['contracts','owners','tenants'].some(navOk);
   if(c.role==='admin')return true;
   return rpNav(c.role).includes(k)}
 function renderNav(all){
   const late=all.filter(x=>x.r.late_n).length,ren=renewalsOpen(all,90).length;
   const pendN=all.filter(x=>x.r.st==='منتهي'&&endState(x.pid,x.c)==='pend').length;
-  const bd={approvals:(()=>{const n=typeof apPendingMe==='function'?apPendingMe().length:0;return n?`<span class="bd">${n}</span>`:''})(),svc:(()=>{const n=(S.db.svc||[]).filter(x=>typeof svLate==='function'&&svLate(x)&&svDom(x)==='svc').length;return n?`<span class="bd">${n}</span>`:''})(),wat:(()=>{const n=(S.db.svc||[]).filter(x=>typeof svLate==='function'&&svLate(x)&&svDom(x)==='wat').length;return n?`<span class="bd">${n}</span>`:''})(),maint:(()=>{const n=(S.db.mreq||[]).filter(x=>x.status==='new'||x.status==='wait').length;return n?`<span class="bd">${n}</span>`:''})(),ext:(()=>{const n=rows().filter(x=>x.ext&&x.f.late_n).length;return n?`<span class="bd">${n}</span>`:''})(),alerts:(()=>{const n=typeof alertCount==='function'?alertCount(all):0;return n?`<span class="bd">${n}</span>`:''})(),ended:pendN?`<span class="bd">${pendN}</span>`:'',due:late?`<span class="bd">${late}</span>`:'',renew:ren?`<span class="bd">${ren}</span>`:''};
+  const bd={coll:(()=>{const n=typeof coBadge==='function'?coBadge():0;return n?`<span class="bd">${n}</span>`:''})(),approvals:(()=>{const n=typeof apPendingMe==='function'?apPendingMe().length:0;return n?`<span class="bd">${n}</span>`:''})(),svc:(()=>{const n=(S.db.svc||[]).filter(x=>typeof svLate==='function'&&svLate(x)&&svDom(x)==='svc').length;return n?`<span class="bd">${n}</span>`:''})(),wat:(()=>{const n=(S.db.svc||[]).filter(x=>typeof svLate==='function'&&svLate(x)&&svDom(x)==='wat').length;return n?`<span class="bd">${n}</span>`:''})(),maint:(()=>{const n=(S.db.mreq||[]).filter(x=>x.status==='new'||x.status==='wait').length;return n?`<span class="bd">${n}</span>`:''})(),ext:(()=>{const n=rows().filter(x=>x.ext&&x.f.late_n).length;return n?`<span class="bd">${n}</span>`:''})(),alerts:(()=>{const n=typeof alertCount==='function'?alertCount(all):0;return n?`<span class="bd">${n}</span>`:''})(),ended:pendN?`<span class="bd">${pendN}</span>`:'',due:late?`<span class="bd">${late}</span>`:'',renew:ren?`<span class="bd">${ren}</span>`:''};
   $('#nav').innerHTML=navHtml(bd)+(S.cl&&S.cl.on?`${clWho()}<button data-a="clLogout" class="lo" title="${esc(S.cl.email||'')}"><span>تسجيل الخروج</span></button>`:'');
 }
 function render(){
@@ -832,7 +833,7 @@ document.addEventListener('change',e=>{
   else if(id==='rp'){S.ren.p=v;render()}else if(id==='rw'){S.ren.win=v;render()}
   else if(id==='mode'){S.db.settings.mode=v;persist();render();toast('تم حفظ الإعداد')}
 });
-function normalize(d){d.projects=d.projects||{};delete d.maint;d.mreq=Array.isArray(d.mreq)?d.mreq:[];d.svc=Array.isArray(d.svc)?d.svc:[];d.feeUnits=Array.isArray(d.feeUnits)?d.feeUnits:[];d.settings=d.settings||{mode:'total'};d.settings.vat=d.settings.vat??15;d.settings.nextReceipt=d.settings.nextReceipt||1;d.settings.operator=d.settings.operator||'شركة كثيب للتشغيل والصيانة';d.agreements=d.agreements||[];d.parties=d.parties||{owners:[],tenants:[]};d.parties.owners=d.parties.owners||[];d.parties.tenants=d.parties.tenants||[];d.analyses=d.analyses||[];d.audit=Array.isArray(d.audit)?d.audit:[];d.v=1;
+function normalize(d){d.projects=d.projects||{};delete d.maint;d.mreq=Array.isArray(d.mreq)?d.mreq:[];d.svc=Array.isArray(d.svc)?d.svc:[];d.feeUnits=Array.isArray(d.feeUnits)?d.feeUnits:[];d.settings=d.settings||{mode:'total'};d.settings.vat=d.settings.vat??15;d.settings.nextReceipt=d.settings.nextReceipt||1;d.settings.operator=d.settings.operator||'شركة كثيب للتشغيل والصيانة';d.agreements=d.agreements||[];d.contacts=Array.isArray(d.contacts)?d.contacts:[];d.parties=d.parties||{owners:[],tenants:[]};d.parties.owners=d.parties.owners||[];d.parties.tenants=d.parties.tenants||[];d.analyses=d.analyses||[];d.audit=Array.isArray(d.audit)?d.audit:[];d.v=1;
   for(const p of Object.values(d.projects)){p.contracts=p.contracts||[];p.units=p.units||[];for(const u of p.units){const t=String(u.type||'').trim();if(t==='شقه')u.type='شقة';else if(t==='ستديو'||t==='استديو')u.type='استديو شقة'}for(const c of p.contracts){c.payments=c.payments||[];ensureUnit(p,c)}}return d}
 native.onUpdate(d=>{
   const b=$('#upd');if(!b)return;

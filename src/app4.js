@@ -35,11 +35,14 @@ function vParties(kind,all){
 <div class="bar"><button class="btn p" data-a="partyNew" data-k="${kind}">+ إضافة ${PLAB[kind]}</button><input type="search" id="${ow?'oq':'tq'}" placeholder="بحث بالاسم أو الجوال أو الهوية" value="${esc(F.q)}">${msel(ow?'ow.p':'tn.p',PL(),'كل المشاريع')}<input type="search" id="pt_u" placeholder="رقم الوحدة" value="${esc(F.u||'')}" style="max-width:150px">${(F.p||F.u||F.q)?'<button class="btn" data-a="ptReset">مسح الفلاتر</button>':''}${pbtn('list')}</div>${T(cols,rws,{foot})}`;
 }
 VF.owners=a=>vParties('owners',a);VF.tenants=a=>vParties('tenants',a);
+const PDUP={ok:''};
 function partyForm(kind,name){
+  PDUP.ok='';
   const reg=PR(kind).find(r=>nm(r.name)===name),v=reg||{name:name||''};
   formDlg({title:name?'تعديل '+PLAB[kind]+': '+name:'إضافة '+PLAB[kind]+' جديد',vals:v,fields:[{k:'name',l:'الاسم *'},{k:'phone',l:'الجوال'},{k:'idno',l:kind==='owners'?'رقم الهوية / السجل التجاري':'رقم الهوية / الإقامة / السجل'},{k:'email',l:'البريد الإلكتروني'},kind==='owners'?{k:'unified',l:'الرقم الموحد (700)'}:{k:'tax',l:'الرقم الضريبي (إن وُجد)'},{k:'addr',l:'العنوان',full:1},{k:'notes',l:'ملاحظات',t:'area',full:1},{k:'files',l:'المرفقات (الهوية، السجل التجاري، الوكالة، عقد الملكية…)',t:'files'}],
     onSave:o=>{const n=nm(o.name);if(!n)return 'الاسم إلزامي';
       const all=rows(),exists=partyList(kind,all).some(p=>p.name===n&&p.name!==name);if(exists)return 'الاسم موجود مسبقًا';
+      {const sim=typeof nameLike==='function'?nameLike(kind,n,o.phone,o.idno,name):[];const sg=sim.join('|');if(sim.length&&PDUP.ok!==sg){PDUP.ok=sg;return 'تنبيه تكرار — يوجد مشابه: '+sim.slice(0,3).join(' ، ')+'. إن كان نفس الشخص فعدّل السجل الموجود بدل إضافة جديد، وإن كان مختلفًا اضغط حفظ مرة أخرى للتأكيد.'}}
       const L=PR(kind);let r=L.find(x=>nm(x.name)===name);
       if(!r){r={id:'r'+uid()};L.push(r)}
       Object.assign(r,{name:n,phone:nm(o.phone),idno:nm(o.idno),email:nm(o.email),unified:nm(o.unified),tax:nm(o.tax),addr:nm(o.addr),notes:o.notes,files:o.files});
