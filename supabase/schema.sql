@@ -589,3 +589,28 @@ revoke all on function public.chain_save(text,text,text[]) from public, anon;
 insert into public.approval_chains(kind, role, steps)
 select 'contract', role, steps from public.approval_chains where kind = 'rent_pay'
 on conflict (kind, role) do nothing;
+
+-- phase 4d: المرفقات إلزامية لاعتماد العقود
+create or replace function public.appr_submit(p_kind text, p_project text, p_title text, p_amount numeric, p_payload jsonb, p_files jsonb)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare
+  v_role text := public.my_role(); v_uid uuid := (select auth.uid());
+  v_chain text[]; v_id uuid; v_name text; v_need boolean;
+begin
+  v_chain := public.appr_chain(p_kind, v_role);
+  if v_chain is null then raise exception 'FORBIDDEN' using errcode = '42501'; end if;
+  if coalesce(p_title,'') = '' or p_payload is null then raise exception 'BAD_DATA' using errcode = '22023'; end if;
+  if p_files is null or jsonb_typeof(p_files) <> 'array' then p_files := '[]'::jsonb; end if;
+  if coalesce(p_project,'') <> '' and not public.proj_ok(p_project) then
+    raise exception 'FORBIDDEN_PROJECT' using errcode = '42501';
+  end if;
+  v_need := p_kind in ('rent_pay','svc_pay','mt_pay','other_pay','fee_pay','agreement','contract') or (p_kind = 'mt_close' and coalesce(p_payload->>'paid','') = 'true');
+  if v_need and jsonb_array_length(p_files) = 0 then raise exception 'FILES_REQUIRED' using errcode = '22023'; end if;
+  select full_name into v_name from public.profiles where user_id = v_uid;
+  insert into public.approval_requests(kind, project_id, title, amount, payload, chain, files, created_by, created_name, created_role, log)
+  values (p_kind, p_project, left(p_title, 300), p_amount, p_payload, v_chain, p_files, v_uid, v_name, v_role,
+          jsonb_build_array(jsonb_build_object('act','submit','role',v_role,'by',v_uid,'name',v_name,'at',now())))
+  returning id into v_id;
+  return v_id;
+end $$;
+revoke all on function public.appr_submit(text,text,text,numeric,jsonb,jsonb) from public, anon;
