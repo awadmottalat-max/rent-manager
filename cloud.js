@@ -88,24 +88,39 @@ module.exports=function(app,ipcMain,safeStorage,netFetch,attFile,openPath){
   H('chainSave',async(kind,role,steps)=>{await rpc('chain_save',{p_kind:String(kind),p_role:String(role),p_steps:(steps||[]).map(String)});return true});
   H('chainDel',async(kind,role)=>{await rpc('chain_delete',{p_kind:String(kind),p_role:String(role)});return true});
   H('apprList',async()=>raw('/rest/v1/approval_requests?select=*&order=created_at.desc&limit=300'));
+  const upFiles=async(files,up,dir)=>{
+    for(const [i,x] of (files||[]).entries()){
+      if(x&&x.path&&/^u[0-9a-f-]{36}\/\d+\.\w+$/.test(String(x.path))&&!x.f){up.push({path:x.path,name:x.name,size:x.size||0,kept:1});continue}
+      const ext=path.extname(String(x.name||x.f||'')).toLowerCase(),mime=MIME[ext];
+      if(!mime)throw err('نوع المرفق غير مدعوم ('+(ext||'؟')+'). المسموح: PDF أو صورة PNG/JPG');
+      const p=attFile(x.f),buf=fs.readFileSync(p);
+      if(buf.length>10*1048576)throw err('المرفق «'+x.name+'» أكبر من 10 MB');
+      const sp=dir+'/'+(i+1)+ext,r=await stReq('POST','object/approvals/'+sp,buf,mime);
+      if(!r.ok){const t=await r.text().catch(()=>'');throw err('تعذّر رفع المرفق «'+x.name+'»: '+t.slice(0,120))}
+      up.push({path:sp,name:x.name,size:buf.length});
+    }
+  };
   H('apprSubmit',async(kind,project,title,amount,payload,files)=>{
     const up=[],dir='u'+crypto.randomUUID();
     try{
-      for(const [i,x] of (files||[]).entries()){
-        const ext=path.extname(String(x.name||x.f||'')).toLowerCase(),mime=MIME[ext];
-        if(!mime)throw err('نوع المرفق غير مدعوم ('+(ext||'؟')+'). المسموح: PDF أو صورة PNG/JPG');
-        const p=attFile(x.f),buf=fs.readFileSync(p);
-        if(buf.length>10*1048576)throw err('المرفق «'+x.name+'» أكبر من 10 MB');
-        const sp=dir+'/'+(i+1)+ext,r=await stReq('POST','object/approvals/'+sp,buf,mime);
-        if(!r.ok){const t=await r.text().catch(()=>'');throw err('تعذّر رفع المرفق «'+x.name+'»: '+t.slice(0,120))}
-        up.push({path:sp,name:x.name,size:buf.length});
-      }
+      await upFiles(files,up,dir);
       const id=await rpc('appr_submit',{p_kind:kind,p_project:project||'',p_title:title,p_amount:amount==null?null:Number(amount),p_payload:payload||{},p_files:up});
       return id;
-    }catch(e){await stDel(up.map(u=>u.path));
+    }catch(e){await stDel(up.filter(u=>!u.kept).map(u=>u.path));
       if(/FILES_REQUIRED/.test(e.message))throw err('المرفقات إلزامية لهذه العملية');
       throw e}
   });
+  H('apprResubmit',async(id,title,amount,payload,files)=>{
+    const up=[],dir='u'+crypto.randomUUID();
+    try{
+      await upFiles(files,up,dir);
+      await rpc('appr_resubmit',{p_id:id,p_title:title,p_amount:amount==null?null:Number(amount),p_payload:payload||{},p_files:up});
+      return true;
+    }catch(e){await stDel(up.filter(u=>!u.kept).map(u=>u.path));
+      if(/FILES_REQUIRED/.test(e.message))throw err('المرفقات إلزامية لهذه العملية');
+      throw e}
+  });
+  H('apprReturn',async(id,note)=>rpc('appr_return',{p_id:id,p_note:String(note||'')}));
   H('apprDecide',async(id,ok,note,all)=>rpc('appr_decide',{p_id:id,p_approve:!!ok,p_note:String(note||''),p_all:!!all}));
   H('apprApplied',async id=>{await rpc('appr_applied',{p_id:id});return true});
   H('apprCancel',async id=>{await rpc('appr_cancel',{p_id:id});return true});

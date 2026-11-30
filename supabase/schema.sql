@@ -614,3 +614,65 @@ begin
   return v_id;
 end $$;
 revoke all on function public.appr_submit(text,text,text,numeric,jsonb,jsonb) from public, anon;
+-- phase 4e: إرجاع الطلب للتعديل (returned) + إعادة الإرسال
+do $$ declare c text; begin
+  for c in select conname from pg_constraint where conrelid = 'public.approval_requests'::regclass and contype = 'c' and pg_get_constraintdef(oid) like '%status%' loop
+    execute format('alter table public.approval_requests drop constraint %I', c);
+  end loop;
+  alter table public.approval_requests add constraint approval_requests_status_check check (status in ('pending','approved','rejected','cancelled','returned'));
+end $$;
+
+create or replace function public.appr_return(p_id uuid, p_note text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_role text := public.my_role(); v_uid uuid := (select auth.uid());
+  r public.approval_requests; v_step text; v_name text;
+begin
+  select * into r from public.approval_requests where id = p_id for update;
+  if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
+  if r.status <> 'pending' then raise exception 'NOT_PENDING' using errcode = 'P0001'; end if;
+  v_step := r.chain[r.step + 1];
+  if v_role is null or v_role = 'viewer' then raise exception 'FORBIDDEN' using errcode = '42501'; end if;
+  if v_role <> 'admin' then
+    if not (v_step = v_role or v_step = 'u:' || v_uid::text) then raise exception 'FORBIDDEN' using errcode = '42501'; end if;
+    if r.created_by = v_uid then raise exception 'SELF_APPROVE' using errcode = '42501'; end if;
+    if not public.proj_ok(r.project_id) then raise exception 'FORBIDDEN_PROJECT' using errcode = '42501'; end if;
+  end if;
+  if coalesce(trim(p_note),'') = '' then raise exception 'NOTE_REQUIRED' using errcode = '22023'; end if;
+  select full_name into v_name from public.profiles where user_id = v_uid;
+  update public.approval_requests set status = 'returned', step = 0,
+    log = log || jsonb_build_array(jsonb_build_object('act','return','step',v_step,'role',v_role,'by',v_uid,'name',v_name,'at',now(),'note',left(p_note,500)))
+  where id = p_id;
+end $$;
+
+create or replace function public.appr_resubmit(p_id uuid, p_title text, p_amount numeric, p_payload jsonb, p_files jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_uid uuid := (select auth.uid()); r public.approval_requests; v_chain text[]; v_name text;
+begin
+  select * into r from public.approval_requests where id = p_id for update;
+  if not found or r.created_by <> v_uid then raise exception 'FORBIDDEN' using errcode = '42501'; end if;
+  if r.status <> 'returned' then raise exception 'NOT_RETURNED' using errcode = 'P0001'; end if;
+  v_chain := public.appr_chain(r.kind, public.my_role());
+  if v_chain is null then raise exception 'FORBIDDEN' using errcode = '42501'; end if;
+  if coalesce(p_title,'') = '' or p_payload is null then raise exception 'BAD_DATA' using errcode = '22023'; end if;
+  if p_files is null or jsonb_typeof(p_files) <> 'array' then p_files := '[]'::jsonb; end if;
+  if (r.kind in ('rent_pay','svc_pay','mt_pay','other_pay','fee_pay','agreement','contract') or (r.kind = 'mt_close' and coalesce(p_payload->>'paid','') = 'true'))
+     and jsonb_array_length(p_files) = 0 then raise exception 'FILES_REQUIRED' using errcode = '22023'; end if;
+  select full_name into v_name from public.profiles where user_id = v_uid;
+  update public.approval_requests set status = 'pending', step = 0, chain = v_chain, title = left(p_title,300), amount = p_amount, payload = p_payload, files = p_files,
+    log = log || jsonb_build_array(jsonb_build_object('act','resubmit','role',public.my_role(),'by',v_uid,'name',v_name,'at',now()))
+  where id = p_id;
+end $$;
+
+create or replace function public.appr_cancel(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.approval_requests set status = 'cancelled',
+    log = log || jsonb_build_array(jsonb_build_object('act','cancel','by',(select auth.uid()),'at',now()))
+  where id = p_id and status in ('pending','returned') and (created_by = (select auth.uid()) or public.my_role() = 'admin');
+  if not found then raise exception 'FORBIDDEN' using errcode = '42501'; end if;
+end $$;
+
+revoke all on function public.appr_return(uuid,text), public.appr_resubmit(uuid,text,numeric,jsonb,jsonb), public.appr_cancel(uuid) from public, anon;
+grant execute on function public.appr_return(uuid,text), public.appr_resubmit(uuid,text,numeric,jsonb,jsonb), public.appr_cancel(uuid) to authenticated;
