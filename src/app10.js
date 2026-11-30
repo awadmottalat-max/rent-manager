@@ -11,7 +11,7 @@ const SV_DOM={svc:{k:'svc',pf:'sv',l:'رسوم الخدمات',one:'رسم خد�
 const svDom=x=>/مياه|ماء/.test(x.type||'')?'wat':'svc';
 const svIn=(x,d)=>svDom(x)===d;
 const SV_PER=['سنوي','نصف سنوي','ربع سنوي','شهري'];
-const svLab=x=>(x.type||'')+(x.per&&x.per!=='سنوي'?' — '+x.per+(x.pno?' '+x.pno:''):'');
+const svLab=x=>(x.type||'')+(x.lump?' — متأخرات سابقة':'')+(x.per&&x.per!=='سنوي'?' — '+x.per+(x.pno?' '+x.pno:''):'');
 const svSame=(x,o)=>x.pid===o.pid&&normU(x.unit)===normU(o.unit)&&x.type===o.type&&String(x.year)===String(o.year)&&x.party===o.party&&(x.per||'سنوي')===(o.per||'سنوي')&&String(x.pno||'')===String(o.pno||'');
 const svVat=()=>+S.db.settings.vat||0;
 const svTot=b=>r2((+b||0)*(1+svVat()/100));
@@ -50,7 +50,7 @@ function svIssueDlg(dom){
   const g=i=>document.getElementById('ff_'+i);
   const build=()=>{
     const pid=g('pid').value,party=g('party').value,type=g('type').value.trim(),def=svDefs()[pid+'|'+type]||'';
-    const us=mtUnits(pid).map(u=>({u,n:svPartyName(pid,u,party)})).filter(o=>party==='owner'?true:o.n);
+    const us=mtUnits(pid).filter(u=>!(typeof feeExempt==='function'&&feeExempt(pid,u,mtCtx(pid,u).owner))).map(u=>({u,n:svPartyName(pid,u,party)})).filter(o=>party==='owner'?true:o.n);
     document.getElementById('sv_rows').innerHTML=us.length?`<div class="tw"><table><thead><tr><th></th><th>الوحدة</th><th>${party==='owner'?'المالك':'المستأجر'}</th><th>المبلغ قبل الضريبة</th></tr></thead><tbody>${us.map(o=>`<tr class="svr" data-u="${esc(o.u)}" data-n="${esc(o.n)}"><td><input type="checkbox" class="svc" checked></td><td><b>${esc(o.u)}</b></td><td>${esc(o.n)||'—'}</td><td><input type="number" step="0.01" class="sva" value="${(FU().find(f=>f.pid===pid&&normU(f.no)===normU(o.u))||{}).amt||def}" style="width:120px"></td></tr>`).join('')}</tbody></table></div><p class="sub">تُضاف ضريبة القيمة المضافة (${svVat()}%) تلقائيًا. للمبالغ المختلفة حسب الوحدة عدّل الخانة بجانب كل وحدة.</p>`:'<p class="empty">لا توجد وحدات مناسبة في هذا المشروع.</p>'};
   const pay=()=>{const d=(S.db.settings.svcPayee||{})[g('pid').value];if(d)g('payee').value=d};
   g('pid').addEventListener('change',()=>{pay();build()});g('party').addEventListener('change',build);g('type').addEventListener('change',build);g('type').addEventListener('input',build);
@@ -68,7 +68,7 @@ function watPlan(per,pno,year){
     if(!c.on||!P()[pid]||!(+c.amt>0))continue;
     const ex=watEx(c),us=mtUnits(pid);let n=0,exn=0,dup=0,nob=0;const rows=[];
     for(const u of us){
-      if(ex.has(normU(u))){exn++;continue}
+      if(ex.has(normU(u))||(typeof feeExempt==='function'&&feeExempt(pid,u,mtCtx(pid,u).owner))){exn++;continue}
       const nmv=svPartyName(pid,u,c.party||'owner');
       if((c.party||'owner')==='tenant'&&!nmv){nob++;continue}
       const o={pid,unit:u,type:SV_DOM.wat.type,year,party:c.party||'owner',per:per==='سنوي'?'':per,pno:per==='سنوي'?'':pno};
