@@ -516,3 +516,7 @@ dialog::backdrop{background:#0b153580;backdrop-filter:blur(3px)}
 /* 1.37.1 الصفحة الرئيسية بلا قائمة جانبية */
 body.onhome .side{display:none}
 .appbar .lo2{margin-inline-start:auto;color:#8a2b2b}
+
+/* 1.41 شريط الأشخاص */
+.pstrip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 12px;padding:10px 12px;background:linear-gradient(180deg,#fff,#f6f8fc);border:1px solid #dfe6f2;border-radius:12px}
+.pstrip b{font-size:13px;color:#5a6a88}.pstrip .btn small{color:#6b7a99;margin-inline-start:6px}

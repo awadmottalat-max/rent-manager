@@ -53,7 +53,7 @@ function kpf(l,v,k,val,o){o=o||{};const cur=MSgp(k),on=o.on!=null?o.on:o.raw?cur
   return `<button type="button" class="kp kf${on?' on':''} ${o.cls||''}" data-a="kpf" data-k="${k}" data-v="${esc(val)}" data-raw="${o.raw?1:0}" data-def="${esc(o.def||'')}" aria-pressed="${on}"><span>${l}</span><b>${v}</b><i>${o.i||''}</i></button>`}
 const AO=(v,fn)=>{const a=MSV(v);return !a.length||a.some(fn)};
 const MSopts=o=>Object.entries(o).filter(([k])=>k!=='').map(([k,l])=>[k,l]);
-const txt=(...a)=>a.join(' ').toLowerCase();
+var txt=(...a)=>a.join(' ').toLowerCase();
 function passC(x,sx){
   const s0=sx===undefined?S.f.s:sx,sa=MSV(s0);if(sa.length>1)return sa.some(z=>passC(x,z));
   const{p,q}=S.f,s=sa.length?sa[0]:'',r=x.r;
@@ -640,7 +640,7 @@ function unitForm(pid,uid_){
 
 /* ---------- الملاك ---------- */
 function vOwners(all){
-  const q=S.ow.q.toLowerCase(),list=ownerStatements(all).filter(o=>!q||o.name.toLowerCase().includes(q));
+  const q=S.ow.q.toLowerCase(),list=ownerStatements(all).filter(o=>!q||txt(o.name).includes(q));
   const cols=[{h:'المالك',k:'t'},{h:'المشاريع',k:'t'},{h:'وحدات',k:'n'},{h:'عقود',k:'n'},{h:'إجمالي الإيجار',k:'n'},{h:'المحصَّل',k:'n'},{h:'المتبقي',k:'n'},{h:'المتأخر',k:'n'},{h:'رسوم الأملاك',k:'n'},{h:'صافي المحصَّل',k:'n'}];
   const rws=list.map(o=>({attrs:` data-a="ownOpen" data-n="${esc(o.name)}"`,cells:['<b>'+esc(o.name)+'</b>',esc(o.projects.join('، ')),o.units,o.contracts,fm(o.total),fm(o.paid),fm(o.rem),o.late?fm(o.late):'—',fm(o.fees),'<b>'+fm(o.net)+'</b>']}));
   const foot=['الإجمالي ('+list.length+' مالكًا)','','','',fm(sum(list,o=>o.total)),fm(sum(list,o=>o.paid)),fm(sum(list,o=>o.rem)),fm(sum(list,o=>o.late)),fm(sum(list,o=>o.fees)),fm(sum(list,o=>o.net))];
