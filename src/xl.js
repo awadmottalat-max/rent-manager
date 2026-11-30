@@ -19,6 +19,9 @@ async function build(model){
     const asDate=(v,k)=>(k==='d'&&typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v))?new Date(v+'T00:00:00Z'):v;
     for(const r of sh.rows){
       if(r.grp){hasGrp=true;z=0;const row=ws.addRow([r.cells[0]]);ws.mergeCells(row.number,1,row.number,N);const c=row.getCell(1);c.font={bold:true,color:{argb:ACC}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:GRP}};c.alignment={horizontal:'right',vertical:'middle'};row.height=20;continue}
+      if(r.hdr){z=0;const row=ws.addRow(r.cells.map((v,i)=>asDate(v,(cols[i]||{}).k)));row.height=22;
+        if(r.span>1)ws.mergeCells(row.number,1,row.number,r.span);
+        row.eachCell({includeEmpty:true},(c,i)=>{const k=(cols[i-1]||{}).k;c.font={bold:true,color:{argb:r.late?'FF9B1C1C':ACC}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:GRP}};c.border={top:{style:'thin',color:{argb:ACC}},bottom:thin};c.alignment={vertical:'middle',wrapText:true,horizontal:k==='n'?'left':'right'};if(k==='n'&&typeof c.value==='number')c.numFmt='#,##0.00;[Red]-#,##0.00'});continue}
       const row=ws.addRow(r.cells.map((v,i)=>asDate(v,(cols[i]||{}).k)));row.height=r.h||18;
       row.eachCell({includeEmpty:true},(c,i)=>{const k=(cols[i-1]||{}).k;
         c.border={bottom:thin};c.alignment={vertical:'middle',wrapText:true,horizontal:k==='n'?'left':k==='d'?'center':'right'};

@@ -9,7 +9,7 @@ async function exportXlsx(name,m){
   const exp=(cells,sp)=>{if(sp>1)cells=[cells[0],...Array(sp-1).fill(''),...cells.slice(1)];return cols.map((c,i)=>cv(c,cells[i]??''))};
   const rows=[];
   for(const r of m.rows){
-    if((r.cls||'').includes('grp')){if(!m.keepGrp)continue;rows.push({grp:true,cells:[tr(plain(r.cells[0]))]});continue}
+    if((r.cls||'').includes('grp')){if(r.hdr){rows.push({hdr:true,span:r.span||0,late:(r.cls||'').includes('late'),cells:exp(r.cells,r.span||0)});continue}if(!m.keepGrp)continue;rows.push({grp:true,cells:[tr(plain(r.cells[0]))]});continue}
     rows.push({cells:exp(r.cells,r.span||0),late:(r.cls||'').includes('late')})}
   const foot=m.foot?exp(m.foot,m.footSpan||0):null;
   const model={sheets:[{name:plain(m.title).slice(0,28)||'تقرير',title:tr(m.title),sub:tr(plain(m.sub||'')),cols:cols.map(c=>({h:tr(plain(c.h)),k:c.k,max:c.max,min:c.min})),rows,foot}]};

@@ -10,7 +10,7 @@ const todayNow=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMont
 let TODAY=todayNow();
 window.addEventListener('focus',()=>{const t=todayNow();if(t!==TODAY){TODAY=t;render()}});
 const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
-const S={setTab:'g',db:{v:1,projects:{},settings:{mode:'total'}},view:'dash',f:{p:'',s:'',q:''},due:{p:'',cs:'',mode:'exp',s:'open',from:'',to:'',m:'',g:'month',q:''},flow:{p:'',cs:'',mode:'exp',s:'all',from:'',to:'',m:'',g:'month',q:''},av:{p:'',q:'',s:'avail'},en:{p:'',q:''},rc:null,ren:{p:'',win:'u90',q:''},ow:{q:''},pr:{q:''},cur:null,ed:null,imp:null,dir:'',pm:null};
+const S={setTab:'g',db:{v:1,projects:{},settings:{mode:'total'}},view:'dash',f:{p:'',s:'',q:''},due:{p:'',cs:'',mode:'exp',s:'open',from:'',to:'',m:'',g:'tenant',q:''},flow:{p:'',cs:'',mode:'exp',s:'all',from:'',to:'',m:'',g:'month',q:''},av:{p:'',q:'',s:'avail'},en:{p:'',q:''},rc:null,ren:{p:'',win:'u90',q:''},ow:{q:''},pr:{q:''},cur:null,ed:null,imp:null,dir:'',pm:null};
 let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',3200)};
 function arm(b,fn){if(b.dataset.armed){fn();return}b.dataset.t=b.textContent;b.dataset.armed=1;b.textContent='اضغط للتأكيد';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=b.dataset.t}},3000)}
 
@@ -381,6 +381,22 @@ function dueModel(all,D){
   D=D||S.due;const L=dueList(all,D),act=D.mode==='act';
   const cols=act?[{h:'تاريخ التحصيل',k:'d'},{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'المالك',k:'t'},{h:'المستأجر',k:'t'},{h:'المبلغ',k:'n'},{h:'استحقاق من',k:'d'},{h:'استحقاق إلى',k:'d'},{h:'سند',k:'d'},{h:'ملاحظة',k:'t'}]
    :[{h:'الاستحقاق',k:'d'},{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'المالك',k:'t'},{h:'المستأجر',k:'t'},{h:'القسط',k:'d'},{h:'مبلغ القسط',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'},{h:'الحالة',k:'t'},{h:'',k:'ac'}];
+  if(D.g==='tenant'&&!act){
+    const tcols=[{h:'الاستحقاق',k:'d'},{h:'القسط',k:'d'},{h:'الحالة',k:'t'},{h:'مبلغ القسط',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'},{h:'',k:'ac'}];
+    const GM=new Map();for(const o of L){const k=o.x.pid+'|'+o.x.c.id;let g=GM.get(k);if(!g){g={x:o.x,items:[],amount:0,paid:0,due:0,late:0,open:0};GM.set(k,g)}g.items.push(o);g.amount+=o.amount;g.paid+=o.paid;g.due+=o.due;if(o.i.late)g.late++;if(o.i.status!=='paid')g.open++}
+    const arr=[...GM.values()].sort((p,q)=>String(p.x.c.tenant||'').localeCompare(String(q.x.c.tenant||''),'ar')||p.x.pn.localeCompare(q.x.pn,'ar')||String(p.x.c.unit).localeCompare(String(q.x.c.unit),'ar',{numeric:true}));
+    const rows=[],lim=D.print?1e9:(D.lim||150);let shown=0,trunc=false;
+    for(const g of arr){
+      if(shown>=lim){trunc=true;break}
+      const st=g.late?'متأخر ('+g.late+')':g.open?'مستحق ('+g.open+')':'مسدد';
+      rows.push({cls:'grp'+(g.late?' late':''),span:3,hdr:1,cells:[`<b>${esc(g.x.c.tenant)||'—'}</b> — وحدة <bdi>${esc(g.x.c.unit)||'—'}</bdi> — ${esc(g.x.pn)} — المالك: ${esc(g.x.c.owner)||'—'} — <b>${st}</b>`,'<b>'+fm(g.amount)+'</b>','<b>'+fm(g.paid)+'</b>','<b>'+fm(g.due)+'</b>','']});
+      for(const o of g.items){if(shown>=lim){trunc=true;break}
+        rows.push({cls:o.i.late?'late':o.i.soon?'soon':'',attrs:open_(o.x),cells:[fd(o.t),o.n,chip(o.i),fm(o.amount),fm(o.paid),'<b>'+fm(o.due)+'</b>',o.i.status!=='paid'?`<button class="btn sm p" data-a="qpay" data-p="${esc(o.x.pid)}" data-c="${esc(o.x.c.id)}" data-v="${o.due}" data-n="${o.n}">دفعة</button>`+(o.i.late||o.i.soon?` <button class="btn sm" data-a="remind" data-p="${esc(o.x.pid)}" data-c="${esc(o.x.c.id)}" data-n="${o.n}">تذكير</button>`:''):'']});shown++}
+    }
+    const nl=sum(arr,g=>g.late);
+    return{L,cols:tcols,rows,foot:['الإجمالي ('+arr.length+' مستأجرًا — '+L.length+' قسطًا'+(nl?' — '+nl+' متأخر':'')+')',fm(sum(L,o=>o.amount)),fm(sum(L,o=>o.paid)),fm(sum(L,o=>o.due)),''],footSpan:3,tenantGrp:1,truncated:trunc,
+      title:'تقرير المستحقات',sub:(D.p?'المشروع: '+esc(pname(D.p))+' — ':'')+(MSV(D.cs).map(k=>DCS_LAB[k]).join('، ')||DCS_LAB[''])+' — '+(MSV(D.s).map(k=>DS_LAB[k]).join('، ')||DS_LAB.all)+' — مجمّعة حسب المستأجر والوحدة'+(D.from||D.to?' — الفترة: '+(D.from||'…')+' إلى '+(D.to||'…'):'')};
+  }
   const gk=o=>o.t==null?'بلا تاريخ':D.g==='month'?iso(o.t).slice(0,7):D.g==='day'?iso(o.t):'';
   const rws=[],lim=D.print?1e9:(D.lim||150);let last=null,gi=null,shown=0;const G=[];
   const lineRow=o=>{const x=o.x,u=`<td></td>`;
@@ -399,7 +415,7 @@ function dueModel(all,D){
 const selH=(id,arr,v)=>`<select id="${id}">${arr.map(([a,b])=>`<option value="${a}"${String(v)===String(a)?' selected':''}>${b}</option>`).join('')}</select>`;
 const rangeBar=(sc,D,extra)=>`<div class="bar"><label>الشهر <input type="month" id="${sc}_m" value="${esc(D.m)}"></label>
 <label>من ${dateField(sc+'_from',D.from)}</label><label>إلى ${dateField(sc+'_to',D.to)}</label>
-${selH(sc+'_g',[['month','تجميع شهري'],['day','تجميع يومي'],['none','بدون تجميع']],D.g)}
+${selH(sc+'_g',[...(sc==='due'?[['tenant','حسب المستأجر والوحدة']]:[]),['month','تجميع شهري'],['day','تجميع يومي'],['none','بدون تجميع']],D.g)}
 <button class="btn" data-a="dueClear" data-d="${sc}">مسح التاريخ</button>${pbtn('list')}<button class="btn" data-a="dueCsv" data-d="${sc}">تصدير CSV</button>${extra||''}</div>`;
 function dueTenantModel(m,D){
   const G=new Map();
@@ -415,7 +431,7 @@ function dueTenantModel(m,D){
     sub:m.sub+' — الرقم بين القوسين في «الحالة» = عدد الدفعات المتأخرة'};
 }
 function vDues(all){
-  const D=S.due;D.mode='exp';const m=dueModel(all,D),L=m.L,L0=MSV(D.s).length?dueModel(all,{...D,s:''}).L:L;S.pm={...m,...dueTenantModel(m,D)};
+  const D=S.due;D.mode='exp';const m=dueModel(all,D),L=m.L,L0=MSV(D.s).length?dueModel(all,{...D,s:''}).L:L;S.pm=m.tenantGrp?m:{...m,...dueTenantModel(m,D)};
   return `<h1>المستحقات</h1><p class="sub">الأقساط المستحقة على المستأجرين حسب تاريخ الاستحقاق، مع المشروع والوحدة والمالك والمستأجر لكل سطر. زر «دفعة» يقيّد السداد ويطبع سند القبض.</p>
 <div class="bar">${msel('due.p',PL(),'كل المشاريع')}${msel('due.cs',MSopts(DCS_LAB),'كل حالات العقد')}${msel('due.s',MSopts(DS_LAB).filter(o=>o[0]!=='all'),'كل الأقساط')}
 <input type="search" id="due_q" placeholder="بحث: وحدة، مستأجر، مالك" value="${esc(D.q)}"></div>${rangeBar('due',D)}
