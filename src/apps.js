@@ -65,7 +65,8 @@ function homeTiles(all){
   }catch(e){}
   return `<section class="apps" aria-label="التطبيقات">${APPS.filter(a=>appVisible(a.k)).map(a=>`<button class="apt apt-${a.k}" data-a="app" data-k="${a.k}"><em>${luIco(a.ic)}</em><b>${a.l}</b><p>${a.d}</p><div class="chips">${(st[a.k]||[]).map(([t,i,c])=>`<span class="${c||''}">${luIco(i)}${t}</span>`).join('')}</div><i class="go">${luIco('layers')}</i></button>`).join('')}</section>`;
 }
-{const _d=VF.dash||vDash;VF.dash=function(all){return homeTiles(all)+(['alerts','contracts','due','flow','props'].some(navOk)?_d(all):'')}}
+{const _d=VF.dash||vDash;VF.dash=function(all){if(!S._autoApp){const vis=APPS.filter(a=>appVisible(a.k));if(vis.length===1&&!['alerts','contracts','due','flow','props'].some(navOk)){S._autoApp=1;setTimeout(()=>appOpen(vis[0].k),0)}else if(vis.length>1)S._autoApp=1}
+  return homeTiles(all)+(['alerts','contracts','due','flow','props'].some(navOk)?_d(all):'')}}
 /* ---------- التقارير الخاصة بكل تطبيق ---------- */
 const RTALL=[...RT,['mt','تقرير الصيانة'],['sv','تقرير الرسوم والخدمات']];
 function repsFor(){const A=curApp(),ks=A.reps||[];if(!ks.includes(S.rp.rep))S.rp.rep=ks[0]||S.rp.rep;return Object.entries(REPS).filter(([k])=>ks.includes(k))}
