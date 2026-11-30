@@ -174,7 +174,7 @@ function tabTenant(all){
 const REPS={pay:'سجل الدفعات المحصَّلة',age:'أعمار الديون لكل عقد',proj:'ملخص المشاريع',own:'ملخص الملاك',ded:'خصومات التحليل المالي',units:'سجل الوحدات والإشغال'};
 function tabTables(all){
   const D=S.rp;let html='';
-  const bar=`<div class="bar"><select id="rp_rep">${Object.entries(REPS).map(([k,l])=>`<option value="${k}"${D.rep===k?' selected':''}>${l}</option>`).join('')}</select>${msel('rp.p',PL(),'كل المشاريع')}<input id="rp_fo" list="dl_rpo" placeholder="فلتر باسم المالك…" value="${esc(D.fo)}"><input id="rp_ft" list="dl_rpt" placeholder="فلتر باسم المستأجر…" value="${esc(D.ft)}"><datalist id="dl_rpo">${ownerNames(all).map(n=>`<option value="${esc(n)}">`).join('')}</datalist><datalist id="dl_rpt">${tenantNames(all).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>${rpRange(D)}${pbtn('list')}</div>`;
+  const bar=`<div class="bar"><select id="rp_rep">${repsFor().map(([k,l])=>`<option value="${k}"${D.rep===k?' selected':''}>${l}</option>`).join('')}</select>${msel('rp.p',PL(),'كل المشاريع')}<input id="rp_fo" list="dl_rpo" placeholder="فلتر باسم المالك…" value="${esc(D.fo)}"><input id="rp_ft" list="dl_rpt" placeholder="فلتر باسم المستأجر…" value="${esc(D.ft)}"><datalist id="dl_rpo">${ownerNames(all).map(n=>`<option value="${esc(n)}">`).join('')}</datalist><datalist id="dl_rpt">${tenantNames(all).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>${rpRange(D)}${pbtn('list')}</div>`;
   const per=(D.from||D.to?' — الفترة: '+(D.from||'…')+' إلى '+(D.to||'…'):'')+(D.p?' — المشروع: '+pname(D.p):'');
   const A=all.filter(x=>(MS(D.p,x.pid))&&nf(x,'owner',D.fo)&&nf(x,'tenant',D.ft));
   if(D.rep==='pay'){

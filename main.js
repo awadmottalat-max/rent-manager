@@ -110,10 +110,12 @@ if(!lock)app.quit();else{
       const r=await dialog.showSaveDialog(win,{defaultPath:name,filters:[{name:ext.toUpperCase(),extensions:[ext]}]});
       if(r.canceled)return null;fs.writeFileSync(r.filePath,Buffer.from(bytes));return r.filePath;
     });
-    ipcMain.handle('print:pdf',async(_e,name)=>{
+    const PDF_FT=()=>`<div style="width:100%;font-size:8px;color:#667799;padding:0 11mm;display:flex;justify-content:space-between;direction:rtl;font-family:Tahoma,Arial,sans-serif"><span>كثيب لإدارة الأملاك والمرافق</span><span>صفحة <span class="pageNumber"></span> من <span class="totalPages"></span></span></div>`;
+    const PDF_OPT=ft=>ft?{printBackground:true,preferCSSPageSize:true,displayHeaderFooter:true,headerTemplate:'<span></span>',footerTemplate:PDF_FT()}:{printBackground:true,preferCSSPageSize:true};
+    ipcMain.handle('print:pdf',async(_e,name,ft)=>{
       const r=await dialog.showSaveDialog(win,{defaultPath:name,filters:[{name:'PDF',extensions:['pdf']}]});
       if(r.canceled)return null;
-      const pdf=await win.webContents.printToPDF({printBackground:true,preferCSSPageSize:true});
+      const pdf=await win.webContents.printToPDF(PDF_OPT(ft));
       fs.writeFileSync(r.filePath,pdf);return r.filePath;
     });
     ipcMain.handle('report:save',async(_e,html,sub,name)=>{
@@ -124,7 +126,7 @@ if(!lock)app.quit();else{
       fs.writeFileSync(tmp,'<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><base href="file:///'+srcDir.replace(/^\//,'')+'/"><link rel="stylesheet" href="style.css"></head><body class="pr"><div id="printarea">'+String(html)+'</div></body></html>');
       const w2=new BrowserWindow({show:false,webPreferences:{sandbox:true,contextIsolation:true,javascript:false}});
       try{await w2.loadFile(tmp);await new Promise(r=>setTimeout(r,500));
-        const pdf=await w2.webContents.printToPDF({printBackground:true,preferCSSPageSize:true});fs.writeFileSync(out,pdf);return out}
+        const pdf=await w2.webContents.printToPDF(PDF_OPT(true));fs.writeFileSync(out,pdf);return out}
       finally{try{w2.destroy()}catch{}try{fs.unlinkSync(tmp)}catch{}}
     });
     ipcMain.handle('report:dir',()=>{const d=path.join(dataDir,'reports');fs.mkdirSync(d,{recursive:true});return shell.openPath(d)});

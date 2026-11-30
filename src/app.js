@@ -87,12 +87,12 @@ const open_=x=>` data-a="open" data-p="${esc(x.pid)}" data-c="${esc(x.c.id)}"`;
 /* ---------- الطباعة بالشعار ---------- */
 function docHtml({title,sub,body,land}){
   const now=new Date(),dt=iso(todayNow())+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
-  return `<div class="doc ${land?'land':''}"><div class="lh"><img src="assets/logo.svg" alt="كثيب"><div class="tt"><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="meta">${dt}</div></div>${body}<div class="pf">Kathib Property &amp; Facilities mng. — ${dt}</div></div>`;
+  return `<div class="doc ${land?'land':''}"><div class="lh"><img src="assets/logo.svg" alt="كثيب"><div class="tt"><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="meta">${(typeof curApp==='function'&&S.app&&S.app!=='home')?'<b>'+curApp().l+'</b><br>':''}${dt}</div></div>${body}<div class="pf">Kathib Property &amp; Facilities mng. — ${dt}</div></div>`;
 }
 async function printArea(html,pdfName){
   const done=()=>{document.body.classList.remove('pr');$('#printarea').innerHTML=''};
   const pa=$('#printarea');pa.toggleAttribute('data-noi18n',/class="(rcv|lease)/.test(html));pa.innerHTML=html;document.body.classList.add('pr');if(window.i18nApply)i18nApply(pa);
-  if(pdfName){try{const f=await native.pdf(pdfName);if(f)toast('تم الحفظ')}finally{done()}}
+  if(pdfName){try{const f=await native.pdf(pdfName,!/class="(rcv|lease)/.test(html));if(f)toast('تم الحفظ')}finally{done()}}
   else{window.addEventListener('afterprint',done,{once:true});setTimeout(done,180000);await native.print(html.includes('class="rcv"'))}
 }
 const safe=s=>String(s).replace(/[\\/:*?"<>|]/g,'_');
@@ -119,13 +119,13 @@ chart:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
 db:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
 alert:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/>',
 clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'};
-const ico=(k,c)=>`<svg class="ic ${c||''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||''}</svg>`;
+let ico=(k,c)=>`<svg class="ic ${c||''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||''}</svg>`;
 const NAVIC={approvals:'wallet',audit:'file',alerts:'bell',dash:'dash',avail:'key',contracts:'file',ext:'ext',maint:'tool',svc:'calc',inv:'db',ended:'filex',due:'wallet',flow:'trend',renew:'refresh',props:'building',owners:'users',tenants:'users',agr:'sign',fin:'calc',rep:'chart',settings:'db',help:'file'};
 
 /* ---------- التنقل ---------- */
 const VIEWS=[['dash','لوحة التحكم'],['alerts','التنبيهات'],['avail','الشقق المتاحة'],['contracts','العقود'],['ext','العقود الخارجية'],['ended','العقود المنتهية'],['due','المستحقات'],['flow','التدفقات النقدية'],['renew','التجديدات'],['props','المشاريع والوحدات'],['owners','الملاك'],['tenants','المستأجرون'],['agr','اتفاقيات التأجير'],['fin','التحليل المالي'],['maint','الصيانة والنظافة'],['svc','الرسوم والخدمات'],['inv','حصر الوحدات والملاك'],['rep','التقارير'],['approvals','الموافقات'],['audit','سجل التعديلات'],['help','دليل الاستخدام'],['settings','الإعدادات']];
 const VF={};
-function go(v){S.view=v;render();$('main').scrollTop=0}
+function go(v){S.view=v;if(typeof appSync==='function')appSync(v);render();$('main').scrollTop=0}
 function rpNav(r){const o=typeof clRole==='function'?clRole(r):null;if(o&&Array.isArray(o.nav))return o.nav;return VIEWS.map(v=>v[0]).filter(k=>k!=='audit'&&k!=='approvals'&&k!=='help'&&(k!=='settings'||r==='editor'))}
 function navOk(k){const c=S.cl;if(!c||!c.on)return k!=='approvals';
   if(k==='approvals'||k==='help')return true;if(k==='audit')return c.role==='admin';
@@ -135,12 +135,13 @@ function renderNav(all){
   const late=all.filter(x=>x.r.late_n).length,ren=renewalsOpen(all,90).length;
   const pendN=all.filter(x=>x.r.st==='منتهي'&&endState(x.pid,x.c)==='pend').length;
   const bd={approvals:(()=>{const n=typeof apPendingMe==='function'?apPendingMe().length:0;return n?`<span class="bd">${n}</span>`:''})(),svc:(()=>{const n=(S.db.svc||[]).filter(x=>typeof svLate==='function'&&svLate(x)).length;return n?`<span class="bd">${n}</span>`:''})(),maint:(()=>{const n=(S.db.mreq||[]).filter(x=>x.status==='new'||x.status==='wait').length;return n?`<span class="bd">${n}</span>`:''})(),ext:(()=>{const n=rows().filter(x=>x.ext&&x.f.late_n).length;return n?`<span class="bd">${n}</span>`:''})(),alerts:(()=>{const n=typeof alertCount==='function'?alertCount(all):0;return n?`<span class="bd">${n}</span>`:''})(),ended:pendN?`<span class="bd">${pendN}</span>`:'',due:late?`<span class="bd">${late}</span>`:'',renew:ren?`<span class="bd">${ren}</span>`:''};
-  $('#nav').innerHTML=VIEWS.filter(([k])=>navOk(k)).map(([k,l])=>`<button data-a="go" data-v="${k}" class="${S.view===k?'on':''}">${ico(NAVIC[k])}<span>${l}</span>${bd[k]||''}</button>`).join('')+(S.cl&&S.cl.on?`${clWho()}<button data-a="clLogout" class="lo" title="${esc(S.cl.email||'')}"><span>تسجيل الخروج</span></button>`:'');
+  $('#nav').innerHTML=navHtml(bd)+(S.cl&&S.cl.on?`${clWho()}<button data-a="clLogout" class="lo" title="${esc(S.cl.email||'')}"><span>تسجيل الخروج</span></button>`:'');
 }
 function render(){
   if(S.cl&&S.cl.on&&S.cl.role&&S.ap&&!S.ap.applying&&typeof clIsRO==='function')S.cl.ro=clIsRO(S.cl.role);
   if(!navOk(S.view)){const f=VIEWS.find(([k])=>navOk(k));if(f)S.view=f[0]}
-  const allX=rows(),all=allX.filter(x=>!x.ext);renderNav(all);
+  if(typeof appSync==='function')appSync(S.view);
+  const allX=rows(),all=allX.filter(x=>!x.ext);renderNav(all);if(typeof renderAppBar==='function')renderAppBar();
   const v=$('#view'),kf=document.activeElement&&document.activeElement.id;
   S.pm=null;
   v.innerHTML=(VF[S.view]||vDash)(S.view==='ext'?allX.filter(x=>x.ext):all);
@@ -170,7 +171,7 @@ function vDash(all){
   const late=sum(all,x=>x.r.late),soon=sum(all,x=>sum(x.r.inst.filter(i=>i.soon),i=>i.due));
   const rn=renewalsOpen(all,90),exp=rn.filter(x=>x.days>=0),endd=rn.filter(x=>x.days<0).sort((a,b)=>b.endT-a.endT);
   const endedAll=all.filter(x=>x.r.st==='منتهي'&&endState(x.pid,x.c)==='pend').length;
-  const KI={active:'file',avail:'key',ended:'filex',open:'wallet',late:'alert',soon:'clock',exp:'refresh',issues:'alert'};
+  const KI={active:'file-text',avail:'key-round',ended:'file-x',open:'wallet',late:'bell-ring',soon:'calendar-clock',exp:'refresh-cw',issues:'bell-ring'};
   const kp=(cls,j,l,v,i)=>`<button class="kp ${cls}" data-a="jump" data-j="${j}"><em class="kic">${ico(KI[j])}</em><span>${l}</span><b>${v}</b><i>${i}</i></button>`;
   const US=unitsSummary();
   const byP=Object.entries(P()).map(([pid,p])=>{const rs=all.filter(x=>x.pid===pid);return{n:p.name,tot:sum(rs,x=>x.r.total||0),paid:sum(rs,x=>x.r.paid||0),rem:sum(rs,x=>x.r.rem>0?x.r.rem:0),late:sum(rs,x=>x.r.late)}}).sort((a,b)=>b.tot-a.tot);

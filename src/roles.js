@@ -6,14 +6,16 @@ const rcErr=r=>({ROLE_IN_USE:'الدور مستخدم لدى مستخدمين: �
 const rcMsg=(t,bad)=>{const e=$('#rcmsg');if(e){e.textContent=t;e.style.color=bad?'#c0392b':'#1f7a46'}};
 async function rcSaveRole(r){const x=await native.cloud('roleSave',r.key,r.label,r.nav||null,!!r.direct,!!r.scoped);if(x.ok)rcMsg('✓ تم الحفظ');else rcMsg(rcErr(x),1);await clLoadRoles();return x.ok}
 function clRolesDlg(msg){
-  const R=clRoles(),V=rcViews(),cols=R.filter(r=>r.key!=='admin');
+  const ai=k=>{const i=APPS.findIndex(a=>a.views.includes(k));return i<0?-1:i};
+  const R=clRoles(),V=rcViews().slice().sort((a,b)=>ai(a[0])-ai(b[0])),cols=R.filter(r=>r.key!=='admin');
   const rows=R.map(r=>({cells:[
     `<input class="rc-l" data-k="${esc(r.key)}" value="${esc(r.label)}" style="min-width:180px;width:100%">${r.builtin?'<small class="mut"> أساسي</small>':''}`,
     r.key==='admin'?'<span class="mut">شاملة</span>':`<label><input type="checkbox" class="rc-d" data-k="${esc(r.key)}"${r.key==='viewer'?' disabled':''}${r.direct?' checked':''}> يعدّل مباشرة</label>`,
     r.key==='admin'||r.key==='viewer'?'<span class="mut">—</span>':`<label title="يرى مشاريعه المسندة فقط"><input type="checkbox" class="rc-s" data-k="${esc(r.key)}"${r.scoped?' checked':''}> مقيَّد بمشاريعه</label>`,
     r.builtin?'':`<button class="btn sm dng" data-a="rcDel" data-k="${esc(r.key)}">حذف</button>`]}));
   const head=`<tr><th>القسم</th>${cols.map(r=>`<th>${esc(r.label.replace(/ \(.*\)/,''))}</th>`).join('')}</tr>`;
-  const body=V.map(([k,l])=>`<tr><td>${esc(l)}</td>${cols.map(r=>`<td class="d"><input type="checkbox" data-rn="${esc(r.key)}|${k}"${rpNav(r.key).includes(k)?' checked':''}></td>`).join('')}</tr>`).join('');
+  const appOf=k=>{const a=APPS.find(a=>a.views.includes(k));return a?a.l:'عام'};let lastA='';
+  const body=V.map(([k,l])=>{const ap=appOf(k);const g=ap!==lastA?`<tr class="grp"><td colspan="${cols.length+1}"><b>${esc(ap)}</b></td></tr>`:'';lastA=ap;return g+`<tr><td>${esc(l)}</td>${cols.map(r=>`<td class="d"><input type="checkbox" data-rn="${esc(r.key)}|${k}"${rpNav(r.key).includes(k)?' checked':''}></td>`).join('')}</tr>`}).join('');
   $('#stm').innerHTML=`<div class="dh"><div><h2>الأدوار والصلاحيات</h2><p>${R.length} دور</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div><div class="db">
 <div class="acts"><button class="btn" data-a="clUsers">‹ المستخدمون</button><button class="btn p" data-a="rcAdd">+ إضافة دور</button><button class="btn" data-a="clChainsDlg">سلاسل الاعتماد</button></div><p class="sub" id="rcmsg" role="status">${msg?esc(msg):''}</p>
 ${T([{h:'اسم الدور',k:'t'},{h:'التعديل',k:'t'},{h:'نطاق المشاريع',k:'t'},{h:'',k:'ac'}],rows)}
