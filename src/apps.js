@@ -41,7 +41,7 @@ function appOpen(k){
 function navHtml(bd){
   const home=S.app==='home'||!S.app;const A=home?null:curApp();
   const btn=(k,l,ic,on,extra)=>`<button data-a="go" data-v="${k}" class="${on?'on':''}">${luIco(ic)}<span>${l}</span>${extra||''}</button>`;
-  if(home)return `<div class="apphd"><em>${luIco('layout-dashboard')}</em><div><b>الرئيسية</b><small>اختر التطبيق</small></div></div>`+APPS.filter(a=>appVisible(a.k)).map(a=>{const n=appPend(a.k);return `<button data-a="app" data-k="${a.k}">${luIco(a.ic)}<span>${a.l}</span>${n?`<span class="bd">${n}</span>`:''}</button>`}).join('');
+  if(home)return `<div class="apphd"><em>${luIco('layout-dashboard')}</em><div><b>الرئيسية</b><small>اختر التطبيق من الأعلى</small></div></div>`;
   const it=appItems(A.k),mk=v=>{let l=VLAB[v]||v;if(v==='rep')l='التقارير';if(v==='approvals'){const n=appPend(A.k);return btn(v,'الموافقات',VICO[v],S.view===v,n?`<span class="bd">${n}</span>`:'')}return btn(v,l,VICO[v],S.view===v,bd[v]||'')};
   const mainH=it.main.map(mk).join(''),shH=it.sh.map(mk).join('');
   return `<div class="apphd"><em>${luIco(A.ic)}</em><div><b>${A.l}</b><small>${A.d}</small></div></div>`+(A.k==='admin'?shH+(shH&&mainH?'<i class="sep"></i>':'')+mainH:mainH+(shH&&mainH?'<i class="sep"></i>':'')+shH);
