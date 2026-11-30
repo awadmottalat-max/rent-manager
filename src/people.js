@@ -74,7 +74,7 @@ function vPeople(){
   return `<h1>ملفات الأشخاص</h1><p class="sub">ابحث بالاسم (كاملًا أو جزءًا منه بأي ترتيب) أو الجوال أو الهوية للوصول إلى أي مالك أو مستأجر وكل وحداته في كل المشاريع، ثم افتح أي عقد لتعديله أو تسجيل دفعة.</p>
 <div class="bar"><input type="search" id="pe_q" placeholder="ابحث: اسم مالك أو مستأجر، جوال، هوية، رقم وحدة…" value="${esc(F.q)}" aria-label="بحث" autocomplete="off">
 <select id="pe_r"><option value="">مالك ومستأجر</option><option value="own"${F.r==='own'?' selected':''}>الملاك فقط</option><option value="ten"${F.r==='ten'?' selected':''}>المستأجرون فقط</option></select>
-${msel('pe.p',PL(),'كل المشاريع')}${S.cl&&S.cl.ro?'':'<button class="btn p" data-a="partyNew" data-k="owners">+ مالك</button><button class="btn" data-a="partyNew" data-k="tenants">+ مستأجر</button>'}${pbtn('list')}</div>
+${msel('pe.p',PL(),'كل المشاريع')}${S.cl&&S.cl.ro?'':'<button class="btn p" data-a="partyNew" data-k="owners">+ مالك</button><button class="btn" data-a="partyNew" data-k="tenants">+ مستأجر</button><button class="btn" data-a="mergeOpen">دمج أسماء متشابهة</button>'}${pbtn('list')}</div>
 ${sel?personBody(sel):`<div class="kpis sm"><div class="kp static"><span>الأشخاص</span><b>${L.length}</b></div><div class="kp static"><span>ملاك</span><b>${nOwn}</b></div><div class="kp static"><span>مستأجرون</span><b>${nTen}</b></div></div>`}
 <h3 style="margin-top:14px">${sel?'نتائج البحث':'القائمة'} (${L.length})</h3>${rws.length?T(PEOPLE_COLS,rws):'<p class="empty">لا توجد نتائج مطابقة.</p>'}${L.length>shown.length?`<div class="acts" style="margin-top:10px"><span class="sub">يُعرض ${shown.length} من ${L.length}</span><button class="btn" data-a="peMore">عرض 120 إضافية</button></div>`:''}`;
 }
