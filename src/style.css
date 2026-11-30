@@ -581,3 +581,21 @@ body.onhome .side{display:none}
 .phb.nothumb img{display:none}.phb.nothumb::before{content:"📎";display:grid;place-items:center;height:100%;font-size:26px}
 .phx{all:unset;cursor:pointer;position:absolute;top:4px;inset-inline-start:4px;width:20px;height:20px;border-radius:50%;background:#000a;color:#fff;text-align:center;line-height:20px;font-size:11px}
 .phx:hover{background:#c0392b}
+
+/* ===== 1.48: شريط تمرير ظاهر + مؤشر المزيد + زر للأعلى ===== */
+main{scrollbar-width:auto;scrollbar-color:#8ea5c6 #e9eef7}
+main::-webkit-scrollbar{width:14px;height:14px}
+main::-webkit-scrollbar-track{background:#e9eef7;border-inline-start:1px solid #dbe3f0}
+main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#9fb2d1,#7f97bd);border-radius:10px;border:3px solid #e9eef7;background-clip:padding-box;min-height:48px}
+main::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#7f97bd,#5b78a8);background-clip:padding-box;border:3px solid #e9eef7}
+.tw{scrollbar-width:auto;scrollbar-color:#9fb2d1 #eef2f9}
+.tw::-webkit-scrollbar{height:12px;width:12px}.tw::-webkit-scrollbar-track{background:#eef2f9;border-radius:8px}
+.tw::-webkit-scrollbar-thumb{background:#9fb2d1;border-radius:8px;border:2px solid #eef2f9;background-clip:padding-box}
+#moreHint{position:fixed;z-index:60;display:flex;justify-content:center;pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s;height:64px;align-items:flex-end;background:linear-gradient(180deg,rgba(238,243,250,0),rgba(238,243,250,.96) 78%)}
+#moreHint.on{opacity:1;transform:none}
+#moreHint span{pointer-events:auto;cursor:pointer;margin-bottom:10px;padding:6px 16px;border-radius:999px;background:linear-gradient(135deg,#14234b,#27427f);color:#fff;font-size:12.5px;font-weight:600;box-shadow:0 8px 20px -8px #14234b99;animation:mh 1.6s ease-in-out infinite}
+#moreHint span::after{content:" ⌄"}
+@keyframes mh{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+#toTop{position:fixed;z-index:61;width:42px;height:42px;border-radius:50%;border:1px solid #c9d5ea;background:#fff;color:#14234b;font-size:20px;cursor:pointer;box-shadow:0 8px 20px -8px #14234b66;opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .2s,transform .2s}
+#toTop.on{opacity:1;pointer-events:auto;transform:none}#toTop:hover{background:#14234b;color:#fff}
+@media print{#moreHint,#toTop{display:none!important}}

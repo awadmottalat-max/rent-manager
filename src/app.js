@@ -496,7 +496,7 @@ function vEnded(all){
   const cols=[{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'المالك',k:'t'},{h:'المستأجر',k:'t'},{h:'بداية',k:'d'},{h:'نهاية',k:'d'},{h:'منذ (يوم)',k:'n'},{h:'المتبقي',k:'n'},{h:'الإجراء',k:'ac'}];
   const rws=L.map(x=>({attrs:open_(x),cells:[...pu(x),esc(x.c.owner)||'—',esc(x.c.tenant)||'—',fs_(x.c.start),fs_(x.c.end),Math.max(0,Math.round((TODAY-(pd(x.c.end)||TODAY))/DAY)),fm(x.r.rem>0?x.r.rem:0),endBtns(x)]}));
   const pc=cols.filter(c=>c.k!=='ac');
-  S.pm={title:'العقود المنتهية',sub:'بانتظار قرار (تجديد أو إنهاء)'+(E.p?' — المشروع: '+esc(pname(E.p)):''),cols:pc,rows:rws.map(r=>({...r,cells:r.cells.slice(0,pc.length)})),foot:[L.length+' عقدًا','','','','','',fm(sum(L,x=>x.r.rem>0?x.r.rem:0))]};
+  S.pm={title:'العقود المنتهية',sub:'بانتظار قرار (تجديد أو إنهاء)'+(E.p?' — المشروع: '+esc(pname(E.p)):''),cols:pc,rows:rws.map(r=>({...r,cells:r.cells.slice(0,pc.length)})),foot:[L.length+' عقدًا','','','','','','',fm(sum(L,x=>x.r.rem>0?x.r.rem:0))]};
   return `<h1>العقود المنتهية</h1><p class="sub">هنا فقط العقود المنتهية التي لم يُتخذ فيها قرار. اضغط <b>تجديد</b> فيصبح لها عقد ساري جديد، أو <b>إنهاء</b> فتتحول الوحدة إلى «الشقق المتاحة». وبمجرد اتخاذ القرار يختفي العقد من هذه الصفحة ويُحفظ في «أرشيف» العقود.</p>
 <div class="bar">${msel('en.p',PL(),'كل المشاريع')}<input type="search" id="en_q" placeholder="بحث: وحدة، مستأجر، مالك" value="${esc(E.q)}">${pbtn('list')}</div>
 <div class="kpis">${kpf('منتهية بانتظار القرار',eAll.length,'en.r','',{raw:1,i:'اضغط لعرض الكل'})}${kpf('المتبقي عليها',fm(sum(eAll,x=>x.r.rem>0?x.r.rem:0)),'en.r','1',{raw:1,cls:'l',i:eAll.filter(x=>x.r.rem>0).length+' عقدًا عليها متبقٍ'})}</div>
@@ -590,14 +590,14 @@ function vUnitsTab(){
   const owners=[...new Set(all.map(o=>o.u.owner).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')),types=[...new Set(all.map(o=>o.u.type).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
   const L=all.filter(o=>(MS(F.up,o.pid))&&AO(F.us,z=>o.i.st===z)&&AO(F.uo,z=>o.u.owner===z)&&AO(F.ut,z=>o.u.type===z)&&(!q||txt(o.u.no,o.u.owner,o.u.type,o.p.name,o.i.act?.c.tenant).includes(q)))
     .sort((a,b)=>a.p.name.localeCompare(b.p.name,'ar')||String(a.u.no).localeCompare(String(b.u.no),'ar',{numeric:true}));
-  const cols=[{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'المالك',k:'t'},{h:'النوع',k:'t'},{h:'المساحة',k:'t'},{h:'الغرف',k:'d'},{h:'الإيجار المطلوب',k:'n'},{h:'الحالة',k:'t'},{h:'المستأجر الحالي',k:'t'},{h:'نهاية العقد',k:'d'}];
-  const rws=L.map(o=>({attrs:` data-a="projOpen" data-p="${esc(o.pid)}"`,cells:['<b>'+esc(o.p.name)+'</b>','<b>'+esc(o.u.no)+'</b>',esc(o.u.owner)||'—',esc(o.u.type)||'—',esc(o.u.area)||'—',esc(o.u.rooms)||'—',o.u.askRent?fm(o.u.askRent):'—',`<span class="ch ${o.i.st==='rented'?'ok':o.i.st==='avail'?'':'warn'}">${ST[o.i.st]}</span>`,o.i.act?esc(o.i.act.c.tenant)||'—':'—',o.i.act?fs_(o.i.act.c.end):'—']}));
-  S.pm={title:'سجل الوحدات',sub:'عدد الوحدات: '+L.length,cols,rows:rws,foot:['الإجمالي: '+L.length,'','','','','','','','','']};
+  const cols=[{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'المالك',k:'t'},{h:'النوع',k:'t'},{h:'المساحة',k:'t'},{h:'الغرف',k:'d'},{h:'الإيجار المطلوب',k:'n'},{h:'الحالة',k:'t'},{h:'المستأجر الحالي',k:'t'},{h:'نهاية العقد',k:'d'},{h:'',k:'ac'}];
+  const rws=L.map(o=>({attrs:` data-a="projOpen" data-p="${esc(o.pid)}"`,cells:['<b>'+esc(o.p.name)+'</b>','<b>'+esc(o.u.no)+'</b>',esc(o.u.owner)||'—',esc(o.u.type)||'—',esc(o.u.area)||'—',esc(o.u.rooms)||'—',o.u.askRent?fm(o.u.askRent):'—',`<span class="ch ${o.i.st==='rented'?'ok':o.i.st==='avail'?'':'warn'}">${ST[o.i.st]}</span>`,o.i.act?esc(o.i.act.c.tenant)||'—':'—',o.i.act?fs_(o.i.act.c.end):'—',(S.cl&&S.cl.ro)?'':`<button class="btn sm" data-a="editUnit2" data-p="${esc(o.pid)}" data-i="${esc(o.u.id)}">تعديل</button>`+(o.i.st==='avail'?` <button class="btn sm p" data-a="rentUnit" data-p="${esc(o.pid)}" data-i="${esc(o.u.id)}">تأجير</button>`:'')]}));
+  const pc=cols.filter(c=>c.k!=='ac');S.pm={title:'سجل الوحدات',sub:'عدد الوحدات: '+L.length,cols:pc,rows:rws.map(r=>({...r,cells:r.cells.slice(0,pc.length)})),foot:['الإجمالي: '+L.length,'','','','','','','','']};
   const o_=(v,arr)=>'<option value="">الكل</option>'+arr.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('');
   return `<h1>المشاريع والوحدات</h1><p class="sub">كل الوحدات المرفوعة بكل المشاريع مع فلاتر الحالة والمالك والنوع والمشروع.</p>${propsTabs()}
 <div class="bar">${msel('pr.up',PL(),'كل المشاريع')}${msel('pr.us',Object.entries(ST),'كل الحالات')}${msel('pr.uo',owners.map(o=>[o,o]),'كل الملاك')}${msel('pr.ut',types.map(o=>[o,o]),'كل الأنواع')}
 <input type="search" id="pu_q" placeholder="بحث: وحدة، مالك، مستأجر" value="${esc(F.uq||'')}">${pbtn('list')}<button class="btn" data-a="pu_clear">مسح الفلاتر</button></div>
-<div class="kpis">${Object.entries(ST).map(([k,l])=>`<button class="kp${MSV(F.us).length===1&&MSV(F.us)[0]===k?' on':''}" data-a="puSt" data-s="${k}"><span>${l}</span><b>${all.filter(o=>(MS(F.up,o.pid))&&o.i.st===k).length}</b></button>`).join('')}<button class="kp${!MSV(F.us).length?' on':''}" data-a="puSt" data-s=""><span>الكل (المعروض ${L.length})</span><b>${all.filter(o=>MS(F.up,o.pid)).length}</b></button></div>${T(cols,rws,{foot:S.pm.foot})}`;
+<div class="kpis">${Object.entries(ST).map(([k,l])=>`<button class="kp${MSV(F.us).length===1&&MSV(F.us)[0]===k?' on':''}" data-a="puSt" data-s="${k}"><span>${l}</span><b>${all.filter(o=>(MS(F.up,o.pid))&&o.i.st===k).length}</b></button>`).join('')}<button class="kp${!MSV(F.us).length?' on':''}" data-a="puSt" data-s=""><span>الكل (المعروض ${L.length})</span><b>${all.filter(o=>MS(F.up,o.pid)).length}</b></button></div>${T(cols,rws,{foot:[...S.pm.foot,'']})}`;
 }
 function vProps(all){
   if(S.pr.tab==='units')return vUnitsTab();
@@ -618,7 +618,7 @@ function projUnits(pid,print){
     us.map(u=>{const i=unitInfo(p,u);return{cells:['<b>'+esc(u.no)+'</b>',esc(u.owner)||'—',esc(u.type)||'—',esc(u.area)||'—',esc(u.rooms)||'—',u.askRent?fm(u.askRent):'—',i.st==='rented'?'<span class="ch ok">مؤجرة</span>':i.st==='pend'?'<span class="ch warn">منتهية — بانتظار القرار</span>':i.st==='unavail'?'<span class="ch warn">غير متاحة</span>'+(u.availNote?`<small>${esc(u.availNote)}</small>`:''):'<span class="ch">متاحة للإيجار</span>',i.act?esc(i.act.c.tenant):'—',i.act?fs_(i.act.c.end):'—',`${i.st==='avail'?`<button class="btn sm p" data-a="rentUnit" data-p="${esc(pid)}" data-i="${esc(u.id)}">تأجير</button> `:''}<button class="btn sm" data-a="editUnit" data-i="${esc(u.id)}">تعديل</button> <button class="btn sm dng" data-a="delUnit" data-i="${esc(u.id)}">حذف</button>`]}}),{print});
 }
 function projDlg(pid){
-  S.pj=pid;const p=P()[pid];if(!p){$('#stm').close();return}
+  $('#stm').dataset.ou='';S.pj=pid;const p=P()[pid];if(!p){$('#stm').close();return}
   $('#stm').innerHTML=`<div class="dh"><div><h2>${esc(p.name)}</h2><p>${esc(p.address||'')} ${p.notes?'· '+esc(p.notes):''}</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div>
 <div class="db"><div class="acts"><button class="btn p" data-a="newUnit">+ وحدة</button><button class="btn" data-a="editProj">تعديل المشروع</button><button class="btn" data-a="unitClean">تنظيف الوحدات</button>${pbtn('proj')}<button class="btn dng" data-a="delProj">حذف المشروع وكل عقوده</button></div>${projUnits(pid)}</div>`;
   if(!$('#stm').open)$('#stm').showModal();
@@ -633,13 +633,13 @@ function projForm(pid){
       if(pid&&$('#stm').open)projDlg(pid)}});
 }
 function unitForm(pid,uid_){
-  const p=P()[pid],u=uid_?p.units.find(u=>u.id===uid_):{avail:'auto'};
+  const p=P()[pid],u=uid_?p.units.find(u=>u.id===uid_):{avail:'auto',...(S.uPre||{})};S.uPre=null;
   formDlg({title:uid_?'تعديل الوحدة':'وحدة جديدة',vals:u,fields:[{k:'no',l:'رقم الوحدة'},{k:'owner',l:'المالك'},{k:'type',l:'نوع الوحدة',t:'utype'},{k:'area',l:'المساحة'},{k:'rooms',l:'عدد الغرف'},{k:'askRent',l:'الإيجار المطلوب (سنويًا)',t:'number'},
     {k:'avail',l:'الإتاحة للإيجار',t:'select',opts:[['auto','تلقائي: متاحة إن لم يكن لها عقد ساري'],['no','غير متاحة (صيانة، محجوزة، مباعة…)']],def:'auto'},{k:'availNote',l:'سبب عدم الإتاحة'},{k:'notes',l:'ملاحظات',t:'area',full:1},{k:'files',l:'المرفقات (صك الوحدة، مخطط، صور…)',t:'files'}],
     onSave:o=>{if(!o.no)return 'أدخل رقم الوحدة';if(!numOk(o.askRent))return 'الإيجار المطلوب غير صحيح';
       if((p.units||[]).some(x=>x.id!==uid_&&normU(x.no)===normU(o.no)))return 'الوحدة موجودة مسبقًا';
       o.askRent=o.askRent===''?'':Number(o.askRent);
-      mutate(pid,q=>{q.units=q.units||[];if(uid_)Object.assign(q.units.find(x=>x.id===uid_),o);else q.units.push({id:'u'+uid(),...o})});if($('#stm').open)projDlg(pid)}});
+      mutate(pid,q=>{q.units=q.units||[];if(uid_)Object.assign(q.units.find(x=>x.id===uid_),o);else q.units.push({id:'u'+uid(),...o})});if($('#stm').open){const on=$('#stm').dataset.ou;if(on&&typeof ownUnitsDlg==='function')ownUnitsDlg(on);else projDlg(pid)}}});
 }
 
 /* ---------- الملاك ---------- */

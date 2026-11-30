@@ -42,7 +42,7 @@ function personBody(o){
   const vac=o.vac.length?`<h3>وحدات مملوكة بلا عقد (${o.vac.length})</h3>`+T([{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'النوع',k:'t'}],o.vac.map(v=>({cells:[esc(v.pn),'<b>'+esc(v.u.no)+'</b>',esc(v.u.type)||'—']}))):'';
   const ro=S.cl&&S.cl.ro,eo=reg.owners?.name||(o.own.length||o.vac.length?o.name:''),et=reg.tenants?.name||(o.ten.length?o.name:'');
   return `<div class="pcard"><div class="ph"><div><h2>${esc(o.name)}</h2><p>${pRole(o)}${ph?' · '+esc(ph):''}${idn?' · '+esc(idn):''}${mail?' · '+esc(mail):''}</p></div>
-<div class="acts"><button class="btn" data-a="peClear">✕ إغلاق الملف</button>${ro?'':(eo?`<button class="btn" data-a="partyEdit" data-k="owners" data-n="${esc(eo)}">تعديل بيانات المالك</button>`:'')+(et?`<button class="btn" data-a="partyEdit" data-k="tenants" data-n="${esc(et)}">تعديل بيانات المستأجر</button>`:'')}${(o.own.length||o.vac.length)?`<button class="btn" data-a="ownOpen" data-n="${esc(o.name)}">كشف حساب المالك</button>`:''}${o.ten.length?`<button class="btn" data-a="tenOpen" data-n="${esc(o.name)}">تقرير المستأجر</button>`:''}</div></div>
+<div class="acts"><button class="btn" data-a="peClear">✕ إغلاق الملف</button>${ro?'':(eo?`<button class="btn" data-a="partyEdit" data-k="owners" data-n="${esc(eo)}">تعديل بيانات المالك</button>`:'')+(et?`<button class="btn" data-a="partyEdit" data-k="tenants" data-n="${esc(et)}">تعديل بيانات المستأجر</button>`:'')}${(o.own.length||o.vac.length)?`<button class="btn" data-a="ownUnits" data-n="${esc(o.name)}">وحدات المالك</button>`:''}${(o.own.length||o.vac.length)?`<button class="btn" data-a="ownOpen" data-n="${esc(o.name)}">كشف حساب المالك</button>`:''}${o.ten.length?`<button class="btn" data-a="tenOpen" data-n="${esc(o.name)}">تقرير المستأجر</button>`:''}</div></div>
 <div class="sum"><div><span>عدد الوحدات</span><b>${s.units}</b></div><div><span>المشاريع</span><b>${s.proj}</b></div><div><span>عقود سارية كمالك</span><b>${s.ownAct}</b></div><div><span>عقود سارية كمستأجر</span><b>${s.tenAct}</b></div><div><span>المتبقي</span><b>${fm(s.rem)}</b></div><div><span>المتأخر</span><b>${fm(s.late)}</b></div></div>
 ${pHid(o)?`<div class="acts" style="margin:8px 0"><button class="btn" data-a="peArch">${S.pe.arch?'إخفاء الأرشيف':'إظهار الأرشيف'} (${pHid(o)} عقد منتهٍ مُجدَّد/مُنهى)</button></div>`:''}${sec('الوحدات والعقود كمالك',o.own.filter(pVis),'المستأجر')}${sec('العقود كمستأجر',o.ten.filter(pVis),'المالك')}${vac}${typeof contactsSec==='function'?contactsSec(o):''}<p class="sub">انقر على أي عقد لفتح ملفه الكامل وتعديله وتسجيل الدفعات.</p></div>`;
 }
@@ -107,3 +107,30 @@ function availStrip(q){
 }
 {const _va=VF.avail;if(_va)VF.avail=function(...a){const h=_va.apply(this,a),p=availStrip(S.av&&S.av.q);return p?h.replace('<div class="kpis">',p+'<div class="kpis">'):h}}
 Object.assign(act,{avPick:b=>{S.av.q=b.dataset.n;render();setTimeout(()=>{const i=document.getElementById('av_q');if(i){i.focus();const l=i.value.length;try{i.setSelectionRange(l,l)}catch(e){}}},0)}});
+
+/* ----- نافذة وحدات المالك: عرض وتعديل أي وحدة وإضافة وحدة جديدة ----- */
+function ownerUnits(name){
+  const k=nzs(name),out=[];
+  for(const[pid,p]of Object.entries(P()))for(const u of p.units||[])if(nzs(u.owner)===k)out.push({pid,p,u,i:unitInfo(p,u)});
+  return out.sort((a,b)=>a.p.name.localeCompare(b.p.name,'ar')||String(a.u.no).localeCompare(String(b.u.no),'ar',{numeric:true}));
+}
+function ownUnitsDlg(name){
+  const L=ownerUnits(name),ro=!!(S.cl&&S.cl.ro),ST={rented:'مؤجرة',avail:'متاحة للإيجار',pend:'منتهية — بانتظار القرار',unavail:'غير متاحة'};
+  $('#stm').dataset.ou=name;
+  const rws=L.map(o=>({cells:[esc(o.p.name),'<b>'+esc(o.u.no)+'</b>',esc(o.u.type)||'—',esc(o.u.area)||'—',esc(o.u.rooms)||'—',o.u.askRent?fm(o.u.askRent):'—',`<span class="ch ${o.i.st==='rented'?'ok':o.i.st==='avail'?'':'warn'}">${ST[o.i.st]}</span>`,o.i.act?esc(o.i.act.c.tenant)||'—':'—',o.i.act?fs_(o.i.act.c.end):'—',
+    ro?'':`<button class="btn sm p" data-a="editUnit2" data-p="${esc(o.pid)}" data-i="${esc(o.u.id)}">تعديل</button>`+(o.i.st==='avail'?` <button class="btn sm" data-a="rentUnit" data-p="${esc(o.pid)}" data-i="${esc(o.u.id)}">تأجير</button>`:'')]}));
+  $('#stm').innerHTML=`<div class="dh"><div><h2>وحدات المالك — ${esc(name)}</h2><p>${L.length} وحدة في ${new Set(L.map(o=>o.pid)).size} مشروع</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div>
+<div class="db"><div class="acts">${ro?'':`<button class="btn p" data-a="ownUnitAdd" data-n="${esc(name)}">+ وحدة لهذا المالك</button>`}<button class="btn" data-a="ownOpen" data-n="${esc(name)}">كشف حساب المالك</button><button class="btn" data-a="personOpen" data-n="${esc(name)}">ملف الشخص</button></div>
+${L.length?T([{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'النوع',k:'t'},{h:'المساحة',k:'t'},{h:'الغرف',k:'d'},{h:'الإيجار المطلوب',k:'n'},{h:'الحالة',k:'t'},{h:'المستأجر الحالي',k:'t'},{h:'نهاية العقد',k:'d'},{h:'',k:'ac'}],rws):'<div class="tw"><p class="empty">لا توجد وحدات مسجلة باسم هذا المالك في سجل الوحدات.</p></div>'}</div>`;
+  if(!$('#stm').open)$('#stm').showModal();
+}
+Object.assign(act,{ownUnits:b=>ownUnitsDlg(b.dataset.n),ownUnitAdd:b=>{const n=b.dataset.n;pickProject('إضافة وحدة للمالك',pid=>{S.uPre={owner:n};unitForm(pid)})}});
+/* ----- اقتراح الأسماء في تبويب الوحدات ----- */
+function unitsStrip(q){
+  q=String(q||'').trim();if(q.length<2)return'';
+  const L=peopleFindAll(q,8);if(!L.length)return'';if(L.length===1&&nzs(L[0].name)===nzs(q))return'';
+  const cnt=n=>{let c=0;for(const[pid,p]of Object.entries(P()))for(const u of p.units||[]){if(smartHit([u.no,u.owner,p.name].join(' ')+' '+(unitInfo(p,u).act?.c.tenant||''),n))c++}return c};
+  return `<div class="pstrip"><b>اختر الاسم:</b>${L.map(o=>`<span class="pk"><button class="btn sm" data-a="puPick" data-n="${esc(o.name)}" title="عرض وحداته">${esc(o.name)} <small>${esc(pRole(o))} · ${cnt(o.name)} وحدة</small></button><button class="btn sm go" data-a="personOpen" data-n="${esc(o.name)}" title="فتح ملف الشخص" aria-label="فتح ملف ${esc(o.name)}">👤</button></span>`).join('')}</div>`;
+}
+{const _vp=VF.props;VF.props=function(...a){const h=_vp.apply(this,a);if(S.pr.tab!=='units')return h;const p=unitsStrip(S.pr.uq);return p?h.replace('<div class="kpis">',p+'<div class="kpis">'):h}}
+Object.assign(act,{puPick:b=>{S.pr.uq=b.dataset.n;render();setTimeout(()=>{const i=document.getElementById('pu_q');if(i){i.focus();const l=i.value.length;try{i.setSelectionRange(l,l)}catch(e){}}},0)}});
