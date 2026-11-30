@@ -520,3 +520,4 @@ body.onhome .side{display:none}
 /* 1.41 شريط الأشخاص */
 .pstrip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 12px;padding:10px 12px;background:linear-gradient(180deg,#fff,#f6f8fc);border:1px solid #dfe6f2;border-radius:12px}
 .pstrip b{font-size:13px;color:#5a6a88}.pstrip .btn small{color:#6b7a99;margin-inline-start:6px}
+.pcard{border:1px solid #dfe6f2;border-radius:14px;padding:14px 16px;margin:6px 0 14px;background:#fff;box-shadow:0 4px 18px rgba(20,40,90,.06)}.pcard .ph{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}.pcard .ph h2{margin:0 0 2px}.pcard .ph p{margin:0;color:#6b7a99}

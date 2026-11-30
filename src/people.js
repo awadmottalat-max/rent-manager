@@ -29,21 +29,62 @@ function peopleFindAll(q,lim){
 const pRole=o=>[o.own.length||o.vac.length?'مالك':'',o.ten.length?'مستأجر':''].filter(Boolean).join(' + ');
 const pSub=o=>{const s=personStats(o);return pRole(o)+' · '+s.units+' وحدة في '+s.proj+' مشروع'+(s.late>0?' · متأخر '+fm(s.late):'')};
 /* ----- ملف الشخص ----- */
-function personDlg(name){
-  const o=peopleIndex().get(nzs(name));if(!o){toast('لا توجد بيانات');return}
-  const s=personStats(o),reg=o.reg||{},ph=reg.owners?.phone||reg.tenants?.phone||'',idn=reg.owners?.idno||reg.tenants?.idno||'';
-  const ord=(a,b)=>a.pn.localeCompare(b.pn,'ar')||String(a.c.unit).localeCompare(String(b.c.unit),'ar',{numeric:true});
-  const stc=x=>x.r.late_n?`<span class="ch late">متأخر ${x.r.late_n}</span>`:`<span class="ch ${x.r.st==='ساري'?'ok':''}">${x.r.st}${x.ext?' · خارجي':''}</span>`;
+const pStC=x=>x.r.late_n?`<span class="ch late">متأخر ${x.r.late_n}</span>`:`<span class="ch ${x.r.st==='ساري'?'ok':''}">${x.r.st}${x.ext?' · خارجي':''}</span>`;
+const pOrd=(a,b)=>a.pn.localeCompare(b.pn,'ar')||String(a.c.unit).localeCompare(String(b.c.unit),'ar',{numeric:true});
+function personRows(o){return[...o.own.map(x=>({role:'مالك',x})),...o.ten.map(x=>({role:'مستأجر',x}))].sort((a,b)=>a.role.localeCompare(b.role,'ar')||pOrd(a.x,b.x))}
+function personBody(o){
+  const s=personStats(o),reg=o.reg||{},ph=reg.owners?.phone||reg.tenants?.phone||'',idn=reg.owners?.idno||reg.tenants?.idno||'',mail=reg.owners?.email||reg.tenants?.email||'';
   const sec=(title,list,who)=>list.length?`<h3>${title} (${list.length})</h3>`+T([{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:who,k:'t'},{h:'الحالة',k:'t'},{h:'الإيجار',k:'n'},{h:'من',k:'d'},{h:'إلى',k:'d'},{h:'المتبقي',k:'n'},{h:'المتأخر',k:'n'}],
-    list.slice().sort(ord).map(x=>({cls:x.r.late_n?'late':'',attrs:open_(x),cells:[esc(x.pn),'<b>'+esc(x.c.unit)+'</b>',esc(who==='المستأجر'?x.c.tenant:x.c.owner)||'—',stc(x),fm(x.c.rent),fs_(x.c.start),fs_(x.c.end),fm(x.r.rem>0?x.r.rem:0),x.r.late>0?fm(x.r.late):'—']}))):'';
+    list.slice().sort(pOrd).map(x=>({cls:x.r.late_n?'late':'',attrs:open_(x),cells:[esc(x.pn),'<b>'+esc(x.c.unit)+'</b>',esc(who==='المستأجر'?x.c.tenant:x.c.owner)||'—',pStC(x),fm(x.c.rent),fs_(x.c.start),fs_(x.c.end),fm(x.r.rem>0?x.r.rem:0),x.r.late>0?fm(x.r.late):'—']}))):'';
   const vac=o.vac.length?`<h3>وحدات مملوكة بلا عقد (${o.vac.length})</h3>`+T([{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'النوع',k:'t'}],o.vac.map(v=>({cells:[esc(v.pn),'<b>'+esc(v.u.no)+'</b>',esc(v.u.type)||'—']}))):'';
-  $('#stm').innerHTML=`<div class="dh"><div><h2>${esc(o.name)}</h2><p>${pRole(o)}${ph?' · '+esc(ph):''}${idn?' · '+esc(idn):''}</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div><div class="db">
+  const ro=S.cl&&S.cl.ro,eo=reg.owners?.name||(o.own.length||o.vac.length?o.name:''),et=reg.tenants?.name||(o.ten.length?o.name:'');
+  return `<div class="pcard"><div class="ph"><div><h2>${esc(o.name)}</h2><p>${pRole(o)}${ph?' · '+esc(ph):''}${idn?' · '+esc(idn):''}${mail?' · '+esc(mail):''}</p></div>
+<div class="acts"><button class="btn" data-a="peClear">✕ إغلاق الملف</button>${ro?'':(eo?`<button class="btn" data-a="partyEdit" data-k="owners" data-n="${esc(eo)}">تعديل بيانات المالك</button>`:'')+(et?`<button class="btn" data-a="partyEdit" data-k="tenants" data-n="${esc(et)}">تعديل بيانات المستأجر</button>`:'')}${(o.own.length||o.vac.length)?`<button class="btn" data-a="ownOpen" data-n="${esc(o.name)}">كشف حساب المالك</button>`:''}${o.ten.length?`<button class="btn" data-a="tenOpen" data-n="${esc(o.name)}">تقرير المستأجر</button>`:''}</div></div>
 <div class="sum"><div><span>عدد الوحدات</span><b>${s.units}</b></div><div><span>المشاريع</span><b>${s.proj}</b></div><div><span>عقود سارية كمالك</span><b>${s.ownAct}</b></div><div><span>عقود سارية كمستأجر</span><b>${s.tenAct}</b></div><div><span>المتبقي</span><b>${fm(s.rem)}</b></div><div><span>المتأخر</span><b>${fm(s.late)}</b></div></div>
-<div class="acts">${o.own.length||o.vac.length?`<button class="btn" data-a="ownOpen" data-n="${esc(o.name)}">كشف حساب المالك</button>`:''}${o.ten.length?`<button class="btn" data-a="tenOpen" data-n="${esc(o.name)}">تقرير المستأجر</button>`:''}</div>
-${sec('الوحدات والعقود كمالك',o.own,'المستأجر')}${sec('العقود كمستأجر',o.ten,'المالك')}${vac}</div>`;
-  if(!$('#stm').open)$('#stm').showModal();
+${sec('الوحدات والعقود كمالك',o.own,'المستأجر')}${sec('العقود كمستأجر',o.ten,'المالك')}${vac}<p class="sub">انقر على أي عقد لفتح ملفه الكامل وتعديله وتسجيل الدفعات.</p></div>`;
 }
-Object.assign(act,{personOpen:b=>personDlg(b.dataset.n)});
+const PEOPLE_COLS=[{h:'الاسم',k:'t'},{h:'الصفة',k:'t'},{h:'الجوال',k:'t'},{h:'الوحدات',k:'n'},{h:'المشاريع',k:'n'},{h:'عقود سارية',k:'n'},{h:'المتبقي',k:'n'},{h:'المتأخر',k:'n'}];
+S.pe={q:'',r:'',p:'',sel:'',lim:120};
+function peopleList(){
+  const F=S.pe,q=F.q;const out=[];
+  for(const o of peopleIndex().values()){
+    if(F.r==='own'&&!(o.own.length||o.vac.length))continue;if(F.r==='ten'&&!o.ten.length)continue;
+    const pids=new Set([...o.own,...o.ten].map(x=>x.pid).concat(o.vac.map(v=>v.pid)));
+    if(MSV(F.p).length&&![...pids].some(p=>MS(F.p,p)))continue;
+    const reg=o.reg||{};
+    if(q&&!smartHit([...o.names].join(' ')+' '+(reg.owners?.phone||'')+' '+(reg.tenants?.phone||'')+' '+(reg.owners?.idno||'')+' '+(reg.tenants?.idno||'')+' '+[...o.own,...o.ten].map(x=>x.c.unit).join(' '),q))continue;
+    out.push(o)}
+  const t=nzs(q);
+  out.sort((a,b)=>(t&&nzs(a.name).startsWith(t)?0:1)-(t&&nzs(b.name).startsWith(t)?0:1)||a.name.localeCompare(b.name,'ar'));
+  return out;
+}
+function vPeople(){
+  const F=S.pe,L=peopleList(),sel=F.sel?peopleIndex().get(nzs(F.sel)):null;
+  const stat=o=>personStats(o),shown=L.slice(0,F.lim);
+  const rws=shown.map(o=>{const s=stat(o),reg=o.reg||{};return{cls:s.late>0?'late':'',attrs:` data-a="peSel" data-n="${esc(o.name)}"`,cells:['<b>'+esc(o.name)+'</b>',pRole(o),esc(reg.owners?.phone||reg.tenants?.phone)||'—',s.units,s.proj,s.ownAct+s.tenAct,fm(s.rem),s.late>0?fm(s.late):'—']}});
+  if(sel){
+    const rr=personRows(sel),s=personStats(sel);
+    S.pm={title:'ملف: '+sel.name,sub:pRole(sel)+' — '+s.units+' وحدة في '+s.proj+' مشروع',cols:[{h:'الدور',k:'t'},{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'الطرف الآخر',k:'t'},{h:'الحالة',k:'t'},{h:'الإيجار',k:'n'},{h:'من',k:'d'},{h:'إلى',k:'d'},{h:'المتبقي',k:'n'},{h:'المتأخر',k:'n'}],
+      rows:rr.map(({role,x})=>({cls:x.r.late_n?'late':'',cells:[role,esc(x.pn),esc(x.c.unit),esc(role==='مالك'?x.c.tenant:x.c.owner)||'—',x.r.late_n?'متأخر '+x.r.late_n:x.r.st+(x.ext?' (خارجي)':''),fm(x.c.rent),fs_(x.c.start),fs_(x.c.end),fm(x.r.rem>0?x.r.rem:0),x.r.late>0?fm(x.r.late):'']})),
+      foot:['الإجمالي ('+rr.length+' عقدًا)','','','','',fm(rr.reduce((a,{x})=>a+(+x.c.rent||0),0)),'','',fm(s.rem),fm(s.late)],footSpan:0};
+  }else{
+    S.pm={title:'ملفات الأشخاص',sub:L.length+' شخصًا'+(F.q?' — بحث: '+esc(F.q):''),cols:PEOPLE_COLS,rows:L.map(o=>{const s=stat(o),reg=o.reg||{};return{cells:[o.name,pRole(o),reg.owners?.phone||reg.tenants?.phone||'',s.units,s.proj,s.ownAct+s.tenAct,fm(s.rem),s.late>0?fm(s.late):'']}}),foot:['الإجمالي ('+L.length+')','','','','','',fm(L.reduce((a,o)=>a+stat(o).rem,0)),fm(L.reduce((a,o)=>a+stat(o).late,0))],footSpan:0};
+  }
+  const nOwn=L.filter(o=>o.own.length||o.vac.length).length,nTen=L.filter(o=>o.ten.length).length;
+  return `<h1>ملفات الأشخاص</h1><p class="sub">ابحث بالاسم (كاملًا أو جزءًا منه بأي ترتيب) أو الجوال أو الهوية للوصول إلى أي مالك أو مستأجر وكل وحداته في كل المشاريع، ثم افتح أي عقد لتعديله أو تسجيل دفعة.</p>
+<div class="bar"><input type="search" id="pe_q" placeholder="ابحث: اسم مالك أو مستأجر، جوال، هوية، رقم وحدة…" value="${esc(F.q)}" aria-label="بحث" autocomplete="off">
+<select id="pe_r"><option value="">مالك ومستأجر</option><option value="own"${F.r==='own'?' selected':''}>الملاك فقط</option><option value="ten"${F.r==='ten'?' selected':''}>المستأجرون فقط</option></select>
+${msel('pe.p',PL(),'كل المشاريع')}${S.cl&&S.cl.ro?'':'<button class="btn p" data-a="partyNew" data-k="owners">+ مالك</button><button class="btn" data-a="partyNew" data-k="tenants">+ مستأجر</button>'}${pbtn('list')}</div>
+${sel?personBody(sel):`<div class="kpis sm"><div class="kp static"><span>الأشخاص</span><b>${L.length}</b></div><div class="kp static"><span>ملاك</span><b>${nOwn}</b></div><div class="kp static"><span>مستأجرون</span><b>${nTen}</b></div></div>`}
+<h3 style="margin-top:14px">${sel?'نتائج البحث':'القائمة'} (${L.length})</h3>${rws.length?T(PEOPLE_COLS,rws):'<p class="empty">لا توجد نتائج مطابقة.</p>'}${L.length>shown.length?`<div class="acts" style="margin-top:10px"><span class="sub">يُعرض ${shown.length} من ${L.length}</span><button class="btn" data-a="peMore">عرض 120 إضافية</button></div>`:''}`;
+}
+VF.people=vPeople;if(typeof VLAB!=='undefined'){VLAB.people='ملفات الأشخاص'}if(typeof VICO!=='undefined'){VICO.people='contact-round'}
+Object.assign(act,{
+  personOpen:b=>{S.pe.sel=b.dataset.n;S.pe.q='';S.pe.r='';S.pe.p='';go('people');const m=document.getElementById('main');if(m)m.scrollTop=0},
+  peSel:b=>{S.pe.sel=b.dataset.n;render();const m=document.getElementById('main');if(m)m.scrollTop=0},
+  peClear:()=>{S.pe.sel='';render()},peMore:()=>{S.pe.lim+=120;render()}});
+document.addEventListener('input',e=>{if(e.target.id==='pe_q'){S.pe.q=e.target.value.trim();S.pe.sel='';S.pe.lim=120;render()}});
+document.addEventListener('change',e=>{if(e.target.id==='pe_r'){S.pe.r=e.target.value;render()}});
 /* ----- شريط الأشخاص المطابقين أعلى قائمة العقود ----- */
 function peopleStrip(q){
   q=String(q||'').trim();if(q.length<2)return'';

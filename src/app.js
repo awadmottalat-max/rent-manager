@@ -129,6 +129,7 @@ function go(v){S.view=v;if(typeof appSync==='function')appSync(v);render();$('ma
 function rpNav(r){const o=typeof clRole==='function'?clRole(r):null;if(o&&Array.isArray(o.nav))return o.nav;return VIEWS.map(v=>v[0]).filter(k=>k!=='audit'&&k!=='approvals'&&k!=='help'&&(k!=='settings'||r==='editor'))}
 function navOk(k){const c=S.cl;if(!c||!c.on)return k!=='approvals';
   if(k==='approvals'||k==='help')return true;if(k==='audit')return c.role==='admin';
+  if(k==='people')return['contracts','owners','tenants'].some(navOk);
   if(c.role==='admin')return true;
   return rpNav(c.role).includes(k)}
 function renderNav(all){
