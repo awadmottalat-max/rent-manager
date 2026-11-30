@@ -96,3 +96,14 @@ function peopleStrip(q){
   return `<div class="pstrip"><b>أشخاص مطابقون:</b>${L.map(o=>`<button class="btn sm" data-a="personOpen" data-n="${esc(o.name)}">👤 ${esc(o.name)} <small>${esc(pSub(o))}</small></button>`).join('')}</div>`;
 }
 {const _vc=VF.contracts;VF.contracts=function(...a){const h=_vc.apply(this,a),p=peopleStrip(S.f.q);return p?h.replace('<div class="kpis sm"',p+'<div class="kpis sm"'):h}}
+
+/* ----- اقتراحات الأسماء في «الشقق المتاحة»: اختيار اسم يصفّي الوحدات به، أو فتح ملفه ----- */
+function availStrip(q){
+  q=String(q||'').trim();if(q.length<2)return'';
+  const L=peopleFindAll(q,8);if(!L.length)return'';
+  if(L.length===1&&nzs(L[0].name)===nzs(q))return'';
+  const M=L.map(o=>({o,n:availList({...S.av,q:o.name}).length})).sort((x,y)=>(y.n>0)-(x.n>0)||y.n-x.n);
+  return `<div class="pstrip"><b>اختر الاسم:</b>${M.map(({o,n})=>n?`<span class="pk"><button class="btn sm" data-a="avPick" data-n="${esc(o.name)}" title="عرض وحداته المتاحة">${esc(o.name)} <small>${esc(pRole(o))} · ${n} وحدة هنا</small></button><button class="btn sm go" data-a="personOpen" data-n="${esc(o.name)}" title="فتح ملف الشخص" aria-label="فتح ملف ${esc(o.name)}">👤</button></span>`:`<span class="pk"><button class="btn sm" data-a="personOpen" data-n="${esc(o.name)}" title="لا وحدات في هذه القائمة — فتح ملفه">👤 ${esc(o.name)} <small>${esc(pRole(o))} · لا وحدات هنا</small></button></span>`).join('')}</div>`;
+}
+{const _va=VF.avail;if(_va)VF.avail=function(...a){const h=_va.apply(this,a),p=availStrip(S.av&&S.av.q);return p?h.replace('<div class="kpis">',p+'<div class="kpis">'):h}}
+Object.assign(act,{avPick:b=>{S.av.q=b.dataset.n;render();setTimeout(()=>{const i=document.getElementById('av_q');if(i){i.focus();const l=i.value.length;try{i.setSelectionRange(l,l)}catch(e){}}},0)}});

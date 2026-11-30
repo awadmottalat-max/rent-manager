@@ -79,7 +79,8 @@ function T(cols,rws,o={}){
     if(pr)cells=cells.slice(0,N-(sp?sp-1:0));
     const out=cells.map((h,i)=>sp&&i===0?`<td colspan="${sp}">${h}</td>`:cell(cs[i+(sp?sp-1:0)],h,i)).join('');
     return `<tr class="${(r.cls||'')+zc}"${pr?'':(r.attrs||'')}>${out}</tr>`}).join('');
-  const foot=o.foot?`<tfoot><tr>${(pr?o.foot.slice(0,N-(o.footSpan?o.footSpan-1:0)):o.foot).map((h,i)=>o.footSpan&&i===0?`<td colspan="${o.footSpan}">${h}</td>`:`<td class="${cs[i+(o.footSpan?o.footSpan-1:0)]?.k||''}">${h}</td>`).join('')}</tr></tfoot>`:'';
+  const fsp=o.footSpan?o.footSpan-1:0,fcells=o.foot?(pr?o.foot.slice(0,N-fsp):o.foot.concat(Array(Math.max(0,N-fsp-o.foot.length)).fill(''))):null;
+  const foot=o.foot?`<tfoot><tr>${fcells.map((h,i)=>o.footSpan&&i===0?`<td colspan="${o.footSpan}">${h}</td>`:`<td class="${cs[i+(o.footSpan?o.footSpan-1:0)]?.k||''}">${h}</td>`).join('')}</tr></tfoot>`:'';
   return `<div class="${pr?'':'tw'}"><table><thead><tr>${cs.map(c=>`<th class="${c.k||''}">${c.h}</th>`).join('')}</tr></thead><tbody>${rws.length?body:`<tr><td colspan="${N}" class="empty">لا توجد بيانات مطابقة.</td></tr>`}</tbody>${foot}</table></div>`;
 }
 const open_=x=>` data-a="open" data-p="${esc(x.pid)}" data-c="${esc(x.c.id)}"`;
@@ -96,7 +97,7 @@ async function printArea(html,pdfName){
   else{window.addEventListener('afterprint',done,{once:true});setTimeout(done,180000);await native.print(html.includes('class="rcv"'))}
 }
 const safe=s=>String(s).replace(/[\\/:*?"<>|]/g,'_');
-const pbtn=k=>`<button class="btn" data-a="print" data-k="${k}">طباعة</button><button class="btn" data-a="pdf" data-k="${k}">حفظ PDF</button>${k==='list'?'<button class="btn" data-a="xlsx">تصدير Excel</button>':''}`;
+const pbtn=(k,csv,xl,ex)=>`<span class="xgrp"><button class="btn" data-a="print" data-k="${k}">طباعة</button><button class="btn" data-a="pdf" data-k="${k}">حفظ PDF</button>${xl?`<button class="btn" data-a="${xl}">تصدير Excel</button>`:k==='list'?'<button class="btn" data-a="xlsx">تصدير Excel</button>':''}${csv?`<button class="btn" data-a="${csv}"${ex?' '+ex:''}>تصدير CSV</button>`:''}</span>`;
 function listDoc(){const m=S.pm;return docHtml({title:m.title,sub:m.sub,land:true,body:(m.pre||'')+T(m.cols,m.rows,{print:true,foot:m.foot,footSpan:m.footSpan})+(m.post||'')})}
 
 /* ---------- أيقونات ---------- */
@@ -221,7 +222,7 @@ function vContracts(all){
 <div class="bar">${msel('f.p',PL(),'كل المشاريع')}
 ${msel('f.s',MSopts(SLAB),'كل الحالات')}
 <input type="search" id="fq" placeholder="بحث: وحدة، مستأجر، مالك" value="${esc(S.f.q)}" aria-label="بحث">
-<button class="btn p" data-a="new">+ عقد جديد</button>${pbtn('list')}<button class="btn" data-a="csv">تصدير CSV</button></div>
+<button class="btn p" data-a="new">+ عقد جديد</button>${pbtn('list','csv')}</div>
 <div class="kpis sm">${Object.entries(SLAB).map(([k,l])=>`<button class="kp${(MSV(S.f.s).length===1&&MSV(S.f.s)[0]===k)||(k===''&&!MSV(S.f.s).length)?' on':''}" data-a="cSt" data-s="${k}"><span>${l}</span><b>${k==='avail'?avN:all.filter(x=>passC(x,k)).length}</b></button>`).join('')}</div>
 ${AV?T(CCOLS,avRows,{foot:S.pm.foot}):T(CCOLS,rws,{foot:S.pm.foot})}`;
 }
@@ -417,7 +418,7 @@ const selH=(id,arr,v)=>`<select id="${id}">${arr.map(([a,b])=>`<option value="${
 const rangeBar=(sc,D,extra)=>`<div class="bar"><label>الشهر <input type="month" id="${sc}_m" value="${esc(D.m)}"></label>
 <label>من ${dateField(sc+'_from',D.from)}</label><label>إلى ${dateField(sc+'_to',D.to)}</label>
 ${selH(sc+'_g',[...(sc==='due'?[['tenant','حسب المستأجر والوحدة']]:[]),['month','تجميع شهري'],['day','تجميع يومي'],['none','بدون تجميع']],D.g)}
-<button class="btn" data-a="dueClear" data-d="${sc}">مسح التاريخ</button>${pbtn('list')}<button class="btn" data-a="dueCsv" data-d="${sc}">تصدير CSV</button>${extra||''}</div>`;
+<button class="btn" data-a="dueClear" data-d="${sc}">مسح التاريخ</button>${pbtn('list','dueCsv',0,`data-d="${sc}"`)}${extra||''}</div>`;
 function dueTenantModel(m,D){
   const G=new Map();
   for(const o of m.L){const k=o.x.pid+'|'+o.x.c.id;let g=G.get(k);if(!g){g={x:o.x,late:[],all:[],amount:0,paid:0,due:0,open:0};G.set(k,g)}
@@ -576,7 +577,7 @@ function vAvail(){
   const hint={avail:'الوحدة المتاحة لا عقد ساريًا أو قادمًا لها، وانتهى إيجارها رسميًا أو لم تؤجَّر بعد. «تأجير» يفتح عقدًا جديدًا مملوءًا ببيانات الوحدة، و«إزالة» لوحدة استلمها مالكها أو لا يرغب بتأجيرها فتختفي من القائمة (تجدها في «إجمالي الوحدات»).',rented:'الوحدات التي عليها عقد ساري أو قادم. انقر على الصف لفتح العقد.',pend:'وحدات انتهى عقدها ولم يُتخذ قرار: جدِّد العقد أو اضغط «إنهاء» لتتحول إلى المتاحة.',unavail:'وحدات أُزيلت من المتاحة (استلمها المالك أو لن تؤجَّر). «إعادة للمتاحة» تُرجعها عند طلب المالك.',all:'كل وحدات المشاريع بحالتها الحالية.'}[s];
   const kp=(k,l,n)=>`<button class="kp${s===k?' on':''}" data-a="avSt" data-s="${k}"><span>${l}</span><b>${n}</b></button>`;
   return `<h1>الشقق والوحدات</h1><p class="sub">${hint}</p>
-<div class="bar">${msel('av.p',PL(),'كل المشاريع')}${msel('av.t',unitTypes().map(t=>[t,t]),'كل الأنواع')}<input type="search" id="av_q" placeholder="بحث: وحدة، مالك، نوع، مستأجر" value="${esc(A.q)}"><button class="btn p" data-a="availAdd">+ إضافة وحدة</button>${pbtn('list')}<button class="btn" data-a="availCsv">تصدير CSV</button></div>
+<div class="bar">${msel('av.p',PL(),'كل المشاريع')}${msel('av.t',unitTypes().map(t=>[t,t]),'كل الأنواع')}<input type="search" id="av_q" placeholder="بحث: وحدة، مالك، نوع، مستأجر" value="${esc(A.q)}"><button class="btn p" data-a="availAdd">+ إضافة وحدة</button>${pbtn('list','availCsv')}</div>
 <div class="kpis">${kp('avail','متاحة للإيجار',sum(sm,x=>x.avail))}${kp('rented','مؤجرة',sum(sm,x=>x.rented))}${kp('pend','منتهية بانتظار القرار',sum(sm,x=>x.pend))}${kp('all','إجمالي الوحدات',sum(sm,x=>x.total))}</div>
 ${T(cols,rws,{foot})}`;
 }
@@ -658,7 +659,7 @@ function ownerBody(name,print){
 }
 function ownerDlg(name){
   S.on=name;
-  $('#stm').innerHTML=`<div class="dh"><div><h2>${esc(name)}</h2><p>كشف حساب مالك</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div><div class="db"><div class="acts">${pbtn('owner')}<button class="btn" data-a="xlsOwner">تصدير Excel</button></div>${ownerBody(name)}</div>`;
+  $('#stm').innerHTML=`<div class="dh"><div><h2>${esc(name)}</h2><p>كشف حساب مالك</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div><div class="db"><div class="acts">${pbtn('owner',0,'xlsOwner')}</div>${ownerBody(name)}</div>`;
   if(!$('#stm').open)$('#stm').showModal();
 }
 

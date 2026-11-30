@@ -521,3 +521,21 @@ body.onhome .side{display:none}
 .pstrip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 12px;padding:10px 12px;background:linear-gradient(180deg,#fff,#f6f8fc);border:1px solid #dfe6f2;border-radius:12px}
 .pstrip b{font-size:13px;color:#5a6a88}.pstrip .btn small{color:#6b7a99;margin-inline-start:6px}
 .pcard{border:1px solid #dfe6f2;border-radius:14px;padding:14px 16px;margin:6px 0 14px;background:#fff;box-shadow:0 4px 18px rgba(20,40,90,.06)}.pcard .ph{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}.pcard .ph h2{margin:0 0 2px}.pcard .ph p{margin:0;color:#6b7a99}
+
+/* ===== 1.44: مجموعة التصدير (طباعة | PDF | Excel | CSV) في سطر واحد ===== */
+.xgrp{display:inline-flex;flex-wrap:nowrap;align-items:stretch;margin-inline-start:auto;border:1px solid #d6deec;border-radius:12px;background:linear-gradient(180deg,#fff,#f4f7fc);box-shadow:0 1px 2px rgba(20,35,70,.06),0 6px 16px -10px rgba(20,35,70,.25);overflow:hidden;white-space:nowrap;flex:0 0 auto}
+.xgrp .btn{border:0;border-radius:0;background:transparent;box-shadow:none;margin:0;padding:9px 14px;font-weight:600;color:#23345c;position:relative}
+.xgrp .btn+.btn{border-inline-start:1px solid #e3e9f4}
+.xgrp .btn:hover{background:linear-gradient(180deg,#f1f5fd,#e6edf9);color:#142a5c}
+.xgrp .btn:active{background:#dde6f6}
+.bar .xgrp,.acts .xgrp{margin-inline-start:auto}
+.acts .xgrp{margin-inline-start:0}
+.pstrip .btn.sm.pick{background:#fff;border-color:#cfd9ee}
+.pstrip .btn.sm.pick:hover{border-color:#b08d4a;background:#fffaf0}
+.pstrip .pk{display:inline-flex;gap:0;align-items:stretch;border:1px solid #d6deec;border-radius:10px;overflow:hidden;background:#fff}
+.pstrip .pk .btn{border:0;border-radius:0;box-shadow:none;margin:0}
+.pstrip .pk .btn+.btn{border-inline-start:1px solid #e3e9f4}
+.pstrip .pk .btn:hover{background:#f3f6fc}
+.pstrip .pk .go{padding-inline:10px;color:#6b7a99}
+@media print{.xgrp{display:none}}
+.kp.kf.on::after{top:9px!important;bottom:auto!important;inset-inline-start:auto!important;inset-inline-end:9px!important}
