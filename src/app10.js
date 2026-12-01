@@ -4,6 +4,9 @@ const SV_PARTY=[['owner','المالك'],['tenant','المستأجر']];
 const SV_PAYEE=[['company','شركة كثيب'],['union','اتحاد الملاك']];
 const SV_TYPES=['رسوم خدمات','رسوم مياه'];
 const svTypesOf=d=>[...new Set([SV_DOM[d].type,...SV().filter(x=>svIn(x,d)).map(x=>x.type)])];
+const SV_CO_UNIT='كامل المشروع';
+function svCoMap(){return S.db.settings.svcCo=S.db.settings.svcCo||{}}
+function svCoOf(pid){const m=svCoMap()[pid];return m&&m.on?(m.co||'الشركة المالكة'):null}
 const SV_PL=Object.fromEntries(SV_PARTY),SV_YL=Object.fromEntries(SV_PAYEE);
 Object.assign(S,{sv:{p:'',t:'',s:'open',y:'',w:'',e:'',q:''},wt:{p:'',t:'',s:'open',y:'',w:'',e:'',q:''}});
 /* قسمان منفصلان: رسوم الخدمات ورسوم المياه — لكلٍّ فلاتره وإدخاله وتقاريره */
@@ -50,6 +53,8 @@ function svIssueDlg(dom){
   const g=i=>document.getElementById('ff_'+i);
   const build=()=>{
     const pid=g('pid').value,party=g('party').value,type=g('type').value.trim(),def=svDefs()[pid+'|'+type]||'';
+    const co=dom==='svc'?svCoOf(pid):null;
+    if(co){g('party').value='owner';document.getElementById('sv_rows').innerHTML=`<div class="tw"><table><thead><tr><th></th><th>البند</th><th>المالك</th><th>المبلغ قبل الضريبة</th></tr></thead><tbody><tr class="svr" data-u="${esc(SV_CO_UNIT)}" data-n="${esc(co)}"><td><input type="checkbox" class="svc" checked></td><td><b>${esc(SV_CO_UNIT)}</b></td><td>${esc(co)}</td><td><input type="number" step="0.01" class="sva" value="${def}" style="width:140px"></td></tr></tbody></table></div><p class="sub">هذا المشروع مُعدّ «على الشركة المالكة»: يُصدر رسم واحد باسمها للمشروع كاملًا (تُضاف الضريبة ${svVat()}% تلقائيًا).</p>`;return}
     const us=mtUnits(pid).filter(u=>!(typeof feeExempt==='function'&&feeExempt(pid,u,mtCtx(pid,u).owner))).map(u=>({u,n:svPartyName(pid,u,party)})).filter(o=>party==='owner'?true:o.n);
     document.getElementById('sv_rows').innerHTML=us.length?`<div class="tw"><table><thead><tr><th></th><th>الوحدة</th><th>${party==='owner'?'المالك':'المستأجر'}</th><th>المبلغ قبل الضريبة</th></tr></thead><tbody>${us.map(o=>`<tr class="svr" data-u="${esc(o.u)}" data-n="${esc(o.n)}"><td><input type="checkbox" class="svc" checked></td><td><b>${esc(o.u)}</b></td><td>${esc(o.n)||'—'}</td><td><input type="number" step="0.01" class="sva" value="${(FU().find(f=>f.pid===pid&&normU(f.no)===normU(o.u))||{}).amt||def}" style="width:120px"></td></tr>`).join('')}</tbody></table></div><p class="sub">تُضاف ضريبة القيمة المضافة (${svVat()}%) تلقائيًا. للمبالغ المختلفة حسب الوحدة عدّل الخانة بجانب كل وحدة.</p>`:'<p class="empty">لا توجد وحدات مناسبة في هذا المشروع.</p>'};
   const pay=()=>{const d=(S.db.settings.svcPayee||{})[g('pid').value];if(d)g('payee').value=d};
@@ -182,7 +187,7 @@ function vSvc(dom){
   const open=all.filter(x=>svRem(x)>0.005),late=all.filter(svLate);
   return `<h1>${DM.l}</h1><p class="sub">${dom==='wat'?'رسوم المياه على الملاك أو المستأجرين (سنوية أو بفترات: نصف سنوي / ربع سنوي / شهري): الإجمالي شامل الضريبة والمسدد والمتبقي. اضغط البند لتسجيل السداد.':'رسوم الخدمات السنوية على الملاك أو المستأجرين: الإجمالي شامل الضريبة والمسدد والمتبقي. غير المسدد يبقى مستحقًا ويظهر «مرحّلًا» في السنة التالية. اضغط البند لتسجيل السداد.'}</p>
 <div class="bar">${msel(PF+'.p',PL(),'كل المشاريع')}${msel(PF+'.t',types.map(t=>[t,t]),'كل الأنواع')}${msel(PF+'.s',[['open','غير المسددة'],['late','المتأخرة'],['carry','المرحّلة من سنوات سابقة'],['paid','المسددة']],'كل الحالات')}${msel(PF+'.w',SV_PARTY,'المالك والمستأجر')}${msel(PF+'.y',years.map(y=>[y,y]),'كل السنوات')}${msel(PF+'.e',SV_PAYEE,'كل جهات السداد')}
-<input type="search" id="${PF}_q" placeholder="بحث: وحدة، اسم، مشروع" value="${esc(E.q)}">${dom==='wat'?'<button class="btn" data-a="watSetup">⚙ إعداد رسوم المياه</button>':''}<button class="btn p" data-a="svIssue" data-d="${dom}">${dom==='wat'?'+ إصدار رسوم المياه':'+ إصدار رسوم الخدمات'}</button><button class="btn" data-a="svNew" data-d="${dom}">+ ${DM.one} منفرد</button>${pbtn('list')}</div>
+<input type="search" id="${PF}_q" placeholder="بحث: وحدة، اسم، مشروع" value="${esc(E.q)}">${dom==='wat'?'<button class="btn" data-a="watSetup">⚙ إعداد رسوم المياه</button>':''}<button class="btn p" data-a="svIssue" data-d="${dom}">${dom==='wat'?'+ إصدار رسوم المياه':'+ إصدار رسوم الخدمات'}</button>${dom==='svc'?'<button class="btn" data-a="svCoSet">مشاريع على الشركة المالكة</button>':''}<button class="btn" data-a="svNew" data-d="${dom}">+ ${DM.one} منفرد</button>${pbtn('list')}</div>
 <div class="kpis sm">${kp('إجمالي المستحق (شامل الضريبة)',fm(sum(open,x=>+x.total||0)+0),'للبنود غير المسددة بالكامل','','open')}${kp('المسدد',fm(sum(all,svPaid)),'','','paid')}${kp('المتبقي',fm(sum(all,svRem)),open.length+' بند','','open')}${kp('متأخر',fm(sum(late,svRem)),late.length+' بند','lt','late')}${kp('مرحّل من سنوات سابقة',fm(sum(all.filter(svCarry),svRem)),all.filter(svCarry).length+' بند','','carry')}</div>
 ${L.length?T(cols,rws,{foot:S.pm.foot}):'<p class="empty">لا توجد رسوم مطابقة. اضغط «+ إصدار ${dom===\'wat\'?\'رسوم المياه\':\'رسوم الخدمات\'}» لإنشاء الرسوم لمشروع.</p>'}${smry}`;
 }
@@ -255,3 +260,13 @@ async function svImport(pre){
     persist();render();toast('تم: '+nu+' وحدة جديدة، '+ni+' رسم')}});
 }
 Object.assign(act,{svTpl,svImp:svImport});
+
+/* ----- مشاريع رسوم الخدمات فيها على الشركة المالكة (استحقاق واحد للمشروع) ----- */
+function svCoDlg(){
+  const m=svCoMap(),DEF='شركة السليمان العقارية',seed=!Object.keys(m).length&&!S.db.settings.svcCoSeen;
+  const rows=Object.entries(P()).map(([pid,p])=>{const c=m[pid]||(seed&&/(129|132|134)/.test(p.name)?{on:true,co:DEF}:{});return `<tr data-p="${esc(pid)}"><td><input type="checkbox" class="co_on"${c.on?' checked':''}></td><td><b>${esc(p.name)}</b></td><td><input class="co_nm" value="${esc(c.co||DEF)}" style="width:240px"></td></tr>`}).join('');
+  $('#stm').innerHTML=`<div class="dh"><div><h2>مشاريع رسوم الخدمات على الشركة المالكة</h2><p>المشروع المحدد يُصدر له رسم خدمات واحد باسم الشركة المالكة، وبقية المشاريع على الوحدات.</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div>
+<div class="db"><div class="tw"><table><thead><tr><th>على الشركة</th><th>المشروع</th><th>الشركة المالكة</th></tr></thead><tbody>${rows}</tbody></table></div><div class="acts"><button class="btn p" data-a="svCoSave">حفظ</button></div></div>`;
+  $('#stm').dataset.ou='';$('#stm').showModal();
+}
+Object.assign(act,{svCoSet:()=>svCoDlg(),svCoSave:()=>{const m=svCoMap();document.querySelectorAll('#stm tr[data-p]').forEach(tr=>{m[tr.dataset.p]={on:tr.querySelector('.co_on').checked,co:tr.querySelector('.co_nm').value.trim()||'شركة السليمان العقارية'}});S.db.settings.svcCoSeen=1;persist();$('#stm').close();render();toast('تم الحفظ')}});
