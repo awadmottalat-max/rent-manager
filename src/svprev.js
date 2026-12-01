@@ -1,0 +1,57 @@
+'use strict';
+/* رسوم الخدمات والمياه: مديونية سابقة (إدخال يدوي لكل وحدة وعام) + ملخص حسب الوحدة (سنوات سابقة / العام الجاري) + تفاصيل الوحدة */
+const svCur=()=>Math.max(2027,...SV().map(x=>+x.year||0));
+function svPrevDlg(dom,v){
+  const DM=SV_DOM[dom],pids=Object.keys(P());if(!pids.length){toast('أضف مشروعًا أولًا');return}
+  v=v||{pid:MSV(S[DM.pf].p)[0]||pids[0],type:DM.type,year:String(svCur()-1)};
+  formDlg({title:'مديونية سابقة — '+DM.l,save:'حفظ وإدخال التالي',vals:{unit:'',total:'',paid:'',paidDate:'',due:'',...v},fields:[
+    {k:'pid',l:'المشروع',t:'select',opts:pids.map(k=>[k,P()[k].name])},{k:'type',l:'نوع الرسم',dl:svTypesOf(dom)},{k:'year',l:'العام (السابق)',t:'number'},{k:'unit',l:'رقم الوحدة'},
+    {k:'total',l:'المبلغ المستحق (شامل الضريبة)',t:'number'},{k:'paid',l:'المسدد منه (إن وُجد)',t:'number'},{k:'paidDate',l:'تاريخ السداد (إن وُجد)',t:'date'},{k:'due',l:'تاريخ الاستحقاق (اختياري)',t:'date'},
+    {t:'info',k:'i',html:'<p class="sub">يظهر المتبقي في التقارير ضمن «سنوات سابقة» منفصلًا عن العام الجاري، وتُحفظ تواريخ السداد داخل الوحدة.</p>'}],
+    onSave:o=>{
+      if(!o.type)return 'أدخل نوع الرسم';if(!/^\d{4}$/.test(o.year))return 'العام غير صحيح';if(!o.unit)return 'أدخل رقم الوحدة';
+      const u=mtUnits(o.pid).find(x=>normU(x)===normU(o.unit));if(!u)return 'الوحدة غير موجودة في هذا المشروع';
+      const t=+o.total,pd_=+o.paid||0;if(!(t>0))return 'أدخل المبلغ المستحق';if(pd_<0||pd_>t+0.005)return 'المسدد أكبر من المستحق';if(pd_>0&&!o.paidDate)return 'أدخل تاريخ السداد';
+      if(SV().some(x=>svSame(x,{pid:o.pid,unit:u,type:o.type,year:o.year,party:'owner',per:'',pno:''})))return 'يوجد رسم لهذه الوحدة والعام والنوع — عدّله من القائمة';
+      const no=S.db.settings.nextSvc||1;S.db.settings.nextSvc=no+1;
+      SV().push({id:'s'+uid(),no,pid:o.pid,unit:u,type:o.type,year:+o.year,party:'owner',name:svPartyName(o.pid,u,'owner'),base:r2(t/(1+svVat()/100)),vat:svVat(),total:t,payee:(S.db.settings.svcPayee||{})[o.pid]||'company',due:o.due||'',
+        pays:pd_>0?[{id:'q'+uid(),date:o.paidDate,amount:pd_,note:'مسدد سابقًا (إدخال يدوي)'}]:[],log:[{at:mtTime(),text:'مديونية سابقة مُدخلة يدويًا'}],created:iso(TODAY)});
+      persist();render();toast('تم حفظ الوحدة '+u+' — أدخل التالية');setTimeout(()=>svPrevDlg(dom,{pid:o.pid,type:o.type,year:o.year,due:o.due}),80)}});
+  setTimeout(()=>document.getElementById('ff_unit')?.focus(),120);
+}
+function svGroups(dom,E){
+  const cur=svCur(),q=(E.q||'').toLowerCase(),m=new Map();
+  for(const x of SV().filter(x=>svIn(x,dom))){
+    if(!MS(E.p,x.pid))continue;const s=scopeSet();if(s&&!s.has(x.pid))continue;
+    if(q&&!txt(x.unit,x.name,P()[x.pid]?.name,x.type).includes(q))continue;
+    const k=x.pid+'|'+normU(x.unit),o=m.get(k)||{pid:x.pid,unit:x.unit,name:x.name,pt:0,pp:0,pr:0,ct:0,cp:0,cr:0,old:'',n:0};
+    o.n++;if(x.name)o.name=x.name;const prev=+x.year<cur;
+    if(prev){o.pt+=+x.total||0;o.pp+=svPaid(x);o.pr+=svRem(x);if(svRem(x)>0.005&&(!o.old||+x.year<+o.old))o.old=String(x.year)}
+    else{o.ct+=+x.total||0;o.cp+=svPaid(x);o.cr+=svRem(x)}
+    m.set(k,o)}
+  return[...m.values()].sort((a,b)=>(b.pr+b.cr)-(a.pr+a.cr)||String(a.unit).localeCompare(String(b.unit),'ar',{numeric:true}));
+}
+function vSvSum(dom){
+  const DM=SV_DOM[dom],E=S[DM.pf],cur=svCur(),G=svGroups(dom,E),pn=id=>P()[id]?.name||'—',f=fm;
+  const cols=[{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'المالك',k:'t'},{h:'سنوات سابقة — المستحق',k:'n'},{h:'سنوات سابقة — المسدد',k:'n'},{h:'سنوات سابقة — المتبقي',k:'n'},{h:'أقدم عام متأخر',k:'d'},{h:cur+' — المستحق',k:'n'},{h:cur+' — المسدد',k:'n'},{h:cur+' — المتبقي',k:'n'},{h:'إجمالي المتبقي',k:'n'}];
+  const cell=o=>[pn(o.pid),o.unit,o.name||'—',f(o.pt),f(o.pp),f(o.pr),o.old||'—',f(o.ct),f(o.cp),f(o.cr),f(o.pr+o.cr)];
+  const S_=k=>sum(G,o=>o[k]),foot=['الإجمالي ('+G.length+' وحدة)','','',f(S_('pt')),f(S_('pp')),f(S_('pr')),'',f(S_('ct')),f(S_('cp')),f(S_('cr')),f(S_('pr')+S_('cr'))];
+  S.pm={title:DM.l+' — ملخص حسب الوحدة',sub:'سنوات سابقة وعام '+cur+(E.p?' — المشروع: '+esc(pname(E.p)):''),cols,rows:G.map(o=>({cells:cell(o)})),foot,footSpan:0};
+  const rws=G.map(o=>({attrs:` data-a="svUnit" data-p="${esc(o.pid)}" data-u="${esc(o.unit)}" data-d="${dom}"`,cells:[esc(pn(o.pid)),'<b>'+esc(o.unit)+'</b>',esc(o.name)||'—',f(o.pt),f(o.pp),o.pr>0.005?`<b style="color:var(--late)">${f(o.pr)}</b>`:f(o.pr),o.old||'—',f(o.ct),f(o.cp),f(o.cr),'<b>'+f(o.pr+o.cr)+'</b>']}));
+  return `<h1>${DM.l}</h1><p class="sub">ملخص كل وحدة: ما تبقى من السنوات السابقة وما استُحق في ${cur}. اضغط الوحدة لتفاصيل كل عام وتواريخ السداد.</p>
+<div class="bar">${msel(DM.pf+'.p',PL(),'كل المشاريع')}<input type="search" id="${DM.pf}_q" placeholder="بحث: وحدة، مالك، مشروع" value="${esc(E.q)}">${svVwBar(dom)}${pbtn('list')}</div>
+<div class="kpis sm"><div class="kp static"><span>متبقٍ من سنوات سابقة</span><b>${f(S_('pr'))}</b></div><div class="kp static"><span>مستحق ${cur}</span><b>${f(S_('ct'))}</b></div><div class="kp static"><span>متبقٍ ${cur}</span><b>${f(S_('cr'))}</b></div><div class="kp static lt"><span>إجمالي المتبقي</span><b>${f(S_('pr')+S_('cr'))}</b></div></div>
+${G.length?T(cols,rws,{foot}):'<p class="empty">لا توجد بيانات.</p>'}`;
+}
+function svVwBar(dom){const E=S[SV_DOM[dom].pf],s=E.vw==='sum';return `<span class="seg"><button class="btn sm${s?'':' p'}" data-a="svVw" data-d="${dom}" data-v="">تفصيلي</button><button class="btn sm${s?' p':''}" data-a="svVw" data-d="${dom}" data-v="sum">ملخص الوحدات</button></span><button class="btn" data-a="svPrev" data-d="${dom}">+ مديونية سابقة</button>`}
+function svUnitDlg(pid,unit,dom){
+  const DM=SV_DOM[dom],L=SV().filter(x=>svIn(x,dom)&&x.pid===pid&&normU(x.unit)===normU(unit)).sort((a,b)=>+a.year-+b.year||(a.no-b.no));
+  const tot=sum(L,x=>+x.total||0),pd_=sum(L,svPaid),rem=sum(L,svRem);
+  const rws=L.map(x=>({attrs:` data-a="svOpen" data-i="${esc(x.id)}"`,cls:svLate(x)?'late':'',cells:[x.year+(svCarry(x)||+x.year<svCur()&&svRem(x)>0.005?' <small>سابق</small>':''),esc(svLab(x)),fm(x.total),fm(svPaid(x)),fm(svRem(x)),fs_(x.due),(x.pays||[]).map(q=>fs_(q.date)+': '+fm(q.amount)).join('<br>')||'—',`<span class="ch ${svCls(x)}">${svSt(x)}</span>`]}));
+  $('#stm').innerHTML=`<div class="dh"><div><h2>${DM.l} — وحدة ${esc(unit)}</h2><p>${esc(P()[pid]?.name||'')} · ${esc((L.find(x=>x.name)||{}).name||'')}</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div>
+<div class="db"><div class="mtk"><div><span>الإجمالي</span><b>${fm(tot)}</b></div><div><span>المسدد</span><b>${fm(pd_)}</b></div><div><span>المتبقي</span><b>${fm(rem)}</b></div></div>
+${L.length?T([{h:'العام',k:'d'},{h:'الرسم',k:'t'},{h:'الإجمالي',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'},{h:'الاستحقاق',k:'d'},{h:'تواريخ السداد',k:'t'},{h:'الحالة',k:'d'}],rws):'<p class="empty">لا توجد رسوم.</p>'}</div>`;
+  $('#stm').dataset.ou='';if(!$('#stm').open)$('#stm').showModal();
+}
+['svc','wat'].forEach(d=>{VF[d]=()=>{const E=S[SV_DOM[d].pf];if(E.vw==='sum')return vSvSum(d);const h=vSvc(d);return h.replace('<div class="kpis sm">','<div class="bar">'+svVwBar(d)+'</div><div class="kpis sm">')}});
+Object.assign(act,{svVw:b=>{S[SV_DOM[b.dataset.d].pf].vw=b.dataset.v;render()},svPrev:b=>svPrevDlg(b.dataset.d),svUnit:b=>svUnitDlg(b.dataset.p,b.dataset.u,b.dataset.d)});
