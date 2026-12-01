@@ -5,7 +5,7 @@ const SV_PAYEE=[['company','شركة كثيب'],['union','اتحاد الملا�
 const SV_TYPES=['رسوم خدمات','رسوم مياه'];
 const svTypesOf=d=>[...new Set([SV_DOM[d].type,...SV().filter(x=>svIn(x,d)).map(x=>x.type)])];
 const SV_CO_UNIT='كامل المشروع';
-function svCoMap(){return S.db.settings.svcCo=S.db.settings.svcCo||{}}
+function svCoMap(){const st=S.db.settings;if(!st.svcCo){st.svcCo={};if(!st.svcCoSeen){for(const[pid,p]of Object.entries(P()))if(/(129|132|134)/.test(p.name))st.svcCo[pid]={on:true,co:'شركة السليمان العقارية'};if(Object.keys(st.svcCo).length)st.svcCoSeen=1}}return st.svcCo}
 function svCoOf(pid){const m=svCoMap()[pid];return m&&m.on?(m.co||'الشركة المالكة'):null}
 const SV_PL=Object.fromEntries(SV_PARTY),SV_YL=Object.fromEntries(SV_PAYEE);
 Object.assign(S,{sv:{p:'',t:'',s:'open',y:'',w:'',e:'',q:''},wt:{p:'',t:'',s:'open',y:'',w:'',e:'',q:''}});
