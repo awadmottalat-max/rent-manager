@@ -31,11 +31,16 @@ function feeTplDlg(){
     {k:'pid',l:'المشروع',t:'select',opts:pids.map(k=>[k,P()[k].name])},{k:'y',l:'عام الاستحقاق (مثل 2027)',t:'number'},{k:'lite',l:'نوع القالب',t:'select',opts:[['full','كامل: خدمات ومياه مع السابق'],['svc','رسوم الخدمات فقط للعام (بدون السابق)']]}],
     onSave:o=>{if(!/^\d{4}$/.test(String(o.y)))return 'السنة غير صحيحة';feeTplBuild(o.pid,+o.y,o.lite==='svc')}});
 }
-function feeTplLite(pid,Y){
-  const pn=P()[pid].name,cols=[{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'المالك',k:'t'},{h:'المستأجر الحالي',k:'t'},{h:'معفاة (نعم/لا)',k:'t'},{h:'رسوم الخدمات '+Y+' — المستحق',k:'n'},{h:'رسوم الخدمات '+Y+' — المسدد',k:'n'}];
-  const rws=feeUnitsSorted(pid).map(u=>{const cx=mtCtx(pid,u),ex=feeExempt(pid,u,cx.owner);return{cells:[pn,u,cx.owner||'',cx.tenant||'',ex?'نعم':'','','']}});
-  const help=['كل وحدة في سطر؛ اترك الخانة فارغة إن لم يكن هناك مبلغ.','«معفاة»: عُبّئت «نعم» تلقائيًا للاستديوهات (رقمها يبدأ بـ S) وللوحدات التي مالكها «كثيب». غيّرها يدويًا إن لزم.','«المستحق» = رسوم الخدمات لعام '+Y+' للوحدة، و«المسدد» ما سُدِّد منها (إن وُجد).','المبالغ شاملة ضريبة القيمة المضافة افتراضيًا، ويمكن اختيار «قبل الضريبة» عند الاستيراد.','تاريخ الاستحقاق 01-01-'+Y+'. الرسوم على المالك.','الرسوم السابقة لا تُرفع هنا: تُدخل يدويًا من «رسوم الخدمات ← + مديونية سابقة».','ارفع الملف من «متابعة التحصيل ← استيراد الاستحقاق».'];
-  return{pn,model:{sheets:[{name:'رسوم الخدمات '+Y,title:'رسوم الخدمات '+Y+' — '+pn,sub:'عبّئ المبالغ ثم ارفع الملف من «متابعة التحصيل ← استيراد الاستحقاق».',cols,rows:rws,foot:null},{name:'تعليمات',title:'تعليمات التعبئة',sub:'',cols:[{h:'التعليمات',k:'t'}],rows:help.map(t=>({cells:[t]})),foot:null}]}};
+function feeTplLite(pid,Y,pre){
+  const pn=P()[pid].name,vp=svVat(),cols=[{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'رقم البيع',k:'d'},{h:'المساحة',k:'n'},{h:'المالك',k:'t'},{h:'المستحق بدون ضريبة '+Y,k:'n'},{h:'ضريبة '+vp+'%',k:'n'},{h:'رسوم الخدمات '+Y+' — المستحق مع الضريبة',k:'n'},{h:'رسوم الخدمات '+Y+' — المسدد (مع الضريبة)',k:'n'},{h:'المتبقي '+Y,k:'n'},{h:'ملاحظات',k:'t'}];
+  const src=pre||feeUnitsSorted(pid).filter(u=>!/^s/i.test(String(u).trim())).map(u=>{const cx=mtCtx(pid,u),un=(P()[pid].units||[]).find(z=>normU(z.no)===normU(u))||{};return{unit:u,sale:'',area:un.area||'',owner:cx.owner||un.owner||'',base:'',paid:''}});
+  const rws=[];let n=0;const cr=5;
+  for(const z of src){const r=cr+n;n++;const b=z.base===''||z.base==null?null:+z.base,pd=+z.paid||0,t=b==null?0:r2(b*(1+vp/100));
+    rws.push({cells:[pn,z.unit,z.sale??'',z.area===''?'':+z.area||z.area,z.owner,b==null?'':b,{f:'IF(F'+r+'="","",ROUND(F'+r+'*'+vp+'/100,2))',v:b==null?'':r2(b*vp/100)},{f:'IF(F'+r+'="","",F'+r+'+G'+r+')',v:b==null?'':t},pd||'',{f:'IF(H'+r+'="","",H'+r+'-N(I'+r+'))',v:b==null?'':r2(t-pd)},z.note||'']})}
+  const help=['كل وحدة في سطر. أدخل «المستحق بدون ضريبة» وسيُحسب الباقي تلقائيًا (الضريبة والإجمالي والمتبقي). «المسدد» يُدخل شاملًا الضريبة.','الاستديوهات (رقمها يبدأ بـ S) ليست ضمن هذا الملف ولا علاقة لها بالرسوم، والمستأجر لا يدخل في الرسوم (الرسوم على المالك).','إن كانت وحدة غير موجودة في المشروع فيعرض لك الاستيراد إضافتها تلقائيًا (برقمها ومالكها ومساحتها) كوحدة «غير متاحة للإيجار».','تاريخ الاستحقاق 01-01-'+Y+'.','الرسوم السابقة لا تُرفع هنا: تُدخل يدويًا من «رسوم الخدمات ← + مديونية سابقة».','ارفع الملف من «رسوم الخدمات ← متابعة التحصيل ← استيراد الاستحقاق» واختر «شاملة ضريبة القيمة المضافة».'];
+  const sumC=i=>r2(rws.reduce((a,r)=>a+(+(r.cells[i]&&r.cells[i].v!==undefined?r.cells[i].v:r.cells[i])||0),0));
+  const foot=['الإجمالي ('+rws.length+' وحدة)','','','','',sumC(5),sumC(6),sumC(7),sumC(8),sumC(9),''];
+  return{pn,model:{sheets:[{name:'رسوم الخدمات '+Y,title:'رسوم الخدمات '+Y+' — '+pn,sub:rws.length+' شقة — المستحق بدون ضريبة، ثم الضريبة والإجمالي والمتبقي تُحسب تلقائيًا.',cols,rows:rws,foot},{name:'تعليمات',title:'تعليمات التعبئة',sub:'',cols:[{h:'التعليمات',k:'t'}],rows:help.map(t=>({cells:[t]})),foot:null}]}};
 }
 function feeTplModel(pid,Y){
   const H=feeHeads(Y),pn=P()[pid].name;
@@ -65,16 +70,16 @@ async function feeImport(pre){
   let wb;try{wb=XLSX.read(f.bytes,{type:'array'})}catch(e){toast('تعذّرت قراءة الملف');return}
   const grid=ws=>XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});
   let main=null,detail=null;
-  for(const n of wb.SheetNames){const g=grid(wb.Sheets[n]);const hi=g.findIndex(r=>r.some(c=>/^\s*الوحدة/.test(String(c)))&&r.some(c=>/المالك/.test(String(c))));
+  for(const n of wb.SheetNames){const g=grid(wb.Sheets[n]);const hi=g.findIndex(r=>r.some(c=>/^\s*(الوحدة|رقم\s*(ال)?(شقة|وحدة))/.test(String(c).replace(/\s+/g,' ')))&&r.some(c=>/المالك/.test(String(c))));
     if(hi>=0&&!main)main={g,hi};else{const hd=g.findIndex(r=>r.some(c=>/الوحدة/.test(String(c)))&&r.some(c=>/السنة/.test(String(c))));if(hd>=0&&!detail)detail={g,hi:hd}}}
   if(!main){toast('لم أجد صف العناوين (المشروع، الوحدة، المالك…). استخدم القالب.');return}
-  const H=main.g[main.hi].map(c=>String(c).trim()),cI=re=>H.findIndex(h=>re.test(h));
+  const H=main.g[main.hi].map(c=>String(c).replace(/\s+/g,' ').trim()),cI=re=>H.findIndex(h=>re.test(h));
   const grp=(w)=>{const ix=H.map((h,i)=>w.test(h)?i:-1).filter(i=>i>=0),t=re=>ix.find(i=>re.test(H[i]));
     return{pp:t(/المسدد.*السابق|السابق.*المسدد/),pd:t(/متأخرات|سابق/),party:t(/على/),cp:ix.find(i=>/المسدد/.test(H[i])&&!/السابق/.test(H[i])),cd:ix.find(i=>/المستحق/.test(H[i])),ix}};
   // ترتيب الاختبار: المسدد من السابقة قبل المتأخرات
   const G={svc:grp(/الخدمات/),wat:grp(/المياه/)};
   for(const k of['svc','wat']){const g=G[k];if(g.pd!==undefined&&g.pd===g.pp)g.pd=g.ix.find(i=>/متأخرات/.test(H[i]))}
-  const C={p:cI(/^المشروع/),u:cI(/^الوحدة/),o:cI(/^المالك/),t:cI(/المستأجر/),ex:cI(/معفا/),m:cI(/طريقة/)};
+  const C={p:cI(/^المشروع/),u:cI(/^(الوحدة|رقم (ال)?(شقة|وحدة))/),o:cI(/^(اسم )?المالك/),t:cI(/المستأجر/),ex:cI(/معفا/),m:cI(/طريقة/),a:cI(/^المساحة/),sn:cI(/رقم البيع/)};
   const yrs=[...new Set(H.join(' ').match(/20\d\d/g)||[])].map(Number).sort();
   const Y=yrs.length?yrs[yrs.length-1]:+iso(TODAY).slice(0,4)+1;
   const projs=Object.entries(P()),pf=n=>{const k=nm(n);return projs.find(([,p])=>nm(p.name)===k)||projs.find(([,p])=>nm(p.name).includes(k)||k.includes(nm(p.name)))};
@@ -89,13 +94,14 @@ async function feeImport(pre){
       const a=feeNum(r[dc.a]),p=feeNum(r[dc.p]);if(isNaN(a)||isNaN(p)){addBad(n+' (تفصيل)','مبلغ غير صحيح');return}
       const dom=/مياه|ماء/.test(String(r[dc.t]??''))?'wat':'svc',pn=dc.p0>=0?String(r[dc.p0]||'').trim():'';
       const key=normU(u)+'|'+dom;(dets.get(key)||dets.set(key,[]).get(key)).push({y,a,p,pn})})}
-  const seenDet=new Set(),single=projs.length===1;
+  const seenDet=new Set(),single=projs.length===1,newU=new Map();
   main.g.slice(main.hi+1).forEach((r,i)=>{
-    const n=main.hi+i+2,pnm=String(cell(r,C.p)||'').trim(),u=String(cell(r,C.u)||'').trim();if(!pnm&&!u)return;
+    const n=main.hi+i+2,pnm=String(cell(r,C.p)||'').trim(),u=String(cell(r,C.u)||'').trim();if(!pnm&&!u)return;if(/^\s*(الإجمالي|الاجمالي|المجموع)/.test(pnm+' '+u))return;
     const pr=pnm?pf(pnm):(single?projs[0]:null);if(!pr){addBad(n,'المشروع «'+pnm+'» غير موجود');return}
     if(!u){addBad(n,'رقم الوحدة فارغ');return}
     const pid=pr[0];
-    if(!mtUnits(pid).some(z=>normU(z)===normU(u))){addBad(n,'الوحدة «'+u+'» غير موجودة في «'+pr[1].name+'»');return}
+    if(!mtUnits(pid).some(z=>normU(z)===normU(u))){const ok=nzs(String(cell(r,C.o)||''));if(!ok){addBad(n,'الوحدة «'+u+'» غير موجودة في «'+pr[1].name+'» ولا مالك لها في الملف');return}
+      newU.set(pid+'|'+normU(u),{pid,no:u,owner:String(cell(r,C.o)||'').trim(),area:cell(r,C.a),sale:cell(r,C.sn)})}
     stat.rows++;
     const cx=mtCtx(pid,u),owner=cx.owner||String(cell(r,C.o)||'').trim(),tenant=cx.tenant||String(cell(r,C.t)||'').trim();
     const exCell=String(cell(r,C.ex)||'').trim(),auto=!!feeAutoEx(u,owner);
@@ -125,10 +131,13 @@ async function feeImport(pre){
   const byP=new Map();for(const o of recs){const k=P()[o.pid].name;byP.set(k,(byP.get(k)||0)+1)}
   const html=`<div class="sum"><div><span>وحدات في الملف</span><b>${stat.rows}</b></div><div><span>معفاة (تُتجاهل)</span><b>${stat.exempt}</b></div><div><span>سجلات رسوم جديدة</span><b>${nNew}</b></div><div><span>سجلات سيُحدَّث مبلغها</span><b>${nUpd}</b></div><div><span>متأخرات سابقة</span><b>${fm(sm(prev,o=>o.total))}</b></div><div><span>رسوم ${Y}</span><b>${fm(sm(cur,o=>o.total))}</b></div><div><span>المسدد (الكل)</span><b>${fm(sm(recs,o=>o.paid))}</b></div><div><span>طرق سداد ستُحدَّد</span><b>${meth.size}</b></div></div>
 <p class="sub">${[...byP].map(([k,v])=>esc(k)+': '+v+' سجل').join(' · ')}</p>${bad.length?`<div class="warnbox" style="display:block;margin:8px 0"><b>${bad.length} ملاحظة (لن تُستورد هذه الأسطر):</b><br>${bad.slice(0,8).map(esc).join('<br>')}${bad.length>8?'<br>…':''}</div>`:''}`;
-  formDlg({title:'مراجعة استيراد الاستحقاق',save:'استيراد',vals:{vat:'inc'},fields:[{t:'info',k:'i',html},
-    {k:'vat',l:'المبالغ في الملف',t:'select',opts:[['inc','شاملة ضريبة القيمة المضافة'],['exc','قبل الضريبة (تُضاف تلقائيًا)']],full:1}],
+  const nNewU=[...newU.keys()].filter(k=>recs.some(o=>o.pid+'|'+normU(o.unit)===k)).length;
+  formDlg({title:'مراجعة استيراد الاستحقاق',save:'استيراد',vals:{vat:'inc',addU:'yes'},fields:[{t:'info',k:'i',html:html+(nNewU?`<div class="warnbox" style="display:block;margin:8px 0"><b>${nNewU} وحدة غير موجودة في المشروع</b> (من الملف: رقم الوحدة والمالك والمساحة). اختر أدناه هل تُضاف إلى سجل الوحدات؛ وتُضاف «غير متاحة للإيجار» حتى لا تظهر في الشقق المتاحة.</div>`:'')},
+    {k:'vat',l:'المبالغ في الملف',t:'select',opts:[['inc','شاملة ضريبة القيمة المضافة'],['exc','قبل الضريبة (تُضاف تلقائيًا)']],full:1},...(nNewU?[{k:'addU',l:'الوحدات الناقصة',t:'select',opts:[['yes','إضافتها إلى المشروع ثم استيراد رسومها'],['no','تجاهلها (لا تُستورد رسومها)']],full:1}]:[])],
     onSave:o=>{
-      const vr=svVat();let c1=0,c2=0;
+      const vr=svVat();let c1=0,c2=0,cu=0;
+      if(nNewU){for(const[k,nu]of newU){if(!recs.some(o=>o.pid+'|'+normU(o.unit)===k))continue;if(o.addU==='yes'){const pp=P()[nu.pid];(pp.units=pp.units||[]).push({id:'u'+uid(),no:nu.no,owner:nu.owner,type:'شقة',area:nu.area===''||nu.area==null?'':String(nu.area),rooms:'',askRent:'',avail:'no',availNote:'وحدة مباعة — أُضيفت من ملف الرسوم',notes:nu.sale!==''&&nu.sale!=null?'رقم البيع: '+nu.sale:''});cu++}}
+        if(o.addU!=='yes')for(let i=recs.length-1;i>=0;i--)if(newU.has(recs[i].pid+'|'+normU(recs[i].unit)))recs.splice(i,1)}
       for(const [pid,u,v] of exOv){const m=feeExMap(),k=feeKey(pid,u);if(v===null)delete m[k];else m[k]=v}
       for(const q of recs){
         const tot=o.vat==='exc'?svTot(q.total):r2(q.total),base=o.vat==='exc'?r2(q.total):r2(q.total/(1+vr/100));
@@ -142,7 +151,7 @@ async function feeImport(pre){
         if(pv>0)x.pays.push({id:'q'+uid(),date:q.year<Y?q.due:iso(TODAY),amount:pv,note:'مسدد حسب ملف الاستيراد',src:'imp'});
       }
       for(const v of meth.values())feeSetOwner(v.name,v.m);
-      persist();render();toast('تم الاستيراد: '+c1+' جديد، '+c2+' محدَّث')}});
+      persist();render();toast('تم الاستيراد: '+c1+' جديد، '+c2+' محدَّث'+(cu?' — وأُضيفت '+cu+' وحدة':''))}});
 }
 
 /* ---------- طرق سداد الملاك ---------- */
