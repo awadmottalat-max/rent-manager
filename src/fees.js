@@ -118,9 +118,9 @@ async function feeImport(pre){
       const pd=feeNum(cell(r,g.pd)),pp=feeNum(cell(r,g.pp)),cd=feeNum(cell(r,g.cd)),cp=feeNum(cell(r,g.cp)),cu=feeNum(cell(r,g.cu));
       if([pd,pp,cd,cp,cu].some(isNaN)){addBad(n,'مبلغ غير صحيح في '+FEE_DL[dom]);return}
       const dk=normU(u)+'|'+dom,dl=dets.get(dk);
-      if(dl&&!seenDet.has(pid+dk)){seenDet.add(pid+dk);for(const d of dl)if(d.a>0||d.p>0){recs.push({pid,unit:u,dom,party,name,year:d.y,total:d.a,paid:d.p,due:d.y+'-01-01',lump:false});any=true}}
-      else if(!dl&&(pd>0||pp>0)){recs.push({pid,unit:u,dom,party,name,year:Y-1,total:pd,paid:pp,due:(Y-1)+'-01-01',lump:true});any=true}
-      if(cd>0||cp>0||cu>0){recs.push({pid,unit:u,dom,party,name,year:Y,total:cd,paid:cp,un:cu,due:Y+'-01-01',lump:false});any=true}
+      if(dl&&!seenDet.has(pid+dk)){seenDet.add(pid+dk);for(const d of dl)if(d.a>0||d.p>0){recs.push({pid,unit:u,dom,party,name,fo:String(cell(r,C.o)||'').trim(),year:d.y,total:d.a,paid:d.p,due:d.y+'-01-01',lump:false});any=true}}
+      else if(!dl&&(pd>0||pp>0)){recs.push({pid,unit:u,dom,party,name,fo:String(cell(r,C.o)||'').trim(),year:Y-1,total:pd,paid:pp,due:(Y-1)+'-01-01',lump:true});any=true}
+      if(cd>0||cp>0||cu>0){recs.push({pid,unit:u,dom,party,name,fo:String(cell(r,C.o)||'').trim(),year:Y,total:cd,paid:cp,un:cu,due:Y+'-01-01',lump:false});any=true}
     }
     if(!any)stat.noFee++;
   });
@@ -132,20 +132,22 @@ async function feeImport(pre){
   const byP=new Map();for(const o of recs){const k=P()[o.pid].name;byP.set(k,(byP.get(k)||0)+1)}
   const html=`<div class="sum"><div><span>وحدات في الملف</span><b>${stat.rows}</b></div><div><span>معفاة (تُتجاهل)</span><b>${stat.exempt}</b></div><div><span>سجلات رسوم جديدة</span><b>${nNew}</b></div><div><span>سجلات سيُحدَّث مبلغها</span><b>${nUpd}</b></div><div><span>متأخرات سابقة</span><b>${fm(sm(prev,o=>o.total))}</b></div><div><span>رسوم ${Y}</span><b>${fm(sm(cur,o=>o.total))}</b></div><div><span>المسدد (الكل)</span><b>${fm(sm(recs,o=>o.paid))}</b></div>${sm(recs,o=>o.un||0)>0?`<div><span>عبر اتحاد الملاك (لم يُستلم)</span><b>${fm(sm(recs,o=>o.un||0))}</b></div>`:''}<div><span>طرق سداد ستُحدَّد</span><b>${meth.size}</b></div></div>
 <p class="sub">${[...byP].map(([k,v])=>esc(k)+': '+v+' سجل').join(' · ')}</p>${bad.length?`<div class="warnbox" style="display:block;margin:8px 0"><b>${bad.length} ملاحظة (لن تُستورد هذه الأسطر):</b><br>${bad.slice(0,8).map(esc).join('<br>')}${bad.length>8?'<br>…':''}</div>`:''}`;
+  const nmD=new Set();for(const q of recs){const cx=mtCtx(q.pid,q.unit);if(q.party==='owner'&&q.fo&&cx.owner&&nzs(q.fo)!==nzs(cx.owner))nmD.add(q.pid+'|'+normU(q.unit))}
   const nNewU=[...newU.keys()].filter(k=>recs.some(o=>o.pid+'|'+normU(o.unit)===k)).length;
-  formDlg({title:'مراجعة استيراد الاستحقاق',save:'استيراد',vals:{vat:'inc',addU:'yes'},fields:[{t:'info',k:'i',html:html+(nNewU?`<div class="warnbox" style="display:block;margin:8px 0"><b>${nNewU} وحدة غير موجودة في المشروع</b> (من الملف: رقم الوحدة والمالك والمساحة). اختر أدناه هل تُضاف إلى سجل الوحدات؛ وتُضاف «غير متاحة للإيجار» حتى لا تظهر في الشقق المتاحة.</div>`:'')},
-    {k:'vat',l:'المبالغ في الملف',t:'select',opts:[['inc','شاملة ضريبة القيمة المضافة'],['exc','قبل الضريبة (تُضاف تلقائيًا)']],full:1},...(nNewU?[{k:'addU',l:'الوحدات الناقصة',t:'select',opts:[['yes','إضافتها إلى المشروع ثم استيراد رسومها'],['no','تجاهلها (لا تُستورد رسومها)']],full:1}]:[])],
+  formDlg({title:'مراجعة استيراد الاستحقاق',save:'استيراد',vals:{vat:'inc',addU:'yes',nm:'file'},fields:[{t:'info',k:'i',html:html+(nNewU?`<div class="warnbox" style="display:block;margin:8px 0"><b>${nNewU} وحدة غير موجودة في المشروع</b> (من الملف: رقم الوحدة والمالك والمساحة). اختر أدناه هل تُضاف إلى سجل الوحدات؛ وتُضاف «غير متاحة للإيجار» حتى لا تظهر في الشقق المتاحة.</div>`:'')},
+    {k:'vat',l:'المبالغ في الملف',t:'select',opts:[['inc','شاملة ضريبة القيمة المضافة'],['exc','قبل الضريبة (تُضاف تلقائيًا)']],full:1},...(nmD.size?[{k:'nm',l:'أسماء الملاك ('+nmD.size+' وحدة تختلف كتابتها عن سجل التطبيق)',t:'select',opts:[['file','اعتماد الأسماء الواردة في الملف (وتحديث الوحدات بها)'],['app','إبقاء أسماء السجل الحالي']],full:1}]:[]),...(nNewU?[{k:'addU',l:'الوحدات الناقصة',t:'select',opts:[['yes','إضافتها إلى المشروع ثم استيراد رسومها'],['no','تجاهلها (لا تُستورد رسومها)']],full:1}]:[])],
     onSave:o=>{
       const vr=svVat();let c1=0,c2=0,cu=0;
       if(nNewU){for(const[k,nu]of newU){if(!recs.some(o=>o.pid+'|'+normU(o.unit)===k))continue;if(o.addU==='yes'){const pp=P()[nu.pid];(pp.units=pp.units||[]).push({id:'u'+uid(),no:nu.no,owner:nu.owner,type:'شقة',area:nu.area===''||nu.area==null?'':String(nu.area),rooms:'',askRent:'',avail:'no',availNote:'وحدة مباعة — أُضيفت من ملف الرسوم',notes:nu.sale!==''&&nu.sale!=null?'رقم البيع: '+nu.sale:''});cu++}}
         if(o.addU!=='yes')for(let i=recs.length-1;i>=0;i--)if(newU.has(recs[i].pid+'|'+normU(recs[i].unit)))recs.splice(i,1)}
       for(const [pid,u,v] of exOv){const m=feeExMap(),k=feeKey(pid,u);if(v===null)delete m[k];else m[k]=v}
+      if(o.nm==='file'){const seen=new Set();for(const q of recs){if(q.party!=='owner'||!q.fo)continue;q.name=q.fo;const k=q.pid+'|'+normU(q.unit);if(seen.has(k))continue;seen.add(k);const un=(P()[q.pid].units||[]).find(z=>normU(z.no)===normU(q.unit));if(un&&nzs(un.owner)!==nzs(q.fo))un.owner=q.fo}}
       for(const q of recs){
         const tot=o.vat==='exc'?svTot(q.total):r2(q.total),base=o.vat==='exc'?r2(q.total):r2(q.total/(1+vr/100));
         let x=find(q);
         if(!x){const no=S.db.settings.nextSvc||1;S.db.settings.nextSvc=no+1;x={id:'s'+uid(),no,pid:q.pid,unit:q.unit,type:FEE_DT[q.dom],year:q.year,party:q.party,name:q.name,pays:[],log:[],created:iso(TODAY)};SV().push(x);c1++;svLog(x,'تم الاستيراد من Excel')}else c2++;
         Object.assign(x,{base,vat:vr,total:tot,due:q.due,payee:(feeMethodOf(q.name)==='union'||meth.get(nzs(q.name))?.m==='union')?'union':'company'});
-        if(q.name&&!x.name)x.name=q.name;
+        if(q.name&&(!x.name||o.nm==='file'&&q.party==='owner'))x.name=q.name;
         if(q.lump)x.lump=true;else delete x.lump;
         x.pays=(x.pays||[]).filter(p=>p.src!=='imp');
         const pv=o.vat==='exc'?svTot(q.paid):r2(q.paid);
