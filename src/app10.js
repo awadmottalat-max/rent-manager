@@ -20,11 +20,13 @@ const svVat=()=>+S.db.settings.vat||0;
 const svTot=b=>r2((+b||0)*(1+svVat()/100));
 const svPaid=x=>r2((x.pays||[]).reduce((a,p)=>a+(+p.amount||0),0));
 const svRem=x=>Math.max(0,r2((+x.total||0)-svPaid(x)));
+const svUnion=x=>r2((x.pays||[]).filter(p=>p.via==='union'&&!p.conf).reduce((a,p)=>a+(+p.amount||0),0));
+const svRecv=x=>Math.max(0,r2(svPaid(x)-svUnion(x)));
 const svLate=x=>svRem(x)>0.005&&x.due&&pd(x.due)<TODAY;
 const svCarry=x=>svRem(x)>0.005&&+x.year<+iso(TODAY).slice(0,4);
 const svById=id=>SV().find(x=>x.id===id);
-const svSt=x=>svRem(x)<=0.005?'مسدد':svLate(x)?'متأخر':svPaid(x)>0?'سداد جزئي':'مستحق';
-const svCls=x=>({'مسدد':'ok','متأخر':'late','سداد جزئي':'warn','مستحق':''}[svSt(x)]);
+const svSt=x=>svRem(x)<=0.005?(svUnion(x)>0.005?'مسدد عبر الاتحاد':'مسدد'):svLate(x)?'متأخر':svPaid(x)>0?'سداد جزئي':'مستحق';
+const svCls=x=>({'مسدد':'ok','مسدد عبر الاتحاد':'warn','متأخر':'late','سداد جزئي':'warn','مستحق':''}[svSt(x)]);
 const svLog=(x,t)=>{(x.log=x.log||[]).push({at:mtTime(),text:t})};
 const svTen=(pid,unit)=>{const c=mtCtx(pid,unit);return c.hasAct?c.tenant:''};
 function svPartyName(pid,unit,party){const c=mtCtx(pid,unit);return party==='tenant'?(c.hasAct?c.tenant:''):c.owner}
@@ -150,19 +152,19 @@ function svDlg(id){
   const k=(l,v)=>`<div><span>${l}</span><b>${v||'—'}</b></div>`;
   $('#stm').innerHTML=`<div class="dh"><div><h2>${esc(svLab(x))} ${x.year} — وحدة ${esc(x.unit)}</h2><p>${esc(p.name)} · على ${SV_PL[x.party]}: ${esc(x.name)||'—'} · <span class="ch ${svCls(x)}">${svSt(x)}</span>${svCarry(x)?' <span class="ch warn">مرحّل من '+x.year+'</span>':''}</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div>
 <div class="db"><div class="acts"><button class="btn p" data-a="svPay" data-i="${x.id}">+ تسجيل سداد</button><button class="btn" data-a="svWa" data-i="${x.id}">تذكير عبر واتساب</button><button class="btn" data-a="svEdit" data-i="${x.id}">تعديل</button><button class="btn dng" data-a="svDel" data-i="${x.id}">حذف</button></div>
-<div class="sum"><div><span>المبلغ قبل الضريبة</span><b>${fm(x.base)}</b></div><div><span>الإجمالي شامل الضريبة (${x.vat}%)</span><b>${fm(x.total)}</b></div><div><span>المسدد</span><b>${fm(svPaid(x))}</b></div><div><span>المتبقي</span><b>${fm(svRem(x))}</b></div></div>
+<div class="sum"><div><span>المبلغ قبل الضريبة</span><b>${fm(x.base)}</b></div><div><span>الإجمالي شامل الضريبة (${x.vat}%)</span><b>${fm(x.total)}</b></div><div><span>المسدد</span><b>${fm(svPaid(x))}</b></div>${svUnion(x)>0.005?`<div><span>منه عبر اتحاد الملاك (لم يُستلم)</span><b>${fm(svUnion(x))}</b></div>`:''}<div><span>المتبقي</span><b>${fm(svRem(x))}</b></div></div>
 <div class="mtk">${k('المشروع',esc(p.name))}${k('الوحدة',esc(x.unit))}${k('الطرف',SV_PL[x.party]+': '+esc(x.name))}${k('تاريخ الاستحقاق',fs_(x.due))}${k('تُدفع إلى',SV_YL[x.payee])}</div>
-<h3>الدفعات</h3>${pays.length?T([{h:'التاريخ',k:'d'},{h:'المبلغ',k:'n'},{h:'ملاحظة',k:'t'},{h:'',k:'ac'}],pays.map(q=>({cells:[fs_(q.date),fm(q.amount),(q.by==='tenant'?'<span class="ch warn">دفعه المستأجر</span> ':'')+(esc(q.note)||'—'),`<button class="btn sm dng" data-a="svPayDel" data-i="${x.id}" data-q="${esc(q.id)}">حذف</button>`]}))):'<div class="tw"><p class="empty">لا توجد دفعات مسجلة.</p></div>'}
+<h3>الدفعات</h3>${pays.length?T([{h:'التاريخ',k:'d'},{h:'المبلغ',k:'n'},{h:'ملاحظة',k:'t'},{h:'',k:'ac'}],pays.map(q=>({cells:[fs_(q.date),fm(q.amount),(q.by==='tenant'?'<span class="ch warn">دفعه المستأجر</span> ':'')+(q.via==='union'?(q.conf?'<span class="ch ok">اتحاد الملاك — استُلمت '+fs_(q.confDate)+'</span> ':'<span class="ch warn">عبر اتحاد الملاك — لم تُستلم</span> '):'')+(esc(q.note)||'—'),(q.via==='union'&&!q.conf?`<button class="btn sm p" data-a="svPayConf" data-i="${x.id}" data-q="${esc(q.id)}">تأكيد الاستلام</button> `:'')+`<button class="btn sm dng" data-a="svPayDel" data-i="${x.id}" data-q="${esc(q.id)}">حذف</button>`]}))):'<div class="tw"><p class="empty">لا توجد دفعات مسجلة.</p></div>'}
 <h3>سجل المتابعة</h3>${(x.log||[]).length?`<ul class="mtl">${[...x.log].reverse().map(n=>`<li><small>${esc(n.at)}</small> ${esc(n.text)}</li>`).join('')}</ul>`:'<p class="empty">لا توجد ملاحظات.</p>'}</div>`;
   if(!$('#stm').open)$('#stm').showModal();
 }
 const svRefresh=()=>{persist();render();if($('#stm').open&&S.svId&&svById(S.svId))svDlg(S.svId)};
 function svPayForm(id){
   const x=svById(id);if(!x)return;
-  formDlg({title:'تسجيل سداد — '+svLab(x)+' '+x.year+' وحدة '+x.unit,save:'تسجيل',vals:{date:iso(TODAY),amount:svRem(x)||'',by:'owner'},fields:[{k:'date',l:'تاريخ السداد',t:'date'},{k:'by',l:'سُدِّد بواسطة (يُحتسب على المالك)',t:'select',opts:[['owner','المالك'],['tenant','المستأجر نيابةً عن المالك']]},{k:'amount',l:'المبلغ (شامل الضريبة)',t:'number'},{k:'note',l:'ملاحظة / رقم الحوالة',full:1},...(apprMode('svc_pay')?[{k:'files',l:'المرفقات (إلزامية)',t:'files'}]:[])],
+  formDlg({title:'تسجيل سداد — '+svLab(x)+' '+x.year+' وحدة '+x.unit,save:'تسجيل',vals:{date:iso(TODAY),amount:svRem(x)||'',by:'owner',via:'direct'},fields:[{k:'date',l:'تاريخ السداد',t:'date'},{k:'via',l:'جهة السداد',t:'select',opts:[['direct','مستلم لدى كثيب (تحليل / شبكة / حوالة لكثيب)'],['union','حُوِّل لحساب اتحاد الملاك — لم يُستلم بعد']]},{k:'by',l:'سُدِّد بواسطة (يُحتسب على المالك)',t:'select',opts:[['owner','المالك'],['tenant','المستأجر نيابةً عن المالك']]},{k:'amount',l:'المبلغ (شامل الضريبة)',t:'number'},{k:'note',l:'ملاحظة / رقم الحوالة',full:1},...(apprMode('svc_pay')?[{k:'files',l:'المرفقات (إلزامية)',t:'files'}]:[])],
     onSave:o=>{const a=+o.amount;if(!(a>0))return 'أدخل مبلغًا صحيحًا';if(!o.date)return 'أدخل تاريخ السداد';if(a>svRem(x)+0.005)return 'المبلغ أكبر من المتبقي ('+fm(svRem(x))+')';
-      if(apprMode('svc_pay')){if(!(o.files||[]).length)return 'المرفقات إلزامية (إيصال السداد)';apSubmit('svc_pay',x.pid,'سداد '+svLab(x)+' '+x.year+' — وحدة '+x.unit,a,{id:x.id,pay:{id:'q'+uid(),date:o.date,amount:a,note:o.note,by:o.by}},o.files);return}
-      (x.pays=x.pays||[]).push({id:'q'+uid(),date:o.date,amount:a,note:o.note,by:o.by});svLog(x,'سداد: '+fm(a)+(o.by==='tenant'?' (دفعه المستأجر نيابةً عن المالك)':''));svRefresh();toast('تم تسجيل السداد');setTimeout(()=>svDlg(id),60)}});
+      if(apprMode('svc_pay')){if(!(o.files||[]).length)return 'المرفقات إلزامية (إيصال السداد)';apSubmit('svc_pay',x.pid,'سداد '+svLab(x)+' '+x.year+' — وحدة '+x.unit,a,{id:x.id,pay:{id:'q'+uid(),date:o.date,amount:a,note:o.note,by:o.by,...(o.via==='union'?{via:'union',conf:false}:{})}},o.files);return}
+      (x.pays=x.pays||[]).push({id:'q'+uid(),date:o.date,amount:a,note:o.note,by:o.by,...(o.via==='union'?{via:'union',conf:false}:{})});svLog(x,'سداد: '+fm(a)+(o.via==='union'?' (عبر اتحاد الملاك — لم يُستلم)':'')+(o.by==='tenant'?' (دفعه المستأجر نيابةً عن المالك)':''));svRefresh();toast('تم تسجيل السداد');setTimeout(()=>svDlg(id),60)}});
   setTimeout(()=>document.getElementById('ff_amount')?.focus(),90);
 }
 function svWaForm(id){
@@ -177,31 +179,31 @@ function svWaForm(id){
 }
 function vSvc(dom){
   dom=dom||'svc';const DM=SV_DOM[dom],PF=DM.pf,E=S[PF],all=SV().filter(x=>svIn(x,dom)).filter(x=>{const s=scopeSet();return !s||s.has(x.pid)}),pn=id=>P()[id]?.name||'—',q=E.q.toLowerCase();
-  const L=all.filter(x=>(MS(E.p,x.pid))&&AO(E.t,z=>x.type===z)&&AO(E.w,z=>x.party===z)&&AO(E.k,z=>(x.unit===SV_CO_UNIT?'co':'unit')===z)&&AO(E.e,z=>x.payee===z)&&AO(E.y,z=>String(x.year)===String(z))&&AO(E.s,z=>z==='open'?svRem(x)>0.005:z==='late'?svLate(x):z==='carry'?svCarry(x):svRem(x)<=0.005)&&(!q||txt(x.unit,x.name,pn(x.pid),x.type,x.no).includes(q))).sort(E.g==='flat'?((a,b)=>(+b.year-+a.year)||String(a.unit).localeCompare(String(b.unit),'ar',{numeric:true})):((a,b)=>pn(a.pid).localeCompare(pn(b.pid),'ar')||String(a.unit).localeCompare(String(b.unit),'ar',{numeric:true})||(+a.year-+b.year)||(+a.pno||0)-(+b.pno||0)));
+  const L=all.filter(x=>(MS(E.p,x.pid))&&AO(E.t,z=>x.type===z)&&AO(E.w,z=>x.party===z)&&AO(E.k,z=>(x.unit===SV_CO_UNIT?'co':'unit')===z)&&AO(E.e,z=>x.payee===z)&&AO(E.y,z=>String(x.year)===String(z))&&AO(E.s,z=>z==='union'?svUnion(x)>0.005:z==='open'?svRem(x)>0.005:z==='late'?svLate(x):z==='carry'?svCarry(x):svRem(x)<=0.005)&&(!q||txt(x.unit,x.name,pn(x.pid),x.type,x.no).includes(q))).sort(E.g==='flat'?((a,b)=>(+b.year-+a.year)||String(a.unit).localeCompare(String(b.unit),'ar',{numeric:true})):((a,b)=>pn(a.pid).localeCompare(pn(b.pid),'ar')||String(a.unit).localeCompare(String(b.unit),'ar',{numeric:true})||(+a.year-+b.year)||(+a.pno||0)-(+b.pno||0)));
   const kp=(l,v,i,c,val)=>val==null?`<div class="kp static ${c||''}"><span>${l}</span><b>${v}</b><i>${i||''}</i></div>`:kpf(l,v,PF+'.s',val,{i,cls:c==='lt'?'l':c});
-  const cols=[{h:'الرقم',k:'d'},{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'النوع',k:'t'},{h:'السنة',k:'d'},{h:'على',k:'t'},{h:'الاسم',k:'t'},{h:'تُدفع إلى',k:'t'},{h:'الإجمالي',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'},{h:'الاستحقاق',k:'d'},{h:'الحالة',k:'d'}];
-  const cell=x=>[x.no,esc(pn(x.pid)),'<b>'+esc(x.unit)+'</b>',esc(svLab(x)),x.year+(svCarry(x)?' <small>مرحّل</small>':''),SV_PL[x.party],esc(x.name)||'—',SV_YL[x.payee],fm(x.total),fm(svPaid(x)),fm(svRem(x)),fs_(x.due),`<span class="ch ${svCls(x)}">${svSt(x)}</span>`];
-  const tt=sum(L,x=>+x.total||0),tp=sum(L,svPaid),tr=sum(L,svRem);
+  const cols=[{h:'الرقم',k:'d'},{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'النوع',k:'t'},{h:'السنة',k:'d'},{h:'على',k:'t'},{h:'الاسم',k:'t'},{h:'تُدفع إلى',k:'t'},{h:'الإجمالي',k:'n'},{h:'المستلم',k:'n'},{h:'عبر الاتحاد (لم يُستلم)',k:'n'},{h:'المتبقي',k:'n'},{h:'الاستحقاق',k:'d'},{h:'الحالة',k:'d'}];
+  const cell=x=>[x.no,esc(pn(x.pid)),'<b>'+esc(x.unit)+'</b>',esc(svLab(x)),x.year+(svCarry(x)?' <small>مرحّل</small>':''),SV_PL[x.party],esc(x.name)||'—',SV_YL[x.payee],fm(x.total),fm(svRecv(x)),svUnion(x)>0.005?fm(svUnion(x)):'—',fm(svRem(x)),fs_(x.due),`<span class="ch ${svCls(x)}">${svSt(x)}</span>`];
+  const tt=sum(L,x=>+x.total||0),tp=sum(L,svRecv),tu=sum(L,svUnion),tr=sum(L,svRem);
   const flat=E.g==='flat',sub0='عدد البنود: '+L.length+' — المتبقي: '+fm(tr)+(E.p?' — المشروع: '+esc(pname(E.p)):'');
   let rws,pmRows,pcols=cols,fcols=cols,foot0,fsp=0;
   if(flat){
     pmRows=L.map(x=>({cells:cell(x).map(c=>String(c).replace(/<[^>]+>/g,''))}));rws=L.map(x=>({cls:svLate(x)?'late':'',attrs:` data-a="svOpen" data-i="${esc(x.id)}"`,cells:cell(x)}));
-    foot0=['الإجمالي ('+L.length+')','','','','','','','',fm(tt),fm(tp),fm(tr),'',''];
+    foot0=['الإجمالي ('+L.length+')','','','','','','','',fm(tt),fm(tp),fm(tu),fm(tr),'',''];
   }else{
     /* مجمّع حسب المشروع: رأس المشروع بإجمالياته ثم بنوده (بنمط تقرير المستحقات) */
-    fcols=[{h:'الرقم',k:'d'},{h:'الوحدة',k:'t'},{h:'البند',k:'t'},{h:'السنة',k:'d'},{h:'على',k:'t'},{h:'الاسم',k:'t'},{h:'تُدفع إلى',k:'t'},{h:'الإجمالي',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'},{h:'الاستحقاق',k:'d'},{h:'الحالة',k:'d'}];
+    fcols=[{h:'الرقم',k:'d'},{h:'الوحدة',k:'t'},{h:'البند',k:'t'},{h:'السنة',k:'d'},{h:'على',k:'t'},{h:'الاسم',k:'t'},{h:'تُدفع إلى',k:'t'},{h:'الإجمالي',k:'n'},{h:'المستلم',k:'n'},{h:'عبر الاتحاد (لم يُستلم)',k:'n'},{h:'المتبقي',k:'n'},{h:'الاستحقاق',k:'d'},{h:'الحالة',k:'d'}];
     const row=x=>{const c=cell(x);c.splice(1,1);return c};
-    const G=new Map();for(const x of L){const g=G.get(x.pid)||{pid:x.pid,items:[],t:0,p:0,r:0,late:0,units:new Set()};g.items.push(x);g.t+=+x.total||0;g.p+=svPaid(x);g.r+=svRem(x);if(svLate(x))g.late++;g.units.add(normU(x.unit));G.set(x.pid,g)}
+    const G=new Map();for(const x of L){const g=G.get(x.pid)||{pid:x.pid,items:[],t:0,p:0,u:0,r:0,late:0,units:new Set()};g.items.push(x);g.t+=+x.total||0;g.p+=svRecv(x);g.u+=svUnion(x);g.r+=svRem(x);if(svLate(x))g.late++;g.units.add(normU(x.unit));G.set(x.pid,g)}
     rws=[];pmRows=[];
     for(const g of G.values()){
       const cu=(P()[g.pid]?.units||[]).length,coI=g.items.filter(x=>x.unit===SV_CO_UNIT);let share='';
       if(coI.length&&cu){const yy=Math.max(...coI.map(x=>+x.year)),b=sum(coI.filter(x=>+x.year===yy),x=>+x.base||0);share=' — على الشركة المالكة — '+cu+' وحدة — نصيب الوحدة '+fm(r2(b/cu))+' قبل الضريبة ('+yy+')'}
       const ttl=`<b>${esc(pn(g.pid))}</b> — ${g.items.length>10?g.items.length+' بندًا':g.items.length===1?'بند واحد':g.items.length+' بنود'}${coI.length?'':' — '+g.units.size+' وحدة'}${share}${g.late?' — <b>متأخر ('+g.late+')</b>':''}`;
-      const hc=[ttl,'<b>'+fm(g.t)+'</b>','<b>'+fm(g.p)+'</b>','<b>'+fm(g.r)+'</b>','',''];
+      const hc=[ttl,'<b>'+fm(g.t)+'</b>','<b>'+fm(g.p)+'</b>','<b>'+(g.u>0.005?fm(g.u):'—')+'</b>','<b>'+fm(g.r)+'</b>','',''];
       rws.push({cls:'grp'+(g.late?' late':''),span:7,hdr:1,cells:hc});pmRows.push({cls:'grp'+(g.late?' late':''),span:7,hdr:1,cells:hc.map(c=>String(c).replace(/<[^>]+>/g,''))});
       for(const x of g.items){rws.push({cls:svLate(x)?'late':'',attrs:` data-a="svOpen" data-i="${esc(x.id)}"`,cells:row(x)});pmRows.push({cls:svLate(x)?'late':'',cells:row(x).map(c=>String(c).replace(/<[^>]+>/g,''))})}
     }
-    pcols=fcols;foot0=['الإجمالي ('+G.size+' مشروعًا — '+L.length+' بندًا)',fm(tt),fm(tp),fm(tr),'',''];fsp=7;
+    pcols=fcols;foot0=['الإجمالي ('+G.size+' مشروعًا — '+L.length+' بندًا)',fm(tt),fm(tp),fm(tu),fm(tr),'',''];fsp=7;
   }
   S.pm={title:'تقرير '+DM.l,sub:sub0+(flat?'':' — مجمّع حسب المشروع'),cols:pcols,rows:pmRows,foot:foot0,footSpan:fsp};
   const grp=(keyF,labF)=>{const m=new Map();for(const x of L){const k=keyF(x),o=m.get(k)||{k,n:0,t:0,p:0,r:0,l:0};o.n++;o.t+=+x.total||0;o.p+=svPaid(x);o.r+=svRem(x);if(svLate(x))o.l+=svRem(x);m.set(k,o)}return[...m.values()]};
@@ -212,9 +214,9 @@ function vSvc(dom){
   const types=svTypesOf(dom),years=[...new Set(all.map(x=>String(x.year)))].sort().reverse();
   const open=all.filter(x=>svRem(x)>0.005),late=all.filter(svLate);
   return `<h1>${DM.l}</h1><p class="sub">${dom==='wat'?'رسوم المياه على الملاك أو المستأجرين (سنوية أو بفترات: نصف سنوي / ربع سنوي / شهري): الإجمالي شامل الضريبة والمسدد والمتبقي. اضغط البند لتسجيل السداد.':'رسوم الخدمات السنوية على الملاك أو المستأجرين: الإجمالي شامل الضريبة والمسدد والمتبقي. غير المسدد يبقى مستحقًا ويظهر «مرحّلًا» في السنة التالية. اضغط البند لتسجيل السداد.'}</p>
-<div class="bar">${msel(PF+'.p',PL(),'كل المشاريع')}${msel(PF+'.t',types.map(t=>[t,t]),'كل الأنواع')}${msel(PF+'.s',[['open','غير المسددة'],['late','المتأخرة'],['carry','المرحّلة من سنوات سابقة'],['paid','المسددة']],'كل الحالات')}${msel(PF+'.w',SV_PARTY,'المالك والمستأجر')}${dom==='svc'?msel(PF+'.k',[['co','على الشركة المالكة (للمشروع كله)'],['unit','على الوحدات']],'كل أنظمة الرسم'):''}${msel(PF+'.y',years.map(y=>[y,y]),'كل السنوات')}${msel(PF+'.e',SV_PAYEE,'كل جهات السداد')}
-<input type="search" id="${PF}_q" placeholder="بحث: وحدة، اسم، مشروع" value="${esc(E.q)}">${dom==='wat'?'<button class="btn" data-a="watSetup">⚙ إعداد رسوم المياه</button>':''}<button class="btn p" data-a="svIssue" data-d="${dom}">${dom==='wat'?'+ إصدار رسوم المياه':'+ إصدار رسوم الخدمات'}</button>${dom==='svc'?'<button class="btn" data-a="svCoSet">مشاريع على الشركة المالكة</button>':''}<button class="btn" data-a="svNew" data-d="${dom}">+ ${DM.one} منفرد</button><button class="btn" data-a="svGrp" data-d="${dom}" title="تبديل طريقة العرض">${E.g==='flat'?'عرض مجمّع حسب المشروع':'عرض مسطّح'}</button>${pbtn('list')}</div>
-<div class="kpis sm">${kp('إجمالي المستحق (شامل الضريبة)',fm(sum(open,x=>+x.total||0)+0),'للبنود غير المسددة بالكامل','','open')}${kp('المسدد',fm(sum(all,svPaid)),'','','paid')}${kp('المتبقي',fm(sum(all,svRem)),open.length+' بند','','open')}${kp('متأخر',fm(sum(late,svRem)),late.length+' بند','lt','late')}${kp('مرحّل من سنوات سابقة',fm(sum(all.filter(svCarry),svRem)),all.filter(svCarry).length+' بند','','carry')}</div>
+<div class="bar">${msel(PF+'.p',PL(),'كل المشاريع')}${msel(PF+'.t',types.map(t=>[t,t]),'كل الأنواع')}${msel(PF+'.s',[['open','غير المسددة'],['late','المتأخرة'],['carry','المرحّلة من سنوات سابقة'],['union','مسدد عبر اتحاد الملاك (لم يُستلم)'],['paid','المسددة']],'كل الحالات')}${msel(PF+'.w',SV_PARTY,'المالك والمستأجر')}${dom==='svc'?msel(PF+'.k',[['co','على الشركة المالكة (للمشروع كله)'],['unit','على الوحدات']],'كل أنظمة الرسم'):''}${msel(PF+'.y',years.map(y=>[y,y]),'كل السنوات')}${msel(PF+'.e',SV_PAYEE,'كل جهات السداد')}
+<input type="search" id="${PF}_q" placeholder="بحث: وحدة، اسم، مشروع" value="${esc(E.q)}">${dom==='wat'?'<button class="btn" data-a="watSetup">⚙ إعداد رسوم المياه</button>':''}<button class="btn p" data-a="svIssue" data-d="${dom}">${dom==='wat'?'+ إصدار رسوم المياه':'+ إصدار رسوم الخدمات'}</button>${dom==='svc'?'<button class="btn" data-a="svCoSet">مشاريع على الشركة المالكة</button>':''}${sum(all,svUnion)>0.005?'<button class="btn" data-a="svUniRecv">استلام دفعة الاتحاد</button>':''}<button class="btn" data-a="svNew" data-d="${dom}">+ ${DM.one} منفرد</button><button class="btn" data-a="svGrp" data-d="${dom}" title="تبديل طريقة العرض">${E.g==='flat'?'عرض مجمّع حسب المشروع':'عرض مسطّح'}</button>${pbtn('list')}</div>
+<div class="kpis sm">${kp('إجمالي المستحق (شامل الضريبة)',fm(sum(open,x=>+x.total||0)+0),'للبنود غير المسددة بالكامل','','open')}${kp('المستلم لدى كثيب',fm(sum(all,svRecv)),'','','paid')}${sum(all,svUnion)>0.005?kp('عبر اتحاد الملاك (لم يُستلم)',fm(sum(all,svUnion)),all.filter(x=>svUnion(x)>0.005).length+' بند — بانتظار تحويل الاتحاد','','union'):''}${kp('المتبقي',fm(sum(all,svRem)),open.length+' بند','','open')}${kp('متأخر',fm(sum(late,svRem)),late.length+' بند','lt','late')}${kp('مرحّل من سنوات سابقة',fm(sum(all.filter(svCarry),svRem)),all.filter(svCarry).length+' بند','','carry')}</div>
 ${L.length?T(fcols,rws,{foot:S.pm.foot,footSpan:S.pm.footSpan}):'<p class="empty">لا توجد رسوم مطابقة. اضغط «+ إصدار ${dom===\'wat\'?\'رسوم المياه\':\'رسوم الخدمات\'}» لإنشاء الرسوم لمشروع.</p>'}${smry}`;
 }
 VF.svc=()=>vSvc('svc');VF.wat=()=>vSvc('wat');if(typeof VICO!=='undefined'){VICO.wat='droplets';VICO.svc='receipt'}
@@ -225,7 +227,7 @@ function svOwnerSec(name,print){
   return `<h3>رسوم الخدمات والمياه على المالك</h3>${T([{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'النوع',k:'t'},{h:'السنة',k:'d'},{h:'الإجمالي',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'},{h:'الاستحقاق',k:'d'},{h:'الحالة',k:'d'}],L.map(x=>({cells:[esc(P()[x.pid]?.name||''),'<b>'+esc(x.unit)+'</b>',esc(x.type),x.year,fm(x.total),fm(svPaid(x)),fm(svRem(x)),fs_(x.due),svSt(x)]})),{print,foot:['الإجمالي','','','',fm(t),fm(pd_),fm(r),'',''],footSpan:0})}`;
 }
 const svBadge=()=>SV().filter(svLate).length;
-Object.assign(act,{svGrp:b=>{const E=S[SV_DOM[b.dataset.d].pf];E.g=E.g==='flat'?'':'flat';render()},svNew:b=>svForm(null,b&&b.dataset&&b.dataset.d),svIssue:b=>{const d=b&&b.dataset&&b.dataset.d;d==='wat'?watIssueDlg():svIssueDlg(d)},watSetup:()=>watSetupDlg(),svOpen:b=>svDlg(b.dataset.i),svEdit:b=>svForm(b.dataset.i),svPay:b=>svPayForm(b.dataset.i),svWa:b=>svWaForm(b.dataset.i),
+Object.assign(act,{svPayConf:b=>{const x=svById(b.dataset.i);const q=x&&(x.pays||[]).find(z=>z.id===b.dataset.q);if(!q)return;q.conf=true;q.confDate=iso(TODAY);svLog(x,'تأكيد استلام دفعة الاتحاد: '+fm(q.amount));svRefresh();toast('تم تأكيد الاستلام')},svUniRecv:()=>svUniDlg(),svGrp:b=>{const E=S[SV_DOM[b.dataset.d].pf];E.g=E.g==='flat'?'':'flat';render()},svNew:b=>svForm(null,b&&b.dataset&&b.dataset.d),svIssue:b=>{const d=b&&b.dataset&&b.dataset.d;d==='wat'?watIssueDlg():svIssueDlg(d)},watSetup:()=>watSetupDlg(),svOpen:b=>svDlg(b.dataset.i),svEdit:b=>svForm(b.dataset.i),svPay:b=>svPayForm(b.dataset.i),svWa:b=>svWaForm(b.dataset.i),
   svPayDel:b=>arm(b,()=>{const x=svById(b.dataset.i);if(!x)return;x.pays=(x.pays||[]).filter(q=>q.id!==b.dataset.q);svLog(x,'حُذفت دفعة مسجلة');svRefresh()}),
   svDel:b=>arm(b,()=>{S.db.svc=SV().filter(x=>x.id!==b.dataset.i);$('#stm').close();persist();render();toast('تم حذف الرسم')})});
 document.addEventListener('input',e=>{if(e.target.id==='sv_q'||e.target.id==='wt_q'){S[e.target.id.slice(0,2)==='wt'?'wt':'sv'].q=e.target.value.trim();render()}});
@@ -296,3 +298,17 @@ function svCoDlg(){
   $('#stm').dataset.ou='';$('#stm').showModal();
 }
 Object.assign(act,{svCoSet:()=>svCoDlg(),svCoSave:()=>{const m=svCoMap();document.querySelectorAll('#stm tr[data-p]').forEach(tr=>{m[tr.dataset.p]={on:tr.querySelector('.co_on').checked,co:tr.querySelector('.co_nm').value.trim()||'شركة السليمان العقارية'}});S.db.settings.svcCoSeen=1;persist();$('#stm').close();render();toast('تم الحفظ')}});
+
+/* ----- استلام دفعة اتحاد الملاك: تحويل مبالغ «عبر الاتحاد» إلى مستلمة دفعة واحدة ----- */
+function svUniDlg(){
+  const pend=pid=>{const L=SV().filter(x=>x.pid===pid&&svUnion(x)>0.005);return{L,t:sum(L,svUnion)}};
+  const pids=Object.keys(P()).filter(k=>pend(k).t>0.005);if(!pids.length){toast('لا توجد مبالغ معلّقة عبر اتحاد الملاك');return}
+  formDlg({title:'استلام دفعة اتحاد الملاك',save:'تأكيد الاستلام',vals:{pid:pids[0],date:iso(TODAY),amt:''},fields:[
+    {k:'pid',l:'المشروع',t:'select',opts:pids.map(k=>[k,P()[k].name+' — معلّق '+fm(pend(k).t)])},{k:'date',l:'تاريخ استلام التحويل',t:'date'},
+    {k:'amt',l:'مبلغ التحويل المستلم (اختياري — للمطابقة مع المعلّق)',t:'number'},
+    {t:'info',k:'i',html:'<p class="sub">يُحوَّل كل ما سُجّل «عبر اتحاد الملاك — لم يُستلم» في المشروع إلى «مستلم» بتاريخ الاستلام. اكتب مبلغ التحويل لتتأكد من مطابقته للمعلّق.</p>'}],
+    onSave:o=>{const{L,t}=pend(o.pid);if(!o.date)return 'أدخل تاريخ الاستلام';
+      if(o.amt!==''&&o.amt!=null&&Math.abs(+o.amt-t)>1)return 'مبلغ التحويل ('+fm(+o.amt)+') لا يطابق المعلّق ('+fm(t)+'). صحّحه أو اتركه فارغًا لتجاوز المطابقة';
+      let n=0;for(const x of L)for(const q of x.pays||[])if(q.via==='union'&&!q.conf){q.conf=true;q.confDate=o.date;n++;svLog(x,'استلام دفعة الاتحاد: '+fm(q.amount))}
+      persist();render();toast('تم تأكيد استلام '+n+' دفعة بإجمالي '+fm(t))}});
+}
