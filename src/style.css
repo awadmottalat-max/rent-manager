@@ -599,3 +599,44 @@ main::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#7f97bd,#5
 #toTop{position:fixed;z-index:61;width:42px;height:42px;border-radius:50%;border:1px solid #c9d5ea;background:#fff;color:#14234b;font-size:20px;cursor:pointer;box-shadow:0 8px 20px -8px #14234b66;opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .2s,transform .2s}
 #toTop.on{opacity:1;pointer-events:auto;transform:none}#toTop:hover{background:#14234b;color:#fff}
 @media print{#moreHint,#toTop{display:none!important}}
+
+/* ===== 1.51: الواجهة الرئيسية الفاخرة ===== */
+body.onhome #view>.hero{display:none}
+.hbrand{position:relative;display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:26px 30px;margin-bottom:26px;border-radius:24px;color:#fff;overflow:hidden;
+ background:radial-gradient(700px 300px at 8% -30%,#34579b88 0,transparent 62%),radial-gradient(520px 240px at 100% 120%,#b8975a40 0,transparent 60%),linear-gradient(135deg,#0d1938,#14234b 55%,#1b2f63);
+ box-shadow:0 22px 50px -18px #14234b99;border:1px solid #ffffff1a}
+.hbrand::before{content:"";position:absolute;inset-inline:0;top:0;height:3px;background:linear-gradient(90deg,transparent,#d9b877,transparent)}
+.hbrand::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.07;background:repeating-linear-gradient(135deg,#fff 0 1px,transparent 1px 22px)}
+.hb-logo{position:relative;z-index:1;flex:none;width:112px;height:112px;border-radius:26px;background:#fff;display:grid;place-items:center;border:2px solid #d9b877;box-shadow:0 14px 34px #0006,inset 0 0 0 4px #f7f0e1}
+.hb-logo img{width:78px;height:auto;display:block}
+.hb-txt{position:relative;z-index:1;flex:1 1 320px;min-width:260px}
+.hb-txt small{display:block;color:#c9d8f2;font-size:13px;margin-bottom:4px}
+.hb-txt h1{margin:0 0 4px;color:#fff;font-size:32px;letter-spacing:.2px;text-shadow:0 2px 14px #0006}
+.hb-txt p{margin:0;color:#e7d2a4;font-size:13.5px;direction:rtl}
+.hb-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.hb-tags span{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#ffffff18;border:1px solid #ffffff22;font-size:12.5px;font-weight:600;color:#fff}
+.hb-tags .ic{width:15px;height:15px}.hb-tags .bad{background:#c8423a55;border-color:#ff8a80aa}.hb-tags .ok{background:#2e9e6a44;border-color:#7be0a8aa}
+.hb-k{position:relative;z-index:1;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.hb-k .ring{position:relative;width:104px;height:104px;display:grid;place-items:center;text-align:center}
+.hb-k .ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.hb-k .ring circle{fill:none;stroke-width:7}.hb-k .ring .bg{stroke:#ffffff26}.hb-k .ring .fg{stroke:#d9b877;stroke-linecap:round;transition:stroke-dashoffset .8s}
+.hb-k .ring b{font-size:22px;line-height:1;direction:ltr;margin-top:-8px}.hb-k .ring small{position:absolute;bottom:25px;font-size:10.5px;color:#c9d8f2}
+.hb-n{min-width:150px;padding:12px 16px;border-radius:16px;background:linear-gradient(160deg,#ffffff22,#ffffff0b);border:1px solid #ffffff22}
+.hb-n span{display:block;font-size:12px;color:#c9d8f2}.hb-n b{display:block;font-size:21px;margin-top:3px;direction:ltr;text-align:start;font-variant-numeric:tabular-nums}
+h2.sect{display:flex;align-items:center;gap:12px;margin:0 0 14px;font-size:18px;color:#14234b}
+h2.sect::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#b8975a99,transparent)}
+.apt2{padding:0!important;gap:0!important;overflow:hidden;min-height:228px;border-radius:22px!important}
+.apt2::before{display:none}
+.apt2 .th{display:flex;align-items:center;gap:14px;padding:20px 20px 18px;color:#fff;position:relative;overflow:hidden;background:linear-gradient(135deg,var(--ac1),var(--ac2))}
+.apt2 .th::after{content:"";position:absolute;inset-inline-end:-30px;top:-40px;width:130px;height:130px;border-radius:50%;border:22px solid #ffffff1c}
+.apt2 .th em{margin:0;flex:none;width:54px;height:54px;background:#ffffff26;box-shadow:inset 0 0 0 1px #ffffff40;position:relative;z-index:1}
+.apt2 .th b{display:block;color:#fff;font-size:21px}.apt2 .th small{display:block;color:#ffffffcc;font-size:12.5px;margin-top:3px;line-height:1.5;position:relative;z-index:1}
+.apt2 .th>div{position:relative;z-index:1}
+.apt2 .tb{display:flex;flex-direction:column;gap:7px;padding:16px 20px 8px;flex:1}
+.apt2 .tb span{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:#27427f}
+.apt2 .tb span .ic{width:16px;height:16px;color:var(--ac1);flex:none}
+.apt2 .tb span.bad{color:#b3261e}.apt2 .tb span.bad .ic{color:#b3261e}.apt2 .tb span.ok{color:#1f7a46}.apt2 .tb span.ok .ic{color:#1f7a46}
+.apt2 .tf{display:flex;align-items:center;justify-content:space-between;padding:12px 20px 16px;color:var(--ac1);font-weight:700;font-size:13px;border-top:1px dashed #dbe3f0;margin-top:6px}
+.apt2 .tf svg{width:18px;height:18px;transition:transform .2s}.apt2:hover .tf svg{transform:translateX(-5px)}
+.side .brand{flex-direction:column}.side .bname{margin-top:8px;text-align:center;font-weight:700;color:#14234b;font-size:13px;line-height:1.4}.side .bname small{display:block;color:#8c6f3a;font-weight:500;font-size:11px;margin-top:1px}
+@media(max-width:900px){.hbrand{padding:20px}.hb-txt h1{font-size:25px}}
