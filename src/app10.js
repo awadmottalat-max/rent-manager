@@ -32,7 +32,7 @@ function svDefs(){const d=S.db.settings.svcDef=S.db.settings.svcDef||{};return d
 function svIssueDlg(dom){
   dom=dom||'svc';const DM=SV_DOM[dom],E0=S[DM.pf];
   const pids=Object.keys(P());if(!pids.length){toast('أضف مشروعًا أولًا');return}
-  const yr=+iso(TODAY).slice(0,4),st={rows:[]};
+  const yr=Math.max(+iso(TODAY).slice(0,4),typeof svCur==='function'?svCur():0),st={rows:[]};
   formDlg({title:dom==='wat'?'إصدار رسوم المياه لمشروع':'إصدار رسوم الخدمات لمشروع',save:'إصدار الرسوم',vals:{pid:MSV(E0.p)[0]||pids[0],type:DM.type,year:String(yr),party:'owner',per:'سنوي',pno:'',due:yr+'-01-01',payee:'company',all:''},fields:[
     {k:'pid',l:'المشروع',t:'select',opts:pids.map(k=>[k,P()[k].name])},{k:'type',l:'نوع الرسم',dl:svTypesOf(dom)},
     {k:'year',l:'السنة',t:'number'},{k:'party',l:'على',t:'select',opts:SV_PARTY},...(dom==='wat'?[{k:'per',l:'الفترة',t:'select',opts:SV_PER.map(x=>[x,x])},{k:'pno',l:'رقم الفترة (مثل 2 للربع الثاني) — اختياري',t:'number'}]:[]),
