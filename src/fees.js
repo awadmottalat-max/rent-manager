@@ -75,7 +75,7 @@ async function feeImport(pre){
   if(!main){toast('لم أجد صف العناوين (المشروع، الوحدة، المالك…). استخدم القالب.');return}
   const H=main.g[main.hi].map(c=>String(c).replace(/\s+/g,' ').trim()),cI=re=>H.findIndex(h=>re.test(h));
   const grp=(w)=>{const ix=H.map((h,i)=>w.test(h)?i:-1).filter(i=>i>=0),t=re=>ix.find(i=>re.test(H[i]));
-    return{cu:ix.find(i=>/اتحاد/.test(H[i])),pp:t(/المسدد.*السابق|السابق.*المسدد/),pd:t(/متأخرات|سابق/),party:t(/على/),cp:ix.find(i=>/المسدد/.test(H[i])&&!/السابق|اتحاد/.test(H[i])),cd:ix.find(i=>/المستحق/.test(H[i])),ix}};
+    return{cu:ix.find(i=>/اتحاد/.test(H[i])),pp:t(/المسدد.*السابق|السابق.*المسدد/),pd:t(/متأخرات|سابق/),party:t(/على/),cp:ix.find(i=>/المسدد|المحص/.test(H[i])&&!/السابق|اتحاد/.test(H[i])),cd:ix.find(i=>/المستحق|الإجمالي|الاجمالي/.test(H[i])),ix}};
   // ترتيب الاختبار: المسدد من السابقة قبل المتأخرات
   const G={svc:grp(/الخدمات/),wat:grp(/المياه/)};
   for(const k of['svc','wat']){const g=G[k];if(g.pd!==undefined&&g.pd===g.pp)g.pd=g.ix.find(i=>/متأخرات/.test(H[i]))}
