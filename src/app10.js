@@ -43,7 +43,13 @@ function svIssueDlg(dom){
       if(!o.type)return 'أدخل نوع الرسم';if(dom==='wat'&&!/مياه|ماء/.test(o.type))return 'نوع رسوم المياه يجب أن يحتوي «مياه»';if(dom==='svc'&&/مياه|ماء/.test(o.type))return 'رسوم المياه لها قسمها الخاص «رسوم المياه»';if(!/^\d{4}$/.test(o.year))return 'السنة غير صحيحة';if(!o.due)return 'أدخل تاريخ الاستحقاق';
       const rows=[...document.querySelectorAll('#sv_rows .svr')].filter(r=>r.querySelector('.svc').checked).map(r=>({unit:r.dataset.u,name:r.dataset.n,base:+r.querySelector('.sva').value}));
       if(!rows.length)return 'حدّد وحدة واحدة على الأقل';if(rows.some(r=>!(r.base>0)))return 'أدخل مبلغًا لكل وحدة محددة';
-      let n=0,skip=0;
+      let n=0,skip=0;const qs=document.getElementById('sv_sch')&&document.getElementById('sv_sch').value==='q'&&rows.length===1&&rows[0].unit===SV_CO_UNIT;
+      if(qs){const r0=rows[0],each=r2(r0.base/4),dts=['01-01','04-01','07-01','10-01'];
+        for(let i=0;i<4;i++){const base=i===3?r2(r0.base-each*3):each,oo={pid:o.pid,unit:r0.unit,type:o.type,year:o.year,party:'owner',per:'ربع سنوي',pno:String(i+1)};
+          if(SV().some(x=>svSame(x,oo))){skip++;continue}
+          const no=S.db.settings.nextSvc||1;S.db.settings.nextSvc=no+1;
+          SV().push({id:'s'+uid(),no,pid:o.pid,unit:r0.unit,type:o.type,year:+o.year,party:'owner',per:'ربع سنوي',pno:String(i+1),name:r0.name,base,vat:svVat(),total:svTot(base),payee:o.payee,due:o.year+'-'+dts[i],pays:[],log:[{at:mtTime(),text:'تم إصدار الرسم (قسط ربع سنوي '+(i+1)+'/4)'}],created:iso(TODAY)});n++}
+        rows.length=0}
       for(const r of rows){
         if(SV().some(x=>svSame(x,{pid:o.pid,unit:r.unit,type:o.type,year:o.year,party:o.party,per:dom==='wat'?o.per:'',pno:dom==='wat'?o.pno:''}))){skip++;continue}
         const no=S.db.settings.nextSvc||1;S.db.settings.nextSvc=no+1;
@@ -54,7 +60,7 @@ function svIssueDlg(dom){
   const build=()=>{
     const pid=g('pid').value,party=g('party').value,type=g('type').value.trim(),def=svDefs()[pid+'|'+type]||'';
     const co=dom==='svc'?svCoOf(pid):null;
-    if(co){g('party').value='owner';document.getElementById('sv_rows').innerHTML=`<div class="tw"><table><thead><tr><th></th><th>البند</th><th>المالك</th><th>المبلغ قبل الضريبة</th></tr></thead><tbody><tr class="svr" data-u="${esc(SV_CO_UNIT)}" data-n="${esc(co)}"><td><input type="checkbox" class="svc" checked></td><td><b>${esc(SV_CO_UNIT)}</b></td><td>${esc(co)}</td><td><input type="number" step="0.01" class="sva" value="${def}" style="width:140px"></td></tr></tbody></table></div><p class="sub">هذا المشروع مُعدّ «على الشركة المالكة»: يُصدر رسم واحد باسمها للمشروع كاملًا (تُضاف الضريبة ${svVat()}% تلقائيًا).</p>`;return}
+    if(co){g('party').value='owner';document.getElementById('sv_rows').innerHTML=`<div class="tw"><table><thead><tr><th></th><th>البند</th><th>المالك</th><th>المبلغ قبل الضريبة</th></tr></thead><tbody><tr class="svr" data-u="${esc(SV_CO_UNIT)}" data-n="${esc(co)}"><td><input type="checkbox" class="svc" checked></td><td><b>${esc(SV_CO_UNIT)}</b></td><td>${esc(co)}</td><td><input type="number" step="0.01" class="sva" value="${def}" style="width:140px"></td></tr><tr><td></td><td colspan="3">نظام الدفع: <select id="sv_sch"><option value="">دفعة واحدة (سنوي)</option><option value="q">أرباع متساوية (1/1 · 1/4 · 1/7 · 1/10)</option></select> <small id="sv_schn"></small></td></tr></tbody></table></div><p class="sub">المبلغ أعلاه هو إجمالي العام (قبل الضريبة) ويُقسَّم على 4 أقساط متساوية عند اختيار الأرباع. هذا المشروع مُعدّ «على الشركة المالكة»: يُصدر رسم واحد باسمها للمشروع كاملًا (تُضاف الضريبة ${svVat()}% تلقائيًا).</p>`;return}
     const us=mtUnits(pid).filter(u=>!(typeof feeExempt==='function'&&feeExempt(pid,u,mtCtx(pid,u).owner))).map(u=>({u,n:svPartyName(pid,u,party)})).filter(o=>party==='owner'?true:o.n);
     document.getElementById('sv_rows').innerHTML=us.length?`<div class="tw"><table><thead><tr><th></th><th>الوحدة</th><th>${party==='owner'?'المالك':'المستأجر'}</th><th>المبلغ قبل الضريبة</th></tr></thead><tbody>${us.map(o=>`<tr class="svr" data-u="${esc(o.u)}" data-n="${esc(o.n)}"><td><input type="checkbox" class="svc" checked></td><td><b>${esc(o.u)}</b></td><td>${esc(o.n)||'—'}</td><td><input type="number" step="0.01" class="sva" value="${(FU().find(f=>f.pid===pid&&normU(f.no)===normU(o.u))||{}).amt||def}" style="width:120px"></td></tr>`).join('')}</tbody></table></div><p class="sub">تُضاف ضريبة القيمة المضافة (${svVat()}%) تلقائيًا. للمبالغ المختلفة حسب الوحدة عدّل الخانة بجانب كل وحدة.</p>`:'<p class="empty">لا توجد وحدات مناسبة في هذا المشروع.</p>'};
   const pay=()=>{const d=(S.db.settings.svcPayee||{})[g('pid').value];if(d)g('payee').value=d};
@@ -131,7 +137,7 @@ function svForm(id,dom){
       if(!o.pid||!P()[o.pid])return 'اختر المشروع';if(!o.unit)return 'أدخل رقم الوحدة';if(!mtUnits(o.pid).some(u=>normU(u)===normU(o.unit)))return 'رقم الوحدة غير موجود في المشروع المختار';
       if(!o.type)return 'أدخل نوع الرسم';if(dom==='wat'&&!/مياه|ماء/.test(o.type))return 'نوع رسوم المياه يجب أن يحتوي «مياه»';if(dom==='svc'&&/مياه|ماء/.test(o.type))return 'رسوم المياه لها قسمها الخاص «رسوم المياه»';if(!/^\d{4}$/.test(String(o.year)))return 'السنة غير صحيحة';if(!(+o.base>0))return 'المبلغ غير صحيح';if(!o.due)return 'أدخل تاريخ الاستحقاق';
       const r=x||{id:'s'+uid(),no:S.db.settings.nextSvc||1,pays:[],log:[],created:iso(TODAY)};if(!x){S.db.settings.nextSvc=r.no+1;SV().unshift(r);svLog(r,'تم إنشاء الرسم')}
-      Object.assign(r,{pid:o.pid,unit:o.unit,type:o.type,year:+o.year,party:o.party,per:dom==='wat'?(o.per||'سنوي'):undefined,pno:dom==='wat'?(o.pno||''):undefined,name:o.name||svPartyName(o.pid,o.unit,o.party),base:+o.base,vat:svVat(),total:svTot(o.base),payee:o.payee,due:o.due});
+      Object.assign(r,{pid:o.pid,unit:o.unit,type:o.type,year:+o.year,party:o.party,per:dom==='wat'?(o.per||'سنوي'):r.per,pno:dom==='wat'?(o.pno||''):r.pno,name:o.name||svPartyName(o.pid,o.unit,o.party),base:+o.base,vat:svVat(),total:svTot(o.base),payee:o.payee,due:o.due});
       persist();render();toast('تم الحفظ');setTimeout(()=>svDlg(r.id),60)}});
   const g=i=>document.getElementById('ff_'+i),nmF=()=>{g('name').value=svPartyName(g('pid').value,g('unit').value.trim(),g('party').value)};
   g('pid').addEventListener('change',()=>{const d=document.getElementById('dl_unit');if(d)d.innerHTML=mtUnits(g('pid').value).map(o=>`<option value="${esc(o)}">`).join('');g('unit').value='';g('name').value=''});
