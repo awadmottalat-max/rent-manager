@@ -28,8 +28,14 @@ function feeTplDlg(){
   const pids=Object.keys(P());if(!pids.length){toast('أضف مشروعًا أولًا');return}
   const nx=+iso(TODAY).slice(0,4)+1;
   formDlg({title:'قالب استحقاق الرسوم لمشروع',save:'إنشاء القالب',vals:{pid:MSV(S.fe.p)[0]||pids[0],y:String(S.fe.y||nx)},fields:[
-    {k:'pid',l:'المشروع',t:'select',opts:pids.map(k=>[k,P()[k].name])},{k:'y',l:'عام الاستحقاق (مثل 2027)',t:'number'}],
-    onSave:o=>{if(!/^\d{4}$/.test(String(o.y)))return 'السنة غير صحيحة';feeTplBuild(o.pid,+o.y)}});
+    {k:'pid',l:'المشروع',t:'select',opts:pids.map(k=>[k,P()[k].name])},{k:'y',l:'عام الاستحقاق (مثل 2027)',t:'number'},{k:'lite',l:'نوع القالب',t:'select',opts:[['full','كامل: خدمات ومياه مع السابق'],['svc','رسوم الخدمات فقط للعام (بدون السابق)']]}],
+    onSave:o=>{if(!/^\d{4}$/.test(String(o.y)))return 'السنة غير صحيحة';feeTplBuild(o.pid,+o.y,o.lite==='svc')}});
+}
+function feeTplLite(pid,Y){
+  const pn=P()[pid].name,cols=[{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'المالك',k:'t'},{h:'المستأجر الحالي',k:'t'},{h:'معفاة (نعم/لا)',k:'t'},{h:'رسوم الخدمات '+Y+' — المستحق',k:'n'},{h:'رسوم الخدمات '+Y+' — المسدد',k:'n'}];
+  const rws=feeUnitsSorted(pid).map(u=>{const cx=mtCtx(pid,u),ex=feeExempt(pid,u,cx.owner);return{cells:[pn,u,cx.owner||'',cx.tenant||'',ex?'نعم':'','','']}});
+  const help=['كل وحدة في سطر؛ اترك الخانة فارغة إن لم يكن هناك مبلغ.','«معفاة»: عُبّئت «نعم» تلقائيًا للاستديوهات (رقمها يبدأ بـ S) وللوحدات التي مالكها «كثيب». غيّرها يدويًا إن لزم.','«المستحق» = رسوم الخدمات لعام '+Y+' للوحدة، و«المسدد» ما سُدِّد منها (إن وُجد).','المبالغ شاملة ضريبة القيمة المضافة افتراضيًا، ويمكن اختيار «قبل الضريبة» عند الاستيراد.','تاريخ الاستحقاق 01-01-'+Y+'. الرسوم على المالك.','الرسوم السابقة لا تُرفع هنا: تُدخل يدويًا من «رسوم الخدمات ← + مديونية سابقة».','ارفع الملف من «متابعة التحصيل ← استيراد الاستحقاق».'];
+  return{pn,model:{sheets:[{name:'رسوم الخدمات '+Y,title:'رسوم الخدمات '+Y+' — '+pn,sub:'عبّئ المبالغ ثم ارفع الملف من «متابعة التحصيل ← استيراد الاستحقاق».',cols,rows:rws,foot:null},{name:'تعليمات',title:'تعليمات التعبئة',sub:'',cols:[{h:'التعليمات',k:'t'}],rows:help.map(t=>({cells:[t]})),foot:null}]}};
 }
 function feeTplModel(pid,Y){
   const H=feeHeads(Y),pn=P()[pid].name;
@@ -47,10 +53,10 @@ function feeTplModel(pid,Y){
     {name:'تعليمات',title:'تعليمات التعبئة',sub:'',cols:[{h:'التعليمات',k:'t'}],rows:help.map(t=>({cells:[t]})),foot:null}]};
   return{model,pn};
 }
-async function feeTplBuild(pid,Y){
-  const{model,pn}=feeTplModel(pid,Y);let bytes;try{bytes=await native.xlsxBuild(model)}catch(e){bytes=null}
+async function feeTplBuild(pid,Y,lite){
+  const{model,pn}=lite?feeTplLite(pid,Y):feeTplModel(pid,Y);let bytes;try{bytes=await native.xlsxBuild(model)}catch(e){bytes=null}
   if(!bytes){toast('تعذّر إنشاء القالب');return}
-  const f=await native.saveFile(safe('استحقاق-الرسوم-'+pn+'-'+Y)+'.xlsx',new Uint8Array(bytes));if(f)toast('تم حفظ القالب');
+  const f=await native.saveFile(safe((lite?'رسوم-الخدمات-':'استحقاق-الرسوم-')+pn+'-'+Y)+'.xlsx',new Uint8Array(bytes));if(f)toast('تم حفظ القالب');
 }
 
 /* ---------- الاستيراد ---------- */
