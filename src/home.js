@@ -19,10 +19,18 @@ function homeTiles(all){
     const mt=(typeof MT==='function'?MT():[]),mo=mt.filter(x=>!['done','cancel'].includes(x.status));
     const sv=(typeof SV==='function'?SV():[]),sl=sv.filter(x=>svLate(x));
     st.rent=[[all.length+' عقد','file-text'],[late>0?fm(late)+' متأخرات':'لا متأخرات',late>0?'bell-ring':'badge-check',late>0?'bad':'ok'],[Object.keys(P()).length+' مشروع','landmark']];
-    st.maint=[[mo.length+' طلب مفتوح','wrench'],[mt.length+' إجمالي الطلبات','clipboard-list']];
-    const sw=sv.filter(x=>svDom(x)==='wat'),ss=sv.filter(x=>svDom(x)==='svc');st.svc=[[ss.length+' رسم خدمات','receipt'],[sw.length+' رسم مياه','droplets'],[sl.length?sl.length+' متأخر':'لا متأخرات',sl.length?'bell-ring':'badge-check',sl.length?'bad':'ok']];
+    const n_=x=>String(x).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+    const cnt=k=>mt.filter(x=>x.status===k).length,closed=mt.filter(x=>['done','cancel'].includes(x.status)).length;
+    st.maint=[[mo.length+' طلب مفتوح','wrench',mo.length?'bad':'ok'],[closed+' طلب مقفل (مكتمل / ملغي)','badge-check'],[mo.length?'جديد '+cnt('new')+' · قيد التنفيذ '+cnt('prog')+' · بانتظار الموافقة '+cnt('wait'):mt.length+' إجمالي الطلبات','clipboard-list']];
+    const sw=sv.filter(x=>svDom(x)==='wat'),ss=sv.filter(x=>svDom(x)==='svc');
+    const co=Object.entries(typeof svCoMap==='function'?svCoMap():{}).filter(([k,v])=>v.on&&P()[k]),coU=sum(co,([k])=>(P()[k].units||[]).length);
+    const rem=sum(ss,svRem),remW=sum(sw,svRem);
+    st.svc=[[rem>0?fm(rem)+' متبقٍ — رسوم الخدمات':'رسوم الخدمات: لا متبقي','receipt',sl.length?'bad':''],[co.length?co.length+' مشاريع على الشركة ('+coU+' وحدة)':'لا مشاريع على الشركة المالكة','landmark'],[sw.length?sw.length+' رسم مياه — متبقٍ '+fm(remW):'رسوم المياه: لم تُصدر بعد','droplets'],...(sl.length?[[sl.length+' متأخر','bell-ring','bad']]:[])];
     st.admin=[[appPend('admin')+' موافقة بانتظارك','badge-check',appPend('admin')?'bad':'ok']];
   }catch(e){}
   const arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
   return homeHero(all)+`<h2 class="sect"><span>التطبيقات</span></h2><section class="apps" aria-label="التطبيقات">${APPS.filter(a=>appVisible(a.k)).map(a=>`<button class="apt apt2 apt-${a.k}" data-a="app" data-k="${a.k}"><div class="th"><em>${luIco(a.ic)}</em><div><b>${a.l}</b><small>${a.d}</small></div></div><div class="tb">${(st[a.k]||[]).map(([t,i,c])=>`<span class="${c||''}">${luIco(i)}${t}</span>`).join('')}</div><div class="tf">فتح التطبيق ${arrow}</div></button>`).join('')}</section>`;
 }
+
+/* لون التطبيق الحالي لترويسات الصفحات */
+{const _ra=window.renderAppBar;if(typeof _ra==='function'){window.renderAppBar=function(){const r=_ra.apply(this,arguments);document.body.dataset.app=(S.app&&S.app!=='home')?S.app:'home';return r}}}

@@ -640,3 +640,15 @@ h2.sect::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#b8
 .apt2 .tf svg{width:18px;height:18px;transition:transform .2s}.apt2:hover .tf svg{transform:translateX(-5px)}
 .side .brand{flex-direction:column}.side .bname{margin-top:8px;text-align:center;font-weight:700;color:#14234b;font-size:13px;line-height:1.4}.side .bname small{display:block;color:#8c6f3a;font-weight:500;font-size:11px;margin-top:1px}
 @media(max-width:900px){.hbrand{padding:20px}.hb-txt h1{font-size:25px}}
+
+/* ===== 1.52: ترويسة فاخرة لكل صفحة بلون تطبيقها ===== */
+body[data-app=rent]{--ac1:#14234b;--ac2:#3a5aa5}body[data-app=maint]{--ac1:#8a4f10;--ac2:#d9962b}body[data-app=svc]{--ac1:#0b6e8a;--ac2:#2bb3c9}body[data-app=admin]{--ac1:#4a2c6b;--ac2:#8a62b8}body[data-app=prop]{--ac1:#1f6b4a;--ac2:#4cb184}
+body:not(.onhome) #view>h1:first-child{position:relative;overflow:hidden;margin:0;padding:22px 28px 6px;border-radius:22px;color:#fff;font-size:27px;letter-spacing:.2px;background:linear-gradient(90deg,var(--ac2,#3a5aa5),var(--ac1,#14234b));border-top:3px solid #d9b877;text-shadow:0 2px 10px #0004}
+body:not(.onhome) #view>h1:first-child::before{content:"";position:absolute;inset-inline-start:-50px;top:-60px;width:190px;height:190px;border-radius:50%;border:28px solid #ffffff17}
+body:not(.onhome) #view>h1:first-child::after{display:none!important}
+body:not(.onhome) #view>h1:first-child:has(+p.sub){border-radius:22px 22px 0 0;margin-bottom:0}
+body:not(.onhome) #view>h1:first-child+p.sub{margin:0 0 20px;padding:2px 28px 18px;border-radius:0 0 22px 22px;color:#ffffffd9;background:linear-gradient(90deg,var(--ac2,#3a5aa5),var(--ac1,#14234b));box-shadow:0 16px 30px -18px #14234b88;font-size:13.5px;line-height:1.7}
+body:not(.onhome) #view>h1:first-child+p.sub b,body:not(.onhome) #view>h1:first-child+p.sub a{color:#fff}
+body:not(.onhome) #view>h1:first-child:not(:has(+p.sub)){margin-bottom:18px;padding-bottom:18px;box-shadow:0 16px 30px -18px #14234b88}
+.apphd em{background:linear-gradient(135deg,var(--ac1,#14234b),var(--ac2,#3a5aa5))!important;color:#fff!important;box-shadow:0 8px 18px -8px var(--ac1,#14234b)}
+.kp{transition:transform .18s,box-shadow .18s}.kp:hover{transform:translateY(-2px);box-shadow:0 12px 26px -12px #14234b66}
