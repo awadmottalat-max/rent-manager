@@ -30,7 +30,7 @@ function svIssueDlg(dom){
   dom=dom||'svc';const DM=SV_DOM[dom],E0=S[DM.pf];
   const pids=Object.keys(P());if(!pids.length){toast('أضف مشروعًا أولًا');return}
   const yr=+iso(TODAY).slice(0,4),st={rows:[]};
-  formDlg({title:dom==='wat'?'إصدار رسوم المياه لمشروع':'إصدار رسوم الخدمات لمشروع',save:'إصدار الرسوم',vals:{pid:MSV(E0.p)[0]||pids[0],type:DM.type,year:String(yr),party:dom==='wat'?'tenant':'owner',per:'سنوي',pno:'',due:yr+'-01-01',payee:'company',all:''},fields:[
+  formDlg({title:dom==='wat'?'إصدار رسوم المياه لمشروع':'إصدار رسوم الخدمات لمشروع',save:'إصدار الرسوم',vals:{pid:MSV(E0.p)[0]||pids[0],type:DM.type,year:String(yr),party:'owner',per:'سنوي',pno:'',due:yr+'-01-01',payee:'company',all:''},fields:[
     {k:'pid',l:'المشروع',t:'select',opts:pids.map(k=>[k,P()[k].name])},{k:'type',l:'نوع الرسم',dl:svTypesOf(dom)},
     {k:'year',l:'السنة',t:'number'},{k:'party',l:'على',t:'select',opts:SV_PARTY},...(dom==='wat'?[{k:'per',l:'الفترة',t:'select',opts:SV_PER.map(x=>[x,x])},{k:'pno',l:'رقم الفترة (مثل 2 للربع الثاني) — اختياري',t:'number'}]:[]),
     {k:'due',l:'تاريخ الاستحقاق',t:'date'},{k:'payee',l:'تُدفع إلى',t:'select',opts:SV_PAYEE},
@@ -117,7 +117,7 @@ function watIssueDlg(){
   ['per','pno','year'].forEach(k=>{g(k).addEventListener('input',paint);g(k).addEventListener('change',paint)});paint();
 }
 function svForm(id,dom){
-  const x=id?svById(id):null;dom=x?svDom(x):(dom||'svc');const DM=SV_DOM[dom],yr=iso(TODAY).slice(0,4),v=x||{pid:MSV(S[DM.pf].p)[0]||Object.keys(P())[0],type:DM.type,year:yr,party:dom==='wat'?'tenant':'owner',due:yr+'-01-01',payee:'company',per:'سنوي'};
+  const x=id?svById(id):null;dom=x?svDom(x):(dom||'svc');const DM=SV_DOM[dom],yr=iso(TODAY).slice(0,4),v=x||{pid:MSV(S[DM.pf].p)[0]||Object.keys(P())[0],type:DM.type,year:yr,party:'owner',due:yr+'-01-01',payee:'company',per:'سنوي'};
   formDlg({title:x?'تعديل الرسم رقم '+x.no:(dom==='wat'?'رسم مياه جديد':'رسم خدمات جديد'),save:'حفظ',vals:{...v,per:v.per||'سنوي',base:x?x.base:''},fields:[
     {k:'pid',l:'المشروع',t:'select',opts:Object.entries(P()).map(([k,p])=>[k,p.name])},{k:'unit',l:'رقم الوحدة',dl:mtUnits(v.pid)},
     {k:'type',l:'نوع الرسم',dl:svTypesOf(dom)},{k:'year',l:'السنة',t:'number'},...(dom==='wat'?[{k:'per',l:'الفترة',t:'select',opts:SV_PER.map(z=>[z,z])},{k:'pno',l:'رقم الفترة — اختياري',t:'number'}]:[]),{k:'party',l:'على',t:'select',opts:SV_PARTY},{k:'name',l:'الاسم'},
@@ -141,17 +141,17 @@ function svDlg(id){
 <div class="db"><div class="acts"><button class="btn p" data-a="svPay" data-i="${x.id}">+ تسجيل سداد</button><button class="btn" data-a="svWa" data-i="${x.id}">تذكير عبر واتساب</button><button class="btn" data-a="svEdit" data-i="${x.id}">تعديل</button><button class="btn dng" data-a="svDel" data-i="${x.id}">حذف</button></div>
 <div class="sum"><div><span>المبلغ قبل الضريبة</span><b>${fm(x.base)}</b></div><div><span>الإجمالي شامل الضريبة (${x.vat}%)</span><b>${fm(x.total)}</b></div><div><span>المسدد</span><b>${fm(svPaid(x))}</b></div><div><span>المتبقي</span><b>${fm(svRem(x))}</b></div></div>
 <div class="mtk">${k('المشروع',esc(p.name))}${k('الوحدة',esc(x.unit))}${k('الطرف',SV_PL[x.party]+': '+esc(x.name))}${k('تاريخ الاستحقاق',fs_(x.due))}${k('تُدفع إلى',SV_YL[x.payee])}</div>
-<h3>الدفعات</h3>${pays.length?T([{h:'التاريخ',k:'d'},{h:'المبلغ',k:'n'},{h:'ملاحظة',k:'t'},{h:'',k:'ac'}],pays.map(q=>({cells:[fs_(q.date),fm(q.amount),esc(q.note)||'—',`<button class="btn sm dng" data-a="svPayDel" data-i="${x.id}" data-q="${esc(q.id)}">حذف</button>`]}))):'<div class="tw"><p class="empty">لا توجد دفعات مسجلة.</p></div>'}
+<h3>الدفعات</h3>${pays.length?T([{h:'التاريخ',k:'d'},{h:'المبلغ',k:'n'},{h:'ملاحظة',k:'t'},{h:'',k:'ac'}],pays.map(q=>({cells:[fs_(q.date),fm(q.amount),(q.by==='tenant'?'<span class="ch warn">دفعه المستأجر</span> ':'')+(esc(q.note)||'—'),`<button class="btn sm dng" data-a="svPayDel" data-i="${x.id}" data-q="${esc(q.id)}">حذف</button>`]}))):'<div class="tw"><p class="empty">لا توجد دفعات مسجلة.</p></div>'}
 <h3>سجل المتابعة</h3>${(x.log||[]).length?`<ul class="mtl">${[...x.log].reverse().map(n=>`<li><small>${esc(n.at)}</small> ${esc(n.text)}</li>`).join('')}</ul>`:'<p class="empty">لا توجد ملاحظات.</p>'}</div>`;
   if(!$('#stm').open)$('#stm').showModal();
 }
 const svRefresh=()=>{persist();render();if($('#stm').open&&S.svId&&svById(S.svId))svDlg(S.svId)};
 function svPayForm(id){
   const x=svById(id);if(!x)return;
-  formDlg({title:'تسجيل سداد — '+svLab(x)+' '+x.year+' وحدة '+x.unit,save:'تسجيل',vals:{date:iso(TODAY),amount:svRem(x)||''},fields:[{k:'date',l:'تاريخ السداد',t:'date'},{k:'amount',l:'المبلغ (شامل الضريبة)',t:'number'},{k:'note',l:'ملاحظة / رقم الحوالة',full:1},...(apprMode('svc_pay')?[{k:'files',l:'المرفقات (إلزامية)',t:'files'}]:[])],
+  formDlg({title:'تسجيل سداد — '+svLab(x)+' '+x.year+' وحدة '+x.unit,save:'تسجيل',vals:{date:iso(TODAY),amount:svRem(x)||'',by:'owner'},fields:[{k:'date',l:'تاريخ السداد',t:'date'},{k:'by',l:'سُدِّد بواسطة (يُحتسب على المالك)',t:'select',opts:[['owner','المالك'],['tenant','المستأجر نيابةً عن المالك']]},{k:'amount',l:'المبلغ (شامل الضريبة)',t:'number'},{k:'note',l:'ملاحظة / رقم الحوالة',full:1},...(apprMode('svc_pay')?[{k:'files',l:'المرفقات (إلزامية)',t:'files'}]:[])],
     onSave:o=>{const a=+o.amount;if(!(a>0))return 'أدخل مبلغًا صحيحًا';if(!o.date)return 'أدخل تاريخ السداد';if(a>svRem(x)+0.005)return 'المبلغ أكبر من المتبقي ('+fm(svRem(x))+')';
-      if(apprMode('svc_pay')){if(!(o.files||[]).length)return 'المرفقات إلزامية (إيصال السداد)';apSubmit('svc_pay',x.pid,'سداد '+svLab(x)+' '+x.year+' — وحدة '+x.unit,a,{id:x.id,pay:{id:'q'+uid(),date:o.date,amount:a,note:o.note}},o.files);return}
-      (x.pays=x.pays||[]).push({id:'q'+uid(),date:o.date,amount:a,note:o.note});svLog(x,'سداد: '+fm(a));svRefresh();toast('تم تسجيل السداد');setTimeout(()=>svDlg(id),60)}});
+      if(apprMode('svc_pay')){if(!(o.files||[]).length)return 'المرفقات إلزامية (إيصال السداد)';apSubmit('svc_pay',x.pid,'سداد '+svLab(x)+' '+x.year+' — وحدة '+x.unit,a,{id:x.id,pay:{id:'q'+uid(),date:o.date,amount:a,note:o.note,by:o.by}},o.files);return}
+      (x.pays=x.pays||[]).push({id:'q'+uid(),date:o.date,amount:a,note:o.note,by:o.by});svLog(x,'سداد: '+fm(a)+(o.by==='tenant'?' (دفعه المستأجر نيابةً عن المالك)':''));svRefresh();toast('تم تسجيل السداد');setTimeout(()=>svDlg(id),60)}});
   setTimeout(()=>document.getElementById('ff_amount')?.focus(),90);
 }
 function svWaForm(id){
