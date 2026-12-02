@@ -7,12 +7,12 @@ async function build(model){
   for(const sh of model.sheets){
     const ws=wb.addWorksheet(String(sh.name||'تقرير').replace(/[\\\/?*\[\]:]/g,' ').slice(0,31),{properties:{tabColor:{argb:'FFB8975A'}},views:[{rightToLeft:true,state:'frozen',ySplit:4,showGridLines:false}],
       pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9,horizontalCentered:true,margins:{left:.55,right:.55,top:.7,bottom:.75,header:.3,footer:.3}},
-      headerFooter:{oddFooter:'&Rكثيب لإدارة الأملاك والمرافق&Cصفحة &P من &N&L&D'}});
+      headerFooter:{oddFooter:'&Rكثيب — الإدارة عن كثب&Cصفحة &P من &N&L&D'}});
     const cols=sh.cols,N=Math.max(1,cols.length);
     const t=ws.addRow([sh.title||'']);
     t.getCell(1).value=sh.title||'';ws.mergeCells(1,1,1,N);t.getCell(1).font={bold:true,size:16,color:{argb:ACC}};t.getCell(1).alignment={horizontal:'right',vertical:'middle'};t.height=28;
     const s=ws.addRow([sh.sub||'']);ws.mergeCells(2,1,2,N);s.getCell(1).font={size:10,color:{argb:'FF56637E'}};s.getCell(1).alignment={horizontal:'right',wrapText:true,vertical:'middle'};s.height=sh.sub&&sh.sub.length>110?30:18;
-    const mrow=ws.addRow(['كثيب لإدارة الأملاك والمرافق — صدر بتاريخ '+new Date().toISOString().slice(0,16).replace('T',' ')]);ws.mergeCells(3,1,3,N);mrow.getCell(1).font={size:9,italic:true,color:{argb:'FF8794AD'}};mrow.getCell(1).alignment={horizontal:'right'};mrow.height=15;
+    const mrow=ws.addRow(['كثيب — الإدارة عن كثب — صدر بتاريخ '+new Date().toISOString().slice(0,16).replace('T',' ')]);ws.mergeCells(3,1,3,N);mrow.getCell(1).font={size:9,italic:true,color:{argb:'FF8794AD'}};mrow.getCell(1).alignment={horizontal:'right'};mrow.height=15;
     const h=ws.addRow(cols.map(c=>c.h));h.height=24;
     h.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'},size:11};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:ACC}};c.alignment={horizontal:'center',vertical:'middle',wrapText:true};c.border={bottom:{style:'medium',color:{argb:GOLD}}}});
     const thin={style:'thin',color:{argb:'FFDCE4F0'}};let z=0,hasGrp=false;

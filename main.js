@@ -111,7 +111,7 @@ if(!lock)app.quit();else{
       const r=await dialog.showSaveDialog(win,{defaultPath:name,filters:[{name:ext.toUpperCase(),extensions:[ext]}]});
       if(r.canceled)return null;fs.writeFileSync(r.filePath,Buffer.from(bytes));return r.filePath;
     });
-    const PDF_FT=()=>`<div style="width:100%;font-size:8px;color:#667799;padding:0 11mm;display:flex;justify-content:space-between;direction:rtl;font-family:Tahoma,Arial,sans-serif"><span>كثيب لإدارة الأملاك والمرافق</span><span>صفحة <span class="pageNumber"></span> من <span class="totalPages"></span></span></div>`;
+    const PDF_FT=()=>`<div style="width:100%;font-size:8px;color:#667799;padding:0 11mm;display:flex;justify-content:space-between;direction:rtl;font-family:Tahoma,Arial,sans-serif"><span>كثيب — الإدارة عن كثب</span><span>صفحة <span class="pageNumber"></span> من <span class="totalPages"></span></span></div>`;
     const PDF_OPT=ft=>ft?{printBackground:true,preferCSSPageSize:true,displayHeaderFooter:true,headerTemplate:'<span></span>',footerTemplate:PDF_FT()}:{printBackground:true,preferCSSPageSize:true};
     ipcMain.handle('print:pdf',async(_e,name,ft)=>{
       const r=await dialog.showSaveDialog(win,{defaultPath:name,filters:[{name:'PDF',extensions:['pdf']}]});

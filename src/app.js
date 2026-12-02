@@ -65,7 +65,7 @@ function passC(x,sx){
   return true;
 }
 const chip=i=>i.status==='paid'?'<span class="ch ok">مسدد</span>':i.late?'<span class="ch late">متأخر</span>':i.soon?'<span class="ch warn">خلال 30 يومًا</span>':i.status==='partial'?'<span class="ch warn">جزئي</span>':i.date==null?'<span class="ch">بلا تاريخ</span>':'<span class="ch">قادم</span>';
-const stChip=x=>{const r=x.r;return r.late_n?`<span class="ch late">متأخر ${r.late_n}</span>`:`<span class="ch ${r.st==='ساري'?'ok':r.st==='منتهي'||r.st==='لم يبدأ'?'':'warn'}">${r.st}</span>`};
+const stChip=x=>{const r=x.r;return r.late_n?`<span class="ch late">متأخر ${r.late_n}${r.st==='منتهي'?' · منتهي':''}</span>`:`<span class="ch ${r.st==='ساري'?'ok':r.st==='منتهي'||r.st==='لم يبدأ'?'':'warn'}">${r.st}</span>`};
 const pu=x=>[esc(x.pn),'<b>'+(esc(x.c.unit)||'—')+'</b>'];
 
 /* ---------- جدول موحّد: كل عنوان بنفس محاذاة بياناته ---------- */
@@ -88,7 +88,7 @@ const open_=x=>` data-a="open" data-p="${esc(x.pid)}" data-c="${esc(x.c.id)}"`;
 /* ---------- الطباعة بالشعار ---------- */
 function docHtml({title,sub,body,land}){
   const now=new Date(),dt=iso(todayNow())+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
-  return `<div class="doc ${land?'land':''}"><div class="pframe" aria-hidden="true"></div><div class="lh"><img src="assets/logo.svg" alt="كثيب"><div class="tt"><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="meta">${(typeof curApp==='function'&&S.app&&S.app!=='home')?'<b>'+curApp().l+'</b><br>':''}${dt}</div></div>${body}<div class="pf"><i></i><span>Kathib Property &amp; Facilities mng. — ${dt}</span><i></i></div></div>`;
+  return `<div class="doc ${land?'land':''}"><div class="pframe" aria-hidden="true"></div><div class="lh"><img src="assets/logo.svg" alt="كثيب"><div class="tt"><div class="co">شركة كثيب للتشغيل والصيانة</div><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="meta">${(typeof curApp==='function'&&S.app&&S.app!=='home')?'<b>'+curApp().l+'</b><br>':''}${dt}</div></div>${body}<div class="pf"><i></i><span>كثيب — الإدارة عن كثب · ${dt}</span><i></i></div></div>`;
 }
 async function printArea(html,pdfName){
   const done=()=>{document.body.classList.remove('pr');$('#printarea').innerHTML=''};
@@ -121,7 +121,7 @@ function pmGroup(m){
         let ok=false;sumCols.forEach(i=>{let t=0,good=true;L.forEach(r=>{const c=drop(r.cells)[i];if(c===''||c==null)return;const v=num(c);if(v===null)good=false;else t+=v});if(good){cells[i]=fm(Math.round(t*100)/100);ok=true}});
         const f0=sumCols[0];if(ok)rows.push(f0>=2?{cls:'grp sub',hdr:1,span:f0,cells:[cells[0],...cells.slice(f0)]}:{cls:'grp sub',hdr:1,cells})}
     }
-    return{...m,cols,rows,foot,footSpan:foot&&idx===0&&m.footSpan?0:m.footSpan,grouped:true};
+    return{...m,sub:String(m.sub||'').replace(/المشروع:[^—]*—\s*/,'').replace(/\s*—?\s*المشروع:[^—]*$/,'').trim(),cols,rows,foot,footSpan:foot&&idx===0&&m.footSpan?0:m.footSpan,grouped:true};
   }catch(e){return m}
 }
 function listDoc(){const m=pmGroup(S.pm);return docHtml({title:m.title,sub:m.sub,land:true,body:(m.pre||'')+T(m.cols,m.rows,{print:true,foot:m.foot,footSpan:m.footSpan})+(m.post||'')})}
@@ -238,11 +238,13 @@ ${secDash('العقود المنتهية (بلا تجديد)','endedR',endd.leng
 /* ---------- العقود ---------- */
 const CCOLS=[{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'المالك',k:'t'},{h:'المستأجر',k:'t'},{h:'بداية الإيجار',k:'d'},{h:'نهاية الإيجار',k:'d'},{h:'إجمالي العقد',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'},{h:'القسط القادم',k:'d'},{h:'الحالة',k:'t'}];
 const SLAB={'':'كل العقود الحالية',late:'متأخرة',soon:'تستحق خلال 30 يومًا',open:'عليها متبقٍ',active:'سارية',ended:'منتهية (بانتظار قرار)',future:'لم تبدأ',issues:'بياناتها ناقصة',archive:'الأرشيف (مجددة / مُنهاة)',avail:'متاحة للإيجار (وحدات بلا عقد)'};
+const CT_ADJ={late:'المتأخرة',soon:'المستحقة خلال 30 يومًا',open:'التي عليها متبقٍ',active:'السارية',ended:'المنتهية (بانتظار قرار)',future:'التي لم تبدأ',issues:'ناقصة البيانات',archive:'المؤرشفة',avail:'المتاحة للإيجار'};
+const ctTitle=sel=>{const a=(sel||[]).filter(k=>CT_ADJ[k]).map(k=>CT_ADJ[k]);return 'قائمة العقود'+(a.length?' '+a.join(' و'):' الحالية')};
 function vContracts(all){
   const sf1=MSV(S.f.s),AV=sf1.length===1&&sf1[0]==='avail'?availList({p:S.f.p,q:S.f.q||'',s:'avail',t:''}):null,avN=availList({p:S.f.p,q:S.f.q||'',s:'avail',t:''}).length;
   const list=AV?[]:sorted(all.filter(x=>passC(x)));
   const rws=list.map(x=>{const{c,r}=x;return{cls:r.late_n?'late':r.soon?'soon':'',attrs:open_(x),cells:[...pu(x),esc(c.owner)||'—',esc(c.tenant)||'—',fs_(c.start),fs_(c.end),fm(r.total),fm(r.paid),'<b>'+fm(r.rem)+'</b>',r.next?fd(r.next.date)+'<small class="num">'+fm(r.next.due)+'</small>':'—',stChip(x)+endBtns(x)+(r.iss.length?` <span class="ch warn" title="${esc(r.iss.join('، '))}">ناقص</span>`:'')]}});
-    S.pm={title:'قائمة العقود',sub:'المشروع: '+(MSV(S.f.p).length?esc(pname(S.f.p)):'الكل')+' — الحالة: '+(MSV(S.f.s).map(k=>SLAB[k]).join('، ')||SLAB[''])+(S.f.q?' — بحث: '+esc(S.f.q):''),cols:CCOLS,rows:rws};
+    S.pm={title:ctTitle(MSV(S.f.s)),sub:'المشروع: '+(MSV(S.f.p).length?esc(pname(S.f.p)):'الكل')+(S.f.q?' — بحث: '+esc(S.f.q):''),cols:CCOLS,rows:rws};
   S.pm.foot=[list.length+' عقدًا','','','','','',fm(sum(list,x=>x.r.total||0)),fm(sum(list,x=>x.r.paid||0)),fm(sum(list,x=>x.r.rem>0?x.r.rem:0)),'',''];S.pm.footSpan=0;
   const avRows=AV?AV.map(o=>{const l=o.i.last;return{cells:['<b>'+esc(o.p.name)+'</b>','<b>'+esc(o.u.no)+'</b>',esc(o.u.owner)||'—',l?esc(l.c.tenant)||'—':'لم تؤجَّر بعد','—',l?fs_(l.c.end):'—','—','—','—','—',`<span class="ch">متاحة</span> <button class="btn sm p" data-a="rentUnit" data-p="${esc(o.pid)}" data-i="${esc(o.u.id)}">تأجير</button>`]}}):null;
   if(AV){S.pm={title:'الوحدات المتاحة',sub:'المشروع: '+(MSV(S.f.p).length?esc(pname(S.f.p)):'الكل'),cols:CCOLS,rows:avRows,foot:[AV.length+' وحدة','','','','','','','','','',''],footSpan:0}}
@@ -522,7 +524,7 @@ function vEnded(all){
   const cols=[{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'المالك',k:'t'},{h:'المستأجر',k:'t'},{h:'بداية',k:'d'},{h:'نهاية',k:'d'},{h:'منذ (يوم)',k:'n'},{h:'المتبقي',k:'n'},{h:'الإجراء',k:'ac'}];
   const rws=L.map(x=>({attrs:open_(x),cells:[...pu(x),esc(x.c.owner)||'—',esc(x.c.tenant)||'—',fs_(x.c.start),fs_(x.c.end),Math.max(0,Math.round((TODAY-(pd(x.c.end)||TODAY))/DAY)),fm(x.r.rem>0?x.r.rem:0),endBtns(x)]}));
   const pc=cols.filter(c=>c.k!=='ac');
-  S.pm={title:'العقود المنتهية',sub:'بانتظار قرار (تجديد أو إنهاء)'+(E.p?' — المشروع: '+esc(pname(E.p)):''),cols:pc,rows:rws.map(r=>({...r,cells:r.cells.slice(0,pc.length)})),foot:[L.length+' عقدًا','','','','','','',fm(sum(L,x=>x.r.rem>0?x.r.rem:0))]};
+  S.pm={title:'قائمة العقود المنتهية',sub:'بانتظار قرار (تجديد أو إنهاء)'+(E.p?' — المشروع: '+esc(pname(E.p)):''),cols:pc,rows:rws.map(r=>({...r,cells:r.cells.slice(0,pc.length)})),foot:[L.length+' عقدًا','','','','','','',fm(sum(L,x=>x.r.rem>0?x.r.rem:0))]};
   return `<h1>العقود المنتهية</h1><p class="sub">هنا فقط العقود المنتهية التي لم يُتخذ فيها قرار. اضغط <b>تجديد</b> فيصبح لها عقد ساري جديد، أو <b>إنهاء</b> فتتحول الوحدة إلى «الشقق المتاحة». وبمجرد اتخاذ القرار يختفي العقد من هذه الصفحة ويُحفظ في «أرشيف» العقود.</p>
 <div class="bar">${msel('en.p',PL(),'كل المشاريع')}<input type="search" id="en_q" placeholder="بحث: وحدة، مستأجر، مالك" value="${esc(E.q)}">${pbtn('list')}</div>
 <div class="kpis">${kpf('منتهية بانتظار القرار',eAll.length,'en.r','',{raw:1,i:'اضغط لعرض الكل'})}${kpf('المتبقي عليها',fm(sum(eAll,x=>x.r.rem>0?x.r.rem:0)),'en.r','1',{raw:1,cls:'l',i:eAll.filter(x=>x.r.rem>0).length+' عقدًا عليها متبقٍ'})}</div>

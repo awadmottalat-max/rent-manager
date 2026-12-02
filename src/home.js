@@ -7,7 +7,7 @@ function homeHero(all){
   let hj='';try{hj=hijriStr(iso(TODAY))}catch(e){}
   return `<section class="hbrand" aria-label="الهوية">
   <div class="hb-logo"><img src="assets/logo.svg" alt="كثيب"></div>
-  <div class="hb-txt"><small>${hr<12?'صباح الخير':'مساء الخير'} — ${gs}${hj?' · '+esc(hj):''}</small><h1>كثيب للتشغيل والصيانة</h1><p><bdi dir="ltr">Kathib Property &amp; Facilities mng.</bdi> — إدارة الأملاك والمرافق</p>
+  <div class="hb-txt"><small>${hr<12?'صباح الخير':'مساء الخير'} — ${gs}${hj?' · '+esc(hj):''}</small><h1>كثيب للتشغيل والصيانة</h1><p><bdi dir="ltr">Kathib Property &amp; Facilities mng.</bdi> — الإدارة عن كثب</p>
     <div class="hb-tags"><span>${luIco('file-text')}${n} عقدًا</span><span>${luIco('landmark')}${Object.keys(P()).length} مشاريع</span>${late>0?`<span class="bad">${luIco('bell-ring')}متأخرات ${fm(late)}</span>`:`<span class="ok">${luIco('badge-check')}لا متأخرات</span>`}</div></div>
   <div class="hb-k"><div class="ring" title="نسبة التحصيل"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="${R}" class="bg"/><circle cx="40" cy="40" r="${R}" class="fg" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg><b>${pct}%</b><small>التحصيل</small></div>
     <div class="hb-n"><span>إجمالي قيمة العقود</span><b>${fm(TT)}</b></div><div class="hb-n"><span>المحصَّل</span><b>${fm(PP)}</b></div></div></section>`;
