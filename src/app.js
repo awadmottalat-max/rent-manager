@@ -98,7 +98,33 @@ async function printArea(html,pdfName){
 }
 const safe=s=>String(s).replace(/[\\/:*?"<>|]/g,'_');
 const pbtn=(k,csv,xl,ex)=>`<span class="xgrp"><button class="btn" data-a="print" data-k="${k}">طباعة</button><button class="btn" data-a="pdf" data-k="${k}">حفظ PDF</button>${xl?`<button class="btn" data-a="${xl}">تصدير Excel</button>`:k==='list'?'<button class="btn" data-a="xlsx">تصدير Excel</button>':''}${csv?`<button class="btn" data-a="${csv}"${ex?' '+ex:''}>تصدير CSV</button>`:''}</span>`;
-function listDoc(){const m=S.pm;return docHtml({title:m.title,sub:m.sub,land:true,body:(m.pre||'')+T(m.cols,m.rows,{print:true,foot:m.foot,footSpan:m.footSpan})+(m.post||'')})}
+/* فصل التقرير حسب المشروع: عنوان المشروع ثم صفوفه ثم إجماليه، لكل المشاريع المختارة (للطباعة وPDF وExcel) */
+function pmGroup(m){
+  try{
+    if(!m||!m.cols||!m.rows||m.noGrp)return m;
+    const idx=m.cols.findIndex(c=>c.k!=='ac'&&typeof plain==='function'&&plain(c.h)==='المشروع');if(idx<0)return m;
+    if(m.rows.some(r=>(r.cls||'').includes('grp')||r.span))return m;
+    const nm=r=>plain(r.cells[idx]);const names=[...new Set(m.rows.map(nm).filter(Boolean))];if(names.length<2)return m;
+    names.sort((a,b)=>a.localeCompare(b,'ar'));
+    const cols=m.cols.filter((_,i)=>i!==idx),N=cols.filter(c=>c.k!=='ac').length;
+    const drop=cells=>cells.filter((_,i)=>i!==idx);
+    const num=h=>{const t=plain(h).replace(/[,٬\s]/g,'');return t!==''&&/^-?\d+(\.\d+)?$/.test(t)?+t:null};
+    let foot=m.foot;if(foot){if(idx===0){const f=foot.slice(1);if(!String(f[0]??'').trim())f[0]=foot[0];foot=f}else foot=drop(foot)}
+    const sumCols=[];if(foot)cols.forEach((c,i)=>{if(c.k==='n'&&num(foot[i])!==null)sumCols.push(i)});
+    const rows=[];
+    for(const n of names){
+      const L=m.rows.filter(r=>nm(r)===n);
+      rows.push({cls:'grp pj',hdr:1,span:N,cells:['<b>المشروع: '+esc(n)+'</b> <small>— '+L.length+(L.length===1?' سجل':' سجلًّا')+'</small>']});
+      L.forEach(r=>rows.push({...r,cells:drop(r.cells)}));
+      if(sumCols.length&&L.length>1){
+        const cells=Array(N).fill('');cells[0]='إجمالي '+esc(n)+' ('+L.length+')';
+        let ok=false;sumCols.forEach(i=>{let t=0,good=true;L.forEach(r=>{const c=drop(r.cells)[i];if(c===''||c==null)return;const v=num(c);if(v===null)good=false;else t+=v});if(good){cells[i]=fm(Math.round(t*100)/100);ok=true}});
+        const f0=sumCols[0];if(ok)rows.push(f0>=2?{cls:'grp sub',hdr:1,span:f0,cells:[cells[0],...cells.slice(f0)]}:{cls:'grp sub',hdr:1,cells})}
+    }
+    return{...m,cols,rows,foot,footSpan:foot&&idx===0&&m.footSpan?0:m.footSpan,grouped:true};
+  }catch(e){return m}
+}
+function listDoc(){const m=pmGroup(S.pm);return docHtml({title:m.title,sub:m.sub,land:true,body:(m.pre||'')+T(m.cols,m.rows,{print:true,foot:m.foot,footSpan:m.footSpan})+(m.post||'')})}
 
 /* ---------- أيقونات ---------- */
 const IC={

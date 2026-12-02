@@ -1,9 +1,10 @@
 /* التقارير + تصدير Excel */
 'use strict';
 Object.assign(S,{rp:{tab:'ov',p:'',owner:'',tenant:'',from:'',to:'',rep:'pay',fo:'',ft:'',kd:''}});
-const plain=h=>{const d=document.createElement('div');d.innerHTML=String(h??'');return d.textContent.replace(/\s+/g,' ').trim()};
+const plain=h=>{const d=document.createElement('div');d.innerHTML=String(h??'').replace(/<small/g,' <small');d.querySelectorAll('button').forEach(b=>b.remove());return d.textContent.replace(/\s+/g,' ').trim()};
 async function exportXlsx(name,m){
   if(!m){toast('لا يوجد تقرير لتصديره');return}
+  m=pmGroup(m);
   const cols=m.cols.filter(c=>c.k!=='ac');
   const cv=(c,h)=>{if(typeof h==='number')return h;const t=tr(plain(h));if(c&&c.k==='n'){const n=Number(t.replace(/[,٬\s]/g,''));if(t!==''&&isFinite(n))return n}return t};
   const exp=(cells,sp)=>{if(sp>1)cells=[cells[0],...Array(sp-1).fill(''),...cells.slice(1)];return cols.map((c,i)=>cv(c,cells[i]??''))};
