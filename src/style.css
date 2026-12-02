@@ -736,3 +736,4 @@ h1{font-weight:700}h2,h3{font-weight:600}
 .tw td{border-inline-start:1px solid #edf2fa}.tw td:first-child{border-inline-start:0}
 .tw thead th{border-inline-start:1px solid #dde7f6}.tw thead th:first-child{border-inline-start:0}
 @media print{.doc tr.grp.pj td{padding:5px 12px!important}}
+td b.lt{color:#14234b;background:#e4eeff;padding:1px 8px;border-radius:7px;display:inline-block}

@@ -60,7 +60,7 @@ function passC(x,sx){
   if(!MS(p,x.pid))return false;if(s==='avail')return false;
   if(s==='late'&&!r.late_n)return false;if(s==='soon'&&!r.soon)return false;
   if(s==='active'&&r.st!=='ساري')return false;if(s==='ended'&&!(r.st==='منتهي'&&endState(x.pid,x.c)==='pend'))return false;if(s==='archive'&&!(r.st==='منتهي'&&endState(x.pid,x.c)!=='pend'))return false;if(s===''&&!q&&r.st==='منتهي'&&endState(x.pid,x.c)!=='pend')return false;if(s==='future'&&r.st!=='لم يبدأ')return false;
-    if(s==='issues'&&!r.iss.length)return false;if(s==='open'&&!(r.rem>0.005))return false;
+    if(s==='issues'&&!r.iss.length)return false;if(s==='open'&&!(r.rem>0.005))return false;if(s==='notdue'&&!(r.rem>0.005&&!r.late_n))return false;
   if(q&&!txt(x.c.unit,x.c.tenant,x.c.owner,x.pn,x.c.sap,x.c.ejar).includes(q.toLowerCase()))return false;
   return true;
 }
@@ -236,18 +236,18 @@ ${secDash('العقود المنتهية (بلا تجديد)','endedR',endd.leng
 }
 
 /* ---------- العقود ---------- */
-const CCOLS=[{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'المالك',k:'t'},{h:'المستأجر',k:'t'},{h:'بداية الإيجار',k:'d'},{h:'نهاية الإيجار',k:'d'},{h:'إجمالي العقد',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'},{h:'القسط القادم',k:'d'},{h:'الحالة',k:'t'}];
-const SLAB={'':'كل العقود الحالية',late:'متأخرة',soon:'تستحق خلال 30 يومًا',open:'عليها متبقٍ',active:'سارية',ended:'منتهية (بانتظار قرار)',future:'لم تبدأ',issues:'بياناتها ناقصة',archive:'الأرشيف (مجددة / مُنهاة)',avail:'متاحة للإيجار (وحدات بلا عقد)'};
-const CT_ADJ={late:'المتأخرة',soon:'المستحقة خلال 30 يومًا',open:'التي عليها متبقٍ',active:'السارية',ended:'المنتهية (بانتظار قرار)',future:'التي لم تبدأ',issues:'ناقصة البيانات',archive:'المؤرشفة',avail:'المتاحة للإيجار'};
+const CCOLS=[{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'المالك',k:'t'},{h:'المستأجر',k:'t'},{h:'بداية الإيجار',k:'d'},{h:'نهاية الإيجار',k:'d'},{h:'إجمالي العقد',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'},{h:'إجمالي المتأخر',k:'n'},{h:'القسط القادم',k:'d'},{h:'الحالة',k:'t'}];
+const SLAB={'':'كل العقود الحالية',late:'متأخرة (حلّ موعد دفعتها ولم تُسدَّد كاملة)',soon:'تستحق خلال 30 يومًا',open:'بقي عليها من قيمة العقد (مستحق وغير مستحق)',notdue:'متبقيها لم يحلّ موعده بعد',active:'سارية',ended:'منتهية (بانتظار قرار)',future:'لم تبدأ',issues:'بياناتها ناقصة',archive:'الأرشيف (مجددة / مُنهاة)',avail:'متاحة للإيجار (وحدات بلا عقد)'};
+const CT_ADJ={late:'المتأخرة',soon:'المستحقة خلال 30 يومًا',open:'التي بقي عليها من قيمة العقد',notdue:'التي متبقيها لم يحل موعده',active:'السارية',ended:'المنتهية (بانتظار قرار)',future:'التي لم تبدأ',issues:'ناقصة البيانات',archive:'المؤرشفة',avail:'المتاحة للإيجار'};
 const ctTitle=sel=>{const a=(sel||[]).filter(k=>CT_ADJ[k]).map(k=>CT_ADJ[k]);return 'قائمة العقود'+(a.length?' '+a.join(' و'):' الحالية')};
 function vContracts(all){
   const sf1=MSV(S.f.s),AV=sf1.length===1&&sf1[0]==='avail'?availList({p:S.f.p,q:S.f.q||'',s:'avail',t:''}):null,avN=availList({p:S.f.p,q:S.f.q||'',s:'avail',t:''}).length;
   const list=AV?[]:sorted(all.filter(x=>passC(x)));
-  const rws=list.map(x=>{const{c,r}=x;return{cls:r.late_n?'late':r.soon?'soon':'',attrs:open_(x),cells:[...pu(x),esc(c.owner)||'—',esc(c.tenant)||'—',fs_(c.start),fs_(c.end),fm(r.total),fm(r.paid),'<b>'+fm(r.rem)+'</b>',r.next?fd(r.next.date)+'<small class="num">'+fm(r.next.due)+'</small>':'—',stChip(x)+endBtns(x)+(r.iss.length?` <span class="ch warn" title="${esc(r.iss.join('، '))}">ناقص</span>`:'')]}});
+  const rws=list.map(x=>{const{c,r}=x;return{cls:r.late_n?'late':r.soon?'soon':'',attrs:open_(x),cells:[...pu(x),esc(c.owner)||'—',esc(c.tenant)||'—',fs_(c.start),fs_(c.end),fm(r.total),fm(r.paid),'<b>'+fm(r.rem)+'</b>',r.late>0.005?'<b class="lt">'+fm(r.late)+'</b>':'—',r.next?fd(r.next.date)+'<small class="num">'+fm(r.next.due)+'</small>':'—',stChip(x)+endBtns(x)+(r.iss.length?` <span class="ch warn" title="${esc(r.iss.join('، '))}">ناقص</span>`:'')]}});
     S.pm={title:ctTitle(MSV(S.f.s)),sub:'المشروع: '+(MSV(S.f.p).length?esc(pname(S.f.p)):'الكل')+(S.f.q?' — بحث: '+esc(S.f.q):''),cols:CCOLS,rows:rws};
-  S.pm.foot=[list.length+' عقدًا','','','','','',fm(sum(list,x=>x.r.total||0)),fm(sum(list,x=>x.r.paid||0)),fm(sum(list,x=>x.r.rem>0?x.r.rem:0)),'',''];S.pm.footSpan=0;
-  const avRows=AV?AV.map(o=>{const l=o.i.last;return{cells:['<b>'+esc(o.p.name)+'</b>','<b>'+esc(o.u.no)+'</b>',esc(o.u.owner)||'—',l?esc(l.c.tenant)||'—':'لم تؤجَّر بعد','—',l?fs_(l.c.end):'—','—','—','—','—',`<span class="ch">متاحة</span> <button class="btn sm p" data-a="rentUnit" data-p="${esc(o.pid)}" data-i="${esc(o.u.id)}">تأجير</button>`]}}):null;
-  if(AV){S.pm={title:'الوحدات المتاحة',sub:'المشروع: '+(MSV(S.f.p).length?esc(pname(S.f.p)):'الكل'),cols:CCOLS,rows:avRows,foot:[AV.length+' وحدة','','','','','','','','','',''],footSpan:0}}
+  S.pm.foot=[list.length+' عقدًا','','','','','',fm(sum(list,x=>x.r.total||0)),fm(sum(list,x=>x.r.paid||0)),fm(sum(list,x=>x.r.rem>0?x.r.rem:0)),fm(sum(list,x=>x.r.late>0?x.r.late:0)),'',''];S.pm.footSpan=0;
+  const avRows=AV?AV.map(o=>{const l=o.i.last;return{cells:['<b>'+esc(o.p.name)+'</b>','<b>'+esc(o.u.no)+'</b>',esc(o.u.owner)||'—',l?esc(l.c.tenant)||'—':'لم تؤجَّر بعد','—',l?fs_(l.c.end):'—','—','—','—','—','—',`<span class="ch">متاحة</span> <button class="btn sm p" data-a="rentUnit" data-p="${esc(o.pid)}" data-i="${esc(o.u.id)}">تأجير</button>`]}}):null;
+  if(AV){S.pm={title:'الوحدات المتاحة',sub:'المشروع: '+(MSV(S.f.p).length?esc(pname(S.f.p)):'الكل'),cols:CCOLS,rows:avRows,foot:[AV.length+' وحدة','','','','','','','','','','',''],footSpan:0}}
   return `<h1>العقود</h1><p class="sub">انقر على أي عقد لعرض ملفه الكامل وأقساطه ودفعاته. يُخصَّص المسدد للأقساط الأقدم أولًا.</p>
 <div class="bar">${msel('f.p',PL(),'كل المشاريع')}
 ${msel('f.s',MSopts(SLAB),'كل الحالات')}
