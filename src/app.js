@@ -11,14 +11,14 @@ let TODAY=todayNow();
 window.addEventListener('focus',()=>{const t=todayNow();if(t!==TODAY){TODAY=t;render()}});
 const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 const S={setTab:'g',db:{v:1,projects:{},settings:{mode:'total'}},view:'dash',f:{p:'',s:'',q:''},due:{p:'',cs:'',mode:'exp',s:'open',from:'',to:'',m:'',g:'tenant',q:''},flow:{p:'',cs:'',mode:'exp',s:'all',from:'',to:'',m:'',g:'month',q:''},av:{p:'',q:'',s:'avail'},en:{p:'',q:''},rc:null,ren:{p:'',win:'u90',q:''},ow:{q:''},pr:{q:''},cur:null,ed:null,imp:null,dir:'',pm:null};
-let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',3200)};
+let tt;const toast=m=>{if(S&&S._roBlk&&Date.now()-S._roBlk<900&&!/صلاحية|الموافقات|مرفق|سلسلة|الاعتماد/.test(String(m)))return;const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',3200)};
 function arm(b,fn){if(b.dataset.armed){fn();return}b.dataset.t=b.textContent;b.dataset.armed=1;b.textContent='اضغط للتأكيد';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=b.dataset.t}},3000)}
 
 /* ---------- التخزين ---------- */
 let dirty=false,st=null;
 let lastFlush=0;
 const SAVE_MS=()=>{const m=Number(S.db?.settings?.saveEvery);return(isFinite(m)&&m>=0?m:5)*60e3};
-function persist(){if(S.cl&&S.cl.ro){toast('حسابك لا يملك صلاحية التعديل المباشر: لم تُحفظ هذه العملية');if(S.cl.base&&!S._ropt){S.db=normalize(structuredClone(S.cl.base));setTimeout(render,0)}return}try{auRun()}catch(e){window.__auErr=String(e.stack)}dirty=true;clearTimeout(st);const w=Math.max(250,lastFlush+SAVE_MS()-Date.now());st=setTimeout(flush,w)}
+function persist(){if(S.cl&&S.cl.ro){S._roBlk=Date.now();toast('حسابك لا يملك صلاحية التعديل المباشر: لم تُحفظ هذه العملية');if(S.cl.base&&!S._ropt){S.db=normalize(structuredClone(S.cl.base));setTimeout(render,0)}return}try{auRun()}catch(e){window.__auErr=String(e.stack)}dirty=true;clearTimeout(st);const w=Math.max(250,lastFlush+SAVE_MS()-Date.now());st=setTimeout(flush,w)}
 async function flush(){if(!dirty)return;dirty=false;lastFlush=Date.now();try{await native.save(S.db)}catch(e){dirty=true;toast('تعذّر الحفظ على القرص: '+(e.message||e))}
   if(S.cl&&S.cl.on&&!S.cl.ro&&S.cl.base)await clPush()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty){clearTimeout(st);flush()}});

@@ -48,7 +48,7 @@ function mtForm(id){
       if(apprMode('mt_quote')){
         if(x)return 'لا يمكن تعديل الطلب مباشرة. استخدم «طلب إقفال» أو راجع مدير المشروع';
         const cx0=mtCtx(o.pid,o.unit);
-        apSubmit('mt_quote',o.pid,'عرض سعر '+(o.cat||mtKindL({kind:o.kind}))+' — وحدة '+o.unit,Number(o.cost)||0,{req:{id:'m'+uid(),pid:o.pid,unit:o.unit,kind:o.kind,cat:o.cat,prio:o.prio,date:o.date||iso(TODAY),desc:o.desc,payer:o.payer,cost:Number(o.cost)||0,due:o.payer==='tenant'?o.due:'',vendor:o.vendor,vphone:o.vphone,owner:o.owner||cx0.owner||'',tenant:o.tenant||cx0.tenant||''}},o.files,true);return}
+        apSubmit('mt_quote',o.pid,'عرض سعر '+(o.cat||mtKindL({kind:o.kind}))+' — وحدة '+o.unit,Number(o.cost)||0,{req:{id:'m'+uid(),pid:o.pid,unit:o.unit,kind:o.kind,cat:o.cat,prio:o.prio,date:o.date||iso(TODAY),desc:o.desc,payer:o.payer,cost:Number(o.cost)||0,due:o.payer==='tenant'?o.due:'',vendor:o.vendor,vphone:o.vphone,owner:o.owner||cx0.owner||'',tenant:o.tenant||cx0.tenant||''}},o.files);return}
       const cx=mtCtx(o.pid,o.unit),r=x||{id:'m'+uid(),no:(S.db.settings.nextMaint||1),notes:[],pays:[],created:iso(TODAY)};
       if(!x){S.db.settings.nextMaint=r.no+1}
       const old=x?x.status:null;

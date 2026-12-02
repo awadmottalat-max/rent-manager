@@ -698,3 +698,6 @@ insert into public.approval_chains(kind, role, steps) values
  ('analysis','accountant',array['admin']),
  ('analysis','officer',array['accountant','admin'])
 on conflict (kind, role) do nothing;
+
+-- 1.61.0: المرفقات إلزامية لكل أنواع الطلبات (إرسال وإعادة إرسال واعتماد)
+-- (انظر تعريفات appr_submit / appr_resubmit / appr_decide المحدَّثة في قاعدة البيانات: v_need أُلغي، وتُرفض الطلبات بلا مرفقات بالخطأ FILES_REQUIRED)

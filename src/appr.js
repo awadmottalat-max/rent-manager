@@ -161,7 +161,7 @@ ${rtn}${apDetail(r)}
 <h3>مراحل الاعتماد</h3><p>${apChain(r)}</p>
 <h3>المرفقات${r.status==='pending'?'':' <small class="mut">(تُحذف من السحابة بعد الاعتماد أو الرفض)</small>'}</h3><p>${files}</p>
 <h3>السجل</h3><table class="t"><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>ملاحظة</th></tr></thead><tbody>${logs}</tbody></table>
-<div class="acts">${can?`<button class="btn p" data-a="apOk" data-i="${esc(r.id)}">اعتماد</button>${S.cl.role==='admin'&&r.chain.length-r.step>1?`<button class="btn" data-a="apOkAll" data-i="${esc(r.id)}">اعتماد نهائي (يتخطى المراحل)</button>`:''}<button class="btn dng" data-a="apNo" data-i="${esc(r.id)}">رفض</button>`:''}${can?`<button class="btn" data-a="apRet" data-i="${esc(r.id)}">إرجاع للتعديل</button>`:''}${r.status==='returned'&&apMine(r)?`<button class="btn p" data-a="apEdit" data-i="${esc(r.id)}">تعديل وإعادة الإرسال</button>`:''}${(r.status==='pending'||r.status==='returned')&&apMine(r)?`<button class="btn dng" data-a="apCancel" data-i="${esc(r.id)}">سحب الطلب</button>`:''}</div></div>`;
+<div class="acts">${can&&!(r.files||[]).length?'<p class="mut" style="color:#14234b;font-weight:700">⚠ لا مرفقات في هذا الطلب: لا يمكن اعتماده. أرجعه لمقدّمه ليرفق المستندات.</p>':''}${can?`<button class="btn p" data-a="apOk" data-i="${esc(r.id)}"${(r.files||[]).length?'':' disabled title="لا يُعتمد بلا مرفقات"'}>اعتماد</button>${S.cl.role==='admin'&&r.chain.length-r.step>1?`<button class="btn" data-a="apOkAll" data-i="${esc(r.id)}">اعتماد نهائي (يتخطى المراحل)</button>`:''}<button class="btn dng" data-a="apNo" data-i="${esc(r.id)}">رفض</button>`:''}${can?`<button class="btn" data-a="apRet" data-i="${esc(r.id)}">إرجاع للتعديل</button>`:''}${r.status==='returned'&&apMine(r)?`<button class="btn p" data-a="apEdit" data-i="${esc(r.id)}">تعديل وإعادة الإرسال</button>`:''}${(r.status==='pending'||r.status==='returned')&&apMine(r)?`<button class="btn dng" data-a="apCancel" data-i="${esc(r.id)}">سحب الطلب</button>`:''}</div></div>`;
   if(!$('#stm').open)$('#stm').showModal();
 }
 async function apReturn(id,note){
@@ -171,7 +171,7 @@ async function apReturn(id,note){
 }
 async function apDecide(id,ok,note,all){
   const r=await native.cloud('apprDecide',id,ok,note,all);
-  if(!r.ok){toast('تعذّر: '+({FORBIDDEN:'لا تملك صلاحية هذه المرحلة',NOT_PENDING:'الطلب لم يعد معلّقًا',SELF_APPROVE:'لا يمكنك اعتماد طلبك بنفسك',NOTE_REQUIRED:'اكتب سبب الرفض'}[r.e]||r.m));return}
+  if(!r.ok){toast('تعذّر: '+({FORBIDDEN:'لا تملك صلاحية هذه المرحلة',NOT_PENDING:'الطلب لم يعد معلّقًا',SELF_APPROVE:'لا يمكنك اعتماد طلبك بنفسك',NOTE_REQUIRED:'اكتب سبب الرفض',FILES_REQUIRED:'لا يُعتمد طلب بلا مرفقات: أرجعه لمقدّمه ليرفق المستندات'}[r.e]||r.m));return}
   const rq=S.ap.list.find(x=>x.id===id);
   if(!ok&&rq)native.cloud('apprClean',(rq.files||[]).map(f=>f.path));
   toast(ok?(r.v==='approved'?'اعتُمد نهائيًا وسيُسجَّل تلقائيًا':'تم الاعتماد وانتقل للمرحلة التالية'):'رُفض الطلب');
@@ -189,7 +189,7 @@ function mtCloseForm(id){
       if(!o.done)return 'أدخل تاريخ الإنجاز';if(!numOk(o.cost)||!(Number(o.cost)>=0))return 'التكلفة غير صحيحة';
       const paid=o.paid==='1';
       if(paid){if(!(+o.amount>0))return 'أدخل مبلغ المدفوع';if(!o.pdate)return 'أدخل تاريخ السداد';if(!(o.files||[]).length)return 'المرفقات إلزامية عند السداد'}
-      apSubmit('mt_close',x.pid,'إقفال طلب صيانة رقم '+x.no+' — وحدة '+x.unit,paid?+o.amount:(Number(o.cost)||0),{id:x.id,done:o.done,cost:Number(o.cost)||0,paid,note:o.note||'',pay:paid?{id:'q'+uid(),date:o.pdate,amount:+o.amount,note:o.note||''}:null},o.files,!paid);return}});
+      apSubmit('mt_close',x.pid,'إقفال طلب صيانة رقم '+x.no+' — وحدة '+x.unit,paid?+o.amount:(Number(o.cost)||0),{id:x.id,done:o.done,cost:Number(o.cost)||0,paid,note:o.note||'',pay:paid?{id:'q'+uid(),date:o.pdate,amount:+o.amount,note:o.note||''}:null},o.files);return}});
 }
 
 /* ---------- عرض تفاصيل الطلب قبل القرار ---------- */
