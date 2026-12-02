@@ -6,8 +6,8 @@ async function build(model){
   const wb=new ExcelJS.Workbook();wb.creator='Kathib';wb.created=new Date();
   for(const sh of model.sheets){
     const ws=wb.addWorksheet(String(sh.name||'تقرير').replace(/[\\\/?*\[\]:]/g,' ').slice(0,31),{properties:{tabColor:{argb:'FFB8975A'}},views:[{rightToLeft:true,state:'frozen',ySplit:4,showGridLines:false}],
-      pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9,margins:{left:.4,right:.4,top:.5,bottom:.5,header:.2,footer:.2}},
-      headerFooter:{oddFooter:'&Cصفحة &P من &N'}});
+      pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9,horizontalCentered:true,margins:{left:.55,right:.55,top:.7,bottom:.75,header:.3,footer:.3}},
+      headerFooter:{oddFooter:'&Rكثيب لإدارة الأملاك والمرافق&Cصفحة &P من &N&L&D'}});
     const cols=sh.cols,N=Math.max(1,cols.length);
     const t=ws.addRow([sh.title||'']);
     t.getCell(1).value=sh.title||'';ws.mergeCells(1,1,1,N);t.getCell(1).font={bold:true,size:16,color:{argb:ACC}};t.getCell(1).alignment={horizontal:'right',vertical:'middle'};t.height=28;
@@ -35,6 +35,13 @@ async function build(model){
     cols.forEach((c,i)=>{let w=String(c.h).length+4;for(const r of sh.rows){if(r.grp)continue;const v=r.cells[i];const l=typeof v==='number'?12:Math.min(60,String(v??'').split('\n').reduce((a,b)=>Math.max(a,b.length),0));if(l+3>w)w=l+3}ws.getColumn(i+1).width=Math.min(c.max||46,Math.max(c.min||9,w))});
     if(!hasGrp&&sh.rows.length)ws.autoFilter={from:{row:4,column:1},to:{row:4,column:N}};
     ws.headerFooter.oddHeader='';ws.pageSetup.printTitlesRow='4:4';
+    /* لمسة الفخامة: خلفية عنوان كريمية، وإطار ذهبي (الورقة من اليمين لليسار فيُعكَس اتجاه اليمين/اليسار) */
+    const last=ws.rowCount,CREAM='FFFBF7EE',frm={style:'medium',color:{argb:GOLD}};
+    for(let r=1;r<=3;r++)for(let c=1;c<=N;c++){const cell=ws.getCell(r,c);cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:CREAM}}}
+    for(let c=1;c<=N;c++){const cell=ws.getCell(3,c);cell.border={...(cell.border||{}),bottom:{style:'medium',color:{argb:GOLD}}}}
+    for(let r=1;r<=last;r++)for(let c=1;c<=N;c++){const cell=ws.getCell(r,c),b={...(cell.border||{})};
+      if(r===1)b.top=frm;if(r===last)b.bottom=frm;if(c===1)b.left=frm;if(c===N)b.right=frm;cell.border=b}
+    ws.pageSetup.printArea=`A1:${ws.getColumn(N).letter}${last}`;
   }
   return Buffer.from(await wb.xlsx.writeBuffer());
 }

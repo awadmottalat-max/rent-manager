@@ -116,7 +116,7 @@ if(!lock)app.quit();else{
     ipcMain.handle('print:pdf',async(_e,name,ft)=>{
       const r=await dialog.showSaveDialog(win,{defaultPath:name,filters:[{name:'PDF',extensions:['pdf']}]});
       if(r.canceled)return null;
-      const pdf=await win.webContents.printToPDF(PDF_OPT(ft));
+      let pdf;win.setBackgroundColor('#ffffff');try{pdf=await win.webContents.printToPDF(PDF_OPT(ft))}finally{win.setBackgroundColor('#edf0f3')}
       fs.writeFileSync(r.filePath,pdf);return r.filePath;
     });
     ipcMain.handle('report:save',async(_e,html,sub,name)=>{

@@ -81,14 +81,14 @@ function T(cols,rws,o={}){
     return `<tr class="${(r.cls||'')+zc}"${pr?'':(r.attrs||'')}>${out}</tr>`}).join('');
   const fsp=o.footSpan?o.footSpan-1:0,fcells=o.foot?(pr?o.foot.slice(0,N-fsp):o.foot.concat(Array(Math.max(0,N-fsp-o.foot.length)).fill(''))):null;
   const foot=o.foot?`<tfoot><tr>${fcells.map((h,i)=>o.footSpan&&i===0?`<td colspan="${o.footSpan}">${h}</td>`:`<td class="${cs[i+(o.footSpan?o.footSpan-1:0)]?.k||''}">${h}</td>`).join('')}</tr></tfoot>`:'';
-  return `<div class="${pr?'':'tw'}"><table><thead><tr>${cs.map(c=>`<th class="${c.k||''}">${c.h}</th>`).join('')}</tr></thead><tbody>${rws.length?body:`<tr><td colspan="${N}" class="empty">لا توجد بيانات مطابقة.</td></tr>`}</tbody>${foot}</table></div>`;
+  return `<div class="${pr?'':'tw'}"><table${pr&&N>=9?' class="wide"':''}><thead><tr>${cs.map(c=>`<th class="${c.k||''}">${c.h}</th>`).join('')}</tr></thead><tbody>${rws.length?body:`<tr><td colspan="${N}" class="empty">لا توجد بيانات مطابقة.</td></tr>`}</tbody>${foot}</table></div>`;
 }
 const open_=x=>` data-a="open" data-p="${esc(x.pid)}" data-c="${esc(x.c.id)}"`;
 
 /* ---------- الطباعة بالشعار ---------- */
 function docHtml({title,sub,body,land}){
   const now=new Date(),dt=iso(todayNow())+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
-  return `<div class="doc ${land?'land':''}"><div class="lh"><img src="assets/logo.svg" alt="كثيب"><div class="tt"><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="meta">${(typeof curApp==='function'&&S.app&&S.app!=='home')?'<b>'+curApp().l+'</b><br>':''}${dt}</div></div>${body}<div class="pf">Kathib Property &amp; Facilities mng. — ${dt}</div></div>`;
+  return `<div class="doc ${land?'land':''}"><div class="pframe" aria-hidden="true"></div><div class="lh"><img src="assets/logo.svg" alt="كثيب"><div class="tt"><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="meta">${(typeof curApp==='function'&&S.app&&S.app!=='home')?'<b>'+curApp().l+'</b><br>':''}${dt}</div></div>${body}<div class="pf"><i></i><span>Kathib Property &amp; Facilities mng. — ${dt}</span><i></i></div></div>`;
 }
 async function printArea(html,pdfName){
   const done=()=>{document.body.classList.remove('pr');$('#printarea').innerHTML=''};
@@ -743,7 +743,7 @@ function printDoc(k,pdf){
   if(k==='list'){if(S.view==='due'||S.view==='flow'){const D=S.view==='due'?S.due:S.flow;D.print=true;S.pm=dueModel(rowsI(),D);D.print=false}html=listDoc();name=safe(S.pm.title)+'.pdf'}
   else if(k==='contract'){const x=cur();if(!x)return;html=contractDoc(x);name='contract-'+safe(x.c.unit)+'.pdf'}
   else if(k==='owner'){html=docHtml({title:'كشف حساب مالك: '+esc(S.on),sub:'بتاريخ '+iso(TODAY),body:ownerBody(S.on,true)});name='statement-'+safe(S.on)+'.pdf'}
-  else if(k==='proj'){const p=P()[S.pj];html=docHtml({title:'وحدات مشروع: '+esc(p.name),sub:esc(p.address||''),body:projUnits(S.pj,true)});name='units-'+safe(p.name)+'.pdf'}
+  else if(k==='proj'){const p=P()[S.pj];html=docHtml({title:'وحدات مشروع: '+esc(p.name),sub:esc(p.address||''),land:true,body:projUnits(S.pj,true)});name='units-'+safe(p.name)+'.pdf'}
   printArea(html,pdf?name:null);
 }
 
