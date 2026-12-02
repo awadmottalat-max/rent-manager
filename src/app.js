@@ -889,3 +889,10 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('click',e=>{if(S._ms&&!e.target.closest('.ms')){S._ms='';document.querySelectorAll('.ms.open').forEach(x=>x.classList.remove('open'))}});
 document.addEventListener('input',e=>{const i=e.target;if(!i.classList||!i.classList.contains('mss'))return;const q=i.value.trim().toLowerCase();i.closest('.msp').querySelectorAll('.msl label').forEach(l=>l.style.display=!q||l.textContent.toLowerCase().includes(q)?'':'none')});
+
+;(function(){const A=document.querySelector('.app');if(!A)return;
+const set=v=>{A.classList.toggle('nosb',v);try{localStorage.setItem('kathib.sb',v?'1':'0')}catch{}};
+try{if(localStorage.getItem('kathib.sb')==='1')A.classList.add('nosb')}catch{}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#sbtg'))set(!A.classList.contains('nosb'))});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&(e.key==='b'||e.key==='B'||e.key==='ذ')){e.preventDefault();set(!A.classList.contains('nosb'))}});
+})();

@@ -737,3 +737,12 @@ h1{font-weight:700}h2,h3{font-weight:600}
 .tw thead th{border-inline-start:1px solid #dde7f6}.tw thead th:first-child{border-inline-start:0}
 @media print{.doc tr.grp.pj td{padding:5px 12px!important}}
 td b.lt{color:#14234b;background:#e4eeff;padding:1px 8px;border-radius:7px;display:inline-block}
+
+/* 1.62 — قائمة جانبية قابلة للإخفاء */
+.side{transition:width .25s ease,padding .25s ease,opacity .2s ease;overflow:hidden}
+.app.nosb .side{width:0;padding:0;opacity:0;pointer-events:none;box-shadow:none}
+.sbtg{flex:none;width:42px;height:42px;border-radius:12px;border:1px solid #d9c9a3;background:linear-gradient(180deg,#fff,#f3f6fb);color:#14234b;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px #14234b14;margin-inline-end:10px}
+.sbtg svg{width:21px;height:21px}.sbtg:hover{background:#14234b;color:#fff;border-color:#14234b}
+.app.nosb .sbtg{background:#14234b;color:#fff;border-color:#c8a45a}
+.topbar{align-items:center}
+@media print{.sbtg{display:none!important}}
