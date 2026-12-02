@@ -95,10 +95,10 @@ ${(x.notes||[]).length?`<ul class="mtl">${[...x.notes].reverse().map(n=>`<li><sm
 const mtRefresh=()=>{persist();render();if($('#stm').open&&S.mtId&&mtById(S.mtId))mtDlg(S.mtId)};
 function mtPayForm(id){
   const x=mtById(id);if(!x)return;
-  formDlg({title:'تسجيل سداد من المستأجر — طلب '+x.no,save:'تسجيل',vals:{date:iso(TODAY),amount:mtRem(x)||''},fields:[{k:'date',l:'تاريخ السداد',t:'date'},{k:'amount',l:'المبلغ',t:'number'},SAPF,{k:'note',l:'ملاحظة / رقم الحوالة',full:1},attF()],
+  formDlg({title:'تسجيل سداد من المستأجر — طلب '+x.no,save:'تسجيل',vals:{date:iso(TODAY),amount:mtRem(x)||'',method:'حوالة'},fields:[{k:'date',l:'تاريخ السداد',t:'date'},{k:'amount',l:'المبلغ',t:'number'},{k:'method',l:'نوع السداد',t:'select',opts:[['حوالة','حوالة'],['نقدًا','نقدًا'],['شبكة','شبكة'],['شيك','شيك']]},SAPF,{k:'note',l:'ملاحظة / رقم الحوالة',full:1},attF()],
     onSave:o=>{const a=+o.amount;if(!(a>0))return 'أدخل مبلغًا صحيحًا';if(!o.date)return 'أدخل تاريخ السداد';if(apprMode('mt_pay')||attReq()){if(!(o.files||[]).length)return 'المرفقات إلزامية (إيصال السداد)'}
-if(apprMode('mt_pay')){apSubmit('mt_pay',x.pid,'سداد صيانة — طلب '+x.no+' وحدة '+x.unit,a,{id:x.id,pay:{id:'q'+uid(),date:o.date,amount:a,note:o.note,sap:o.sap||''}},o.files);return}
-const nq='q'+uid();(x.pays=x.pays||[]).push({id:nq,rno:nextRno(),date:o.date,amount:a,note:o.note,sap:o.sap||'',files:(o.files||[]).length?o.files:undefined});mtLog(x,'سداد من المستأجر: '+fm(a));mtRefresh();toast('تم تسجيل السداد');setTimeout(()=>mtDlg(id),60);setTimeout(()=>askReceipt(0,0,0,()=>mtReceipt(id,nq)),160)}});
+if(apprMode('mt_pay')){apSubmit('mt_pay',x.pid,'سداد صيانة — طلب '+x.no+' وحدة '+x.unit,a,{id:x.id,pay:{id:'q'+uid(),date:o.date,amount:a,note:o.note,method:o.method,sap:o.sap||''}},o.files);return}
+const nq='q'+uid();(x.pays=x.pays||[]).push({id:nq,rno:nextRno(),date:o.date,amount:a,note:o.note,method:o.method,sap:o.sap||'',files:(o.files||[]).length?o.files:undefined});mtLog(x,'سداد من المستأجر: '+fm(a));mtRefresh();toast('تم تسجيل السداد');setTimeout(()=>mtDlg(id),60);setTimeout(()=>askReceipt(0,0,0,()=>mtReceipt(id,nq)),160)}});
   setTimeout(()=>$('#ff_amount')?.focus(),90);
 }
 function mtWaForm(id){

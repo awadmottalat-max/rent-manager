@@ -20,8 +20,8 @@ ${ps.length?T([{h:'التاريخ',k:'d'},{h:'البند',k:'t'},{h:'المبل�
 }
 function feePayForm(amount){
   const x=curX();if(!x)return;const pid=x.pid,cid=x.c.id;
-  formDlg({title:'تسجيل سداد رسوم الإدارة — '+esc(x.c.unit)+' / '+esc(x.c.tenant),save:'تسجيل',vals:{date:iso(TODAY),amount:amount??''},
-    fields:[...(x.f.ls.total>0?[{k:'item',l:'البند',t:'select',opts:[['mg','رسوم إدارة الأملاك'],['ls','رسوم عقد الإيجار']],full:1}]:[]),{k:'date',l:'تاريخ السداد',t:'date'},{k:'amount',l:'المبلغ',t:'number'},{k:'method',l:'طريقة الدفع',t:'select',opts:[['','—'],['نقدًا','نقدًا'],['حوالة بنكية','حوالة بنكية'],['شيك','شيك'],['شبكة','شبكة / بطاقة']]},SAPF,{k:'note',l:'ملاحظة / رقم الحوالة'},attF()],
+  formDlg({title:'تسجيل سداد رسوم الإدارة — '+esc(x.c.unit)+' / '+esc(x.c.tenant),save:'تسجيل',vals:{date:iso(TODAY),amount:amount??'',method:'حوالة'},
+    fields:[...(x.f.ls.total>0?[{k:'item',l:'البند',t:'select',opts:[['mg','رسوم إدارة الأملاك'],['ls','رسوم عقد الإيجار']],full:1}]:[]),{k:'date',l:'تاريخ السداد',t:'date'},{k:'amount',l:'المبلغ',t:'number'},{k:'method',l:'نوع السداد',t:'select',opts:[['حوالة','حوالة'],['نقدًا','نقدًا'],['شبكة','شبكة'],['شيك','شيك']]},SAPF,{k:'note',l:'ملاحظة / رقم الحوالة'},attF()],
     onSave:o=>{const a=+o.amount;if(!(a>0))return 'أدخل مبلغًا صحيحًا';if(!o.date)return 'أدخل تاريخ السداد';
       if(apprMode('fee_pay')||attReq()){if(!(o.files||[]).length)return 'المرفقات إلزامية: أرفق إيصال الحوالة أو صورة الشيك'}
       if(apprMode('fee_pay')){

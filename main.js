@@ -131,7 +131,12 @@ if(!lock)app.quit();else{
       finally{try{w2.destroy()}catch{}try{fs.unlinkSync(tmp)}catch{}}
     });
     ipcMain.handle('report:dir',()=>{const d=path.join(dataDir,'reports');fs.mkdirSync(d,{recursive:true});return shell.openPath(d)});
-    ipcMain.handle('print:now',(_e,a5)=>{win.webContents.print(a5?{printBackground:true,pageSize:'A5',landscape:true,margins:{marginType:'none'}}:{printBackground:true})});
+    ipcMain.handle('print:now',async(_e,a5)=>{
+      if(!a5){win.webContents.print({printBackground:true});return}
+      /* السند: يُولَّد PDF بمقاس A5 أفقي صحيح ويُفتح في قارئ النظام للطباعة (تفاديًا لتدوير الصفحة في نوافذ الطباعة) */
+      let pdf;win.setBackgroundColor('#ffffff');try{pdf=await win.webContents.printToPDF(PDF_OPT(false))}finally{win.setBackgroundColor('#edf0f3')}
+      const f=path.join(app.getPath('temp'),'kathib-receipt-'+Date.now()+'.pdf');fs.writeFileSync(f,pdf);await shell.openPath(f);
+    });
     ipcMain.handle('xlsx:build',async(_e,model)=>require('./src/xl.js').build(model));
     ipcMain.handle('path:show',(_e,p)=>shell.showItemInFolder(p));
     ipcMain.handle('template:save',async()=>{

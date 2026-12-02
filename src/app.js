@@ -94,7 +94,8 @@ async function printArea(html,pdfName){
   const done=()=>{document.body.classList.remove('pr');$('#printarea').innerHTML=''};
   const pa=$('#printarea');pa.toggleAttribute('data-noi18n',/class="(rcv|lease)/.test(html));pa.innerHTML=html;document.body.classList.add('pr');if(window.i18nApply)i18nApply(pa);
   if(pdfName){try{const f=await native.pdf(pdfName,!/class="(rcv|lease)/.test(html));if(f)toast('تم الحفظ')}finally{done()}}
-  else{window.addEventListener('afterprint',done,{once:true});setTimeout(done,180000);await native.print(html.includes('class="rcv"'))}
+  else if(html.includes('class="rcv"')){try{await native.print(true)}finally{done()}}
+  else{window.addEventListener('afterprint',done,{once:true});setTimeout(done,180000);await native.print(false)}
 }
 const safe=s=>String(s).replace(/[\\/:*?"<>|]/g,'_');
 const pbtn=(k,csv,xl,ex)=>`<span class="xgrp"><button class="btn" data-a="print" data-k="${k}">طباعة</button><button class="btn" data-a="pdf" data-k="${k}">حفظ PDF</button>${xl?`<button class="btn" data-a="${xl}">تصدير Excel</button>`:k==='list'?'<button class="btn" data-a="xlsx">تصدير Excel</button>':''}${csv?`<button class="btn" data-a="${csv}"${ex?' '+ex:''}>تصدير CSV</button>`:''}</span>`;
@@ -393,13 +394,13 @@ function receiptDoc(pid,cid,payId){
   return rcvDoc(pm,c.tenant,forTxt,esc(m)+(pm.note?' — '+esc(pm.note):''));
 }
 /* سندات قبض لبقية التطبيق: رسوم الخدمات والمياه، رسوم الإدارة، سداد الصيانة */
-const rcHow=pm=>esc(pm.method||'نقدًا')+((pm.note&&!/حسب ملف الاستيراد/.test(pm.note))?' — '+esc(pm.note):'');
-const rcTail=(full,rem)=>full?'':(rem>0.005?' — متبقي رسوم '+fm(rem)+' ريال':' — وبذلك سُدِّدت كاملة');
+const rcHow=pm=>[pm.method,(pm.note&&!/حسب ملف الاستيراد/.test(pm.note))?pm.note:''].filter(Boolean).map(esc).join(' ');
+const rcPre=(full,settle)=>full?'':settle?'متبقي ':'دفعة من ';
 function svReceipt(id,qid){
   const x=svById(id),pm=x&&(x.pays||[]).find(z=>z.id===qid);if(!pm)return null;ensureRno(pm);
   const ps=[...(x.pays||[])].sort((a,b)=>String(a.date).localeCompare(String(b.date))),i=ps.findIndex(z=>z.id===qid),cum=r2(ps.slice(0,i+1).reduce((s,z)=>s+(+z.amount||0),0)),tot=+x.total||0,full=(+pm.amount)>=tot-0.01,rem=r2(tot-cum);
   const pr=(P()[x.pid]||{}).name||'',cx=mtCtx(x.pid,x.unit),from=pm.by==='tenant'?((cx.tenant||'المستأجر')+' نيابةً عن المالك '+(x.name||'')):(x.name||'');
-  const forTxt=(full?'':'دفعة من ')+svLab(x)+' '+x.year+' '+(x.name||'')+(x.unit===SV_CO_UNIT?'':' شقة '+x.unit)+' مشروع '+pr+rcTail(full,rem);
+  const forTxt=rcPre(full,cum>=tot-0.01)+svLab(x)+(x.unit===SV_CO_UNIT?'':' شقة '+x.unit)+' بمشروع '+pr;
   return rcvDoc(pm,from,forTxt,rcHow(pm));
 }
 function feeReceipt(pid,cid,payId){
@@ -407,14 +408,14 @@ function feeReceipt(pid,cid,payId){
   const L=(c.cfeePays||[]).some(z=>z.id===payId),arr=L?c.cfeePays:c.feePays,pm=(arr||[]).find(z=>z.id===payId);if(!pm)return null;ensureRno(pm);
   let f=null;try{f=Core.feeCalc(c,calc(c,MODE(),TODAY),TODAY)[L?'ls':'mg']}catch{}const tot=f?+f.total||0:0;
   const ps=[...arr].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))),i=ps.findIndex(z=>z.id===payId),cum=r2(ps.slice(0,i+1).reduce((s,z)=>s+(+z.amount||0),0)),full=tot>0&&(+pm.amount)>=tot-0.01,rem=r2(tot-cum);
-  const forTxt=(full?'':'دفعة من ')+(L?'رسوم عقد الإيجار':'رسوم إدارة الأملاك')+' شقة '+(c.unit||'')+' مشروع '+(p.name||'')+(tot>0?rcTail(full,rem):'');
+  const forTxt=rcPre(full,tot>0&&cum>=tot-0.01)+(L?'رسوم عقد الإيجار':'رسوم إدارة الأملاك')+' شقة '+(c.unit||'')+' بمشروع '+(p.name||'');
   return rcvDoc(pm,c.owner||c.tenant,forTxt,rcHow(pm));
 }
 function mtReceipt(id,qid){
   const x=mtById(id),pm=x&&(x.pays||[]).find(z=>z.id===qid);if(!pm)return null;ensureRno(pm);
   const ps=[...(x.pays||[])].sort((a,b)=>String(a.date).localeCompare(String(b.date))),i=ps.findIndex(z=>z.id===qid),cum=r2(ps.slice(0,i+1).reduce((s,z)=>s+(+z.amount||0),0)),tot=+mtCost(x)||0,full=tot>0&&(+pm.amount)>=tot-0.01,rem=r2(tot-cum);
   const pr=(P()[x.pid]||{}).name||'',cx=mtCtx(x.pid,x.unit);
-  const forTxt=(full?'':'دفعة من ')+'تكلفة '+mtKindL(x)+' طلب رقم '+x.no+' شقة '+x.unit+' مشروع '+pr+(tot>0?rcTail(full,rem).replace('متبقي رسوم','متبقي'):'');
+  const forTxt=rcPre(full,tot>0&&cum>=tot-0.01)+'تكلفة '+mtKindL(x)+' طلب رقم '+x.no+' شقة '+x.unit+' بمشروع '+pr;
   return rcvDoc(pm,cx.tenant||'المستأجر',forTxt,rcHow(pm));
 }
 
