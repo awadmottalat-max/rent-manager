@@ -191,6 +191,12 @@ ${f('كهرباء',inp('an_elec',a.elec,'number'))}${f('إنترنت',inp('an_ne
   if(!$('#frm').open)$('#frm').showModal();
   $('#an_save').onclick=()=>{const o=anCollect();if(!o.unit)return toast('أدخل رقم الوحدة');if(!(o.payment>0))return toast('أدخل قيمة الدفعة');
     o.files=attGet('an');attCommit();
+    if(S.cl&&S.cl.on&&S.cl.ro){ // حساب بلا صلاحية تعديل مباشر: يُرسل التحليل للاعتماد
+      if(o.id)return toast('لا يمكن تعديل التحليل مباشرة: ينشئه صاحب الصلاحية أو يُعاد إرساله من الموافقات');
+      if(!apprMode('analysis'))return toast('لا توجد سلسلة اعتماد للتحليل المالي لدورك. اطلب من المالك ضبطها من الإعدادات ← الأدوار وسلاسل الاعتماد');
+      const d0=String(o.date||iso(TODAY)).split('-');o.no=o.no||('H-'+(d0[2]||'')+(d0[1]||'')+(d0[0]||'')+'-'+Math.random().toString(36).slice(2,5).toUpperCase());o.id='n'+uid();
+      attCommit();$('#frm').close();
+      apSubmit('analysis',o.pid,'تحليل مالي — وحدة '+o.unit+(o.tenant?' / '+o.tenant:''),o.payment,{obj:o},o.files,true);return}
     if(!o.no){const d=String(o.date||iso(TODAY)).split('-'),pre='H-'+(d[2]||'')+(d[1]||'')+(d[0]||''),n=N_().filter(x=>String(x.no||'').startsWith(pre)).length+1;o.no=pre+n}
     if(o.id)Object.assign(N_().find(x=>x.id===o.id),o);else{o.id='n'+uid();N_().push(o)}
     persist();$('#frm').close();render();toast('تم حفظ التحليل')};

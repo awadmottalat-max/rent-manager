@@ -676,3 +676,25 @@ end $$;
 
 revoke all on function public.appr_return(uuid,text), public.appr_resubmit(uuid,text,numeric,jsonb,jsonb), public.appr_cancel(uuid) from public, anon;
 grant execute on function public.appr_return(uuid,text), public.appr_resubmit(uuid,text,numeric,jsonb,jsonb), public.appr_cancel(uuid) to authenticated;
+
+-- 1.60.0: نوع اعتماد «تحليل مالي» (analysis)
+create or replace function public.chain_save(p_kind text, p_role text, p_steps text[]) returns void
+language plpgsql security definer set search_path to '' as $$
+declare s text;
+begin
+  if public.my_role() <> 'admin' then raise exception 'FORBIDDEN' using errcode = '42501'; end if;
+  if p_kind not in ('rent_pay','svc_pay','mt_pay','other_pay','fee_pay','agreement','mt_quote','mt_close','contract','analysis') then raise exception 'BAD_KIND' using errcode = '22023'; end if;
+  if not exists(select 1 from public.roles where key = p_role) or p_role in ('admin','viewer') then raise exception 'BAD_ROLE' using errcode = '22023'; end if;
+  if p_steps is null or cardinality(p_steps) not between 1 and 8 then raise exception 'BAD_STEPS' using errcode = '22023'; end if;
+  foreach s in array p_steps loop
+    if s like 'u:%' then
+      if not exists(select 1 from public.profiles where user_id::text = substr(s,3)) then raise exception 'BAD_STEP' using errcode = '22023'; end if;
+    elsif not exists(select 1 from public.roles where key = s and key <> 'viewer') then raise exception 'BAD_STEP' using errcode = '22023'; end if;
+  end loop;
+  insert into public.approval_chains(kind, role, steps) values (p_kind, p_role, p_steps)
+  on conflict (kind, role) do update set steps = excluded.steps;
+end $$;
+insert into public.approval_chains(kind, role, steps) values
+ ('analysis','accountant',array['admin']),
+ ('analysis','officer',array['accountant','admin'])
+on conflict (kind, role) do nothing;

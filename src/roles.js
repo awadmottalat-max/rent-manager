@@ -1,6 +1,6 @@
 'use strict';
 /* إدارة الأدوار وسلاسل الاعتماد من داخل التطبيق (للمالك) — تُخزَّن في السحابة ويفرضها الخادم */
-const RC_KINDS=['contract','rent_pay','fee_pay','svc_pay','agreement','mt_quote','mt_close','mt_pay'];
+const RC_KINDS=['contract','rent_pay','fee_pay','svc_pay','agreement','analysis','mt_quote','mt_close','mt_pay'];
 const rcViews=()=>VIEWS.filter(([k])=>!['audit','approvals','help'].includes(k));
 const rcErr=r=>({ROLE_IN_USE:'الدور مستخدم لدى مستخدمين: انقلهم لدور آخر أولًا',BUILTIN:'لا يمكن حذف دور أساسي',FORBIDDEN:'للمالك فقط'})[r.m&&String(r.m).match(/ROLE_IN_USE|BUILTIN|FORBIDDEN/)?.[0]]||r.m||'تعذّر الحفظ';
 const rcMsg=(t,bad)=>{const e=$('#rcmsg');if(e){e.textContent=t;e.style.color=bad?'#c0392b':'#1f7a46'}};

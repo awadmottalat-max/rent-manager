@@ -1,6 +1,6 @@
 /* الموافقات: طلبات الاعتماد (محاسب ← مالك، موظف ← محاسب ← مالك…) وتطبيق المعتمد منها على البيانات */
 'use strict';
-const AP_KIND={rent_pay:'دفعة إيجار',svc_pay:'سداد رسوم / مياه / خدمات',mt_pay:'سداد صيانة',other_pay:'تحصيل آخر',fee_pay:'سداد رسوم عقد خارجي',agreement:'اتفاقية',contract:'عقد إيجار (جديد / تجديد)',mt_quote:'عرض سعر صيانة',mt_close:'إقفال طلب صيانة'};
+const AP_KIND={rent_pay:'دفعة إيجار',svc_pay:'سداد رسوم / مياه / خدمات',mt_pay:'سداد صيانة',other_pay:'تحصيل آخر',fee_pay:'سداد رسوم عقد خارجي',agreement:'اتفاقية',analysis:'تحليل مالي',contract:'عقد إيجار (جديد / تجديد)',mt_quote:'عرض سعر صيانة',mt_close:'إقفال طلب صيانة'};
 const AP_ST={pending:'بانتظار الاعتماد',approved:'معتمد',rejected:'مرفوض',cancelled:'ملغى',returned:'مُرجَع للتعديل'};
 Object.assign(S,{ap:{list:[],tab:'me',q:'',st:'',me:null,applying:false,fail:{}}});
 const apChainFor=kind=>{const c=(S.cl&&S.cl.chains||[]).find(x=>x.kind===kind&&x.role===S.cl.role);return c?c.steps:null};
@@ -93,6 +93,11 @@ function apDo(r){
     ensureUnit(q,c);if(pl.newUnit){const u=q.units.find(u=>normU(u.no)===normU(c.unit));if(u)Object.assign(u,pl.newUnit)}
     if(pl.ov){const oc=q.contracts.find(z=>z.id===pl.ov.cid);if(oc){let dt=pl.ov.date;if(!dt&&pl.ov.start)dt=iso(pd(pl.ov.start)-DAY);if(oc.start&&dt<oc.start)dt=oc.start;oc.exit={date:dt,reason:'تأجير الوحدة لمستأجر جديد قبل انتهاء العقد',note:'أُنهي تلقائيًا عند اعتماد عقد جديد للوحدة (المستأجر الجديد: '+c.tenant+')',waive:false,files:[]}}}
     q.contracts.push(c);S.db.projects[pl.pid]=q;persist();render();return true;
+  }
+  if(r.kind==='analysis'){
+    const o=pl.obj;if(!o)return false;if(N_().some(x=>x.id===o.id))return true;
+    const g={...o,ap:r.no,apBy:(r.log||[]).filter(l=>l.act==='approve').map(l=>l.name||apRoleL(l.role)||'').filter(Boolean).join('، '),apFiles:(r.files||[]).map(f=>f.name)};
+    N_().push(g);persist();render();return true;
   }
   if(r.kind==='agreement'){
     const o=pl.obj;if(!o)return false;if(A_().some(x=>x.id===o.id))return true;
