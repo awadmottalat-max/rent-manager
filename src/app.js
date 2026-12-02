@@ -274,7 +274,7 @@ function instTable(x,print){
 }
 function payTable(c,print,del){
   const ps=[...(c.payments||[])].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
-  return T([{h:'سند',k:'d'},{h:'تاريخ التحصيل',k:'d'},{h:'المبلغ',k:'n'},{h:'استحقاق من',k:'d'},{h:'استحقاق إلى',k:'d'},{h:'ساب',k:'t'},{h:'ملاحظة',k:'t'},...(del?[{h:'',k:'ac'}]:[])],ps.map(p=>({cells:[p.rno?String(p.rno).padStart(5,'0'):'—',p.date?fs_(p.date):'غير محدد',fm(p.amount),fs_(p.from),fs_(p.to),esc(p.sap)||'—',esc([p.method,p.note].filter(Boolean).join(' — '))||'—',...(del?[(p.rno?`<button class="btn sm" data-a="rcOne" data-i="${esc(p.id)}">سند</button> `:`<button class="btn sm" data-a="rcOne" data-i="${esc(p.id)}">سند</button> `)+`<button class="btn sm" data-a="payAtt" data-i="${esc(p.id)}" title="مرفقات الدفعة">📎${(p.files||[]).length?' '+p.files.length:''}</button> <button class="btn dng sm" data-a="delPay" data-i="${esc(p.id)}">حذف</button>`]:[])]})),{print,foot:['','الإجمالي',fm(sum(ps,p=>+p.amount||0)+(+c.extra||0)),'','','',+c.extra?'يشمل سداد إضافي '+fm(c.extra):'',...(del?['']:[])]});
+  return T([{h:'سند',k:'d'},{h:'تاريخ التحصيل',k:'d'},{h:'المبلغ',k:'n'},{h:'استحقاق من',k:'d'},{h:'استحقاق إلى',k:'d'},{h:'رقم القيد',k:'t'},{h:'ملاحظة',k:'t'},...(del?[{h:'',k:'ac'}]:[])],ps.map(p=>({cells:[p.rno?String(p.rno).padStart(5,'0'):'—',p.date?fs_(p.date):'غير محدد',fm(p.amount),fs_(p.from),fs_(p.to),esc(p.sap)||'—',esc([p.method,p.note].filter(Boolean).join(' — '))||'—',...(del?[(p.rno?`<button class="btn sm" data-a="rcOne" data-i="${esc(p.id)}">سند</button> `:`<button class="btn sm" data-a="rcOne" data-i="${esc(p.id)}">سند</button> `)+`<button class="btn sm" data-a="payAtt" data-i="${esc(p.id)}" title="مرفقات الدفعة">📎${(p.files||[]).length?' '+p.files.length:''}</button> <button class="btn dng sm" data-a="delPay" data-i="${esc(p.id)}">حذف</button>`]:[])]})),{print,foot:['','الإجمالي',fm(sum(ps,p=>+p.amount||0)+(+c.extra||0)),'','','',+c.extra?'يشمل سداد إضافي '+fm(c.extra):'',...(del?['']:[])]});
 }
 function attSummary(c){
   const g=[['العقد',c.files||[]],...(c.payments||[]).filter(p=>(p.files||[]).length).map(p=>['دفعة '+(p.rno?String(p.rno).padStart(5,'0'):''),p.files]),...(c.exit?.files||[]).length?[['الإنهاء',c.exit.files]]:[]];
@@ -338,10 +338,11 @@ function payForm(pid,cid,amount,instNo){
   const opts=[['','— دفعة خارج الجدول (أدخل الفترة يدويًا) —'],...I.map((it,k)=>[String(k),'الدفعة '+it.n+' — '+(it.date!=null?iso(it.date):'—')+' — '+(it.status==='paid'?'مسددة':it.status==='partial'?'المتبقي '+fm(it.due):'مستحقة '+fm(it.amount))])];
   formDlg({title:'تسجيل دفعة — '+esc(c.unit)+' / '+esc(c.tenant),save:'تسجيل الدفعة',vals:{inst:idx>=0?String(idx):'',date:iso(TODAY),amount:(amount!==undefined&&amount!==null&&amount!=='')?amount:(idx>=0?dueOf(idx):''),from:d0.from,to:d0.to},
     fields:[...(I.length?[{k:'inst',l:'الدفعة المستحقة (تُعبّأ الفترة والمبلغ منها تلقائيًا)',t:'select',opts,full:1}]:[]),{k:'date',l:'تاريخ التحصيل',t:'date'},{k:'amount',l:'المبلغ',t:'number'},{k:'from',l:'استحقاق الدفعة من',t:'date'},{k:'to',l:'استحقاق الدفعة إلى',t:'date'},
-      {k:'method',l:'طريقة الدفع',t:'select',opts:[['','—'],['نقدًا','نقدًا'],['حوالة بنكية','حوالة بنكية'],['شيك','شيك'],['شبكة','شبكة / بطاقة'],['منصة إيجار','منصة إيجار']]},{k:'note',l:'رقم الحوالة / ملاحظة'},{k:'sap',l:'رقم قيد ساب SAP (اختياري)'},
-      {k:'files',l:'المرفقات (إيصال الحوالة، صورة الشيك…)',t:'files'}],
+      {k:'method',l:'طريقة الدفع',t:'select',opts:[['','—'],['نقدًا','نقدًا'],['حوالة بنكية','حوالة بنكية'],['شيك','شيك'],['شبكة','شبكة / بطاقة'],['منصة إيجار','منصة إيجار']]},{k:'note',l:'رقم الحوالة / ملاحظة'},SAPF,
+      {...attF(),l:attReq()?'المرفقات (إلزامية: إيصال الحوالة، صورة الشيك…)':'المرفقات (اختيارية للمدير)'}],
     onSave:o=>{const a=+o.amount;if(!(a>0))return 'أدخل مبلغًا صحيحًا';if(!o.date)return 'أدخل تاريخ التحصيل';
       if(o.from&&o.to&&o.to<o.from)return 'نهاية فترة الاستحقاق قبل بدايتها';
+      if(attReq()&&!(o.files||[]).length)return 'المرفقات إلزامية: أرفق إيصال الحوالة أو صورة الشيك';
       if(apprMode('rent_pay')){if(!(o.files||[]).length)return 'المرفقات إلزامية: أرفق إيصال الحوالة أو صورة الشيك';
         const k0=o.inst===''||o.inst==null?null:+o.inst;
         apSubmit('rent_pay',pid,'دفعة إيجار — وحدة '+c.unit+' / '+c.tenant,a,{pid,cid,pay:{id:'i'+uid(),date:o.date,amount:a,from:o.from,to:o.to,method:o.method,note:o.note,sap:o.sap,inst:k0!=null&&I[k0]?I[k0].n:undefined}},o.files);return}

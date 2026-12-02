@@ -17,7 +17,7 @@ const feeSetOwner=(name,m,from)=>{if(!nm(name))return;let r=feeOwnerRec(name);if
 const feeNum=v=>{if(typeof v==='number')return isFinite(v)?v:0;const s=String(v==null?'':v).replace(/[,٬\s]/g,'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));if(s==='')return 0;const n=parseFloat(s);return isFinite(n)?n:NaN};
 const feeMeth=s=>{s=String(s||'');return/خصم|ايجار|إيجار/.test(s)?'deduct':/اتحاد/.test(s)?'union':/تحويل|مباشر/.test(s)?'direct':''};
 const feeUnitsSorted=pid=>mtUnits(pid).slice().sort((a,b)=>String(a).localeCompare(String(b),'ar',{numeric:true}));
-Object.assign(S,{fe:{p:'',t:'',m:'',s:'open',y:'',q:''}});
+Object.assign(S,{fe:{p:'',t:'',m:'',s:'',y:'',q:'',o:'',u:'',w:''}});
 
 /* ---------- القالب ---------- */
 function feeHeads(Y){return{p:'المشروع',u:'الوحدة',o:'المالك',t:'المستأجر الحالي',ex:'معفاة (نعم/لا)',
@@ -218,18 +218,20 @@ function feeModel(){
     o.yrs=o.recs.filter(x=>svRem(x)>0.005&&+x.year<Y).map(x=>x.lump?'سابقة':x.year).join('، ');
     if(o.ex&&o.rem<=0.005&&!o.recs.length)continue;
     all.push(o)}
-  const q=E.q;const A=q?all.filter(o=>smartHit([o.unit,o.owner,o.who,pn(o.pid)].join(' '),q)):all;
-  const L=A.filter(o=>AO(E.m,z=>z===o.method)&&AO(E.s,z=>z==='open'?o.rem>0.005:o.rem<=0.005));
+  const q=E.q,stOk=(o,z)=>z==='open'?o.rem>0.005:z==='late'?o.late:z==='prev'?o.pr>0.005:z==='due'?(o.rem>0.005&&!o.late):z==='paid'?o.rem<=0.005:true;
+  const hay=o=>[o.unit,o.owner,o.who,pn(o.pid),FEE_DL[o.dom],FEE_ML[o.method],o.party==='tenant'?'مستأجر':'مالك',o.rem<=0.005?'مسدد بالكامل':'غير مسدد',o.recs.map(x=>x.year).join(' ')].join(' ');
+  const A=all.filter(o=>(!q||smartHit(hay(o),q))&&AO(E.o,z=>nzs(z)===nzs(o.owner||o.who))&&AO(E.u,z=>normU(z)===normU(o.unit))&&AO(E.w,z=>z===o.party));
+  const L=A.filter(o=>AO(E.m,z=>z===o.method)&&AO(E.s,z=>stOk(o,z)));
   L.sort((a,b)=>FEE_ORD.indexOf(a.method)-FEE_ORD.indexOf(b.method)||pn(a.pid).localeCompare(pn(b.pid),'ar')||String(a.unit).localeCompare(String(b.unit),'ar',{numeric:true}));
-  return{Y,A,L,pn};
+  return{Y,A,L,pn,all};
 }
 function vFee(){
-  const E=S.fe,{Y,A,L,pn}=feeModel(),td=iso(TODAY),ro=!!(S.cl&&S.cl.ro);
+  const E=S.fe,{Y,A,L,pn,all}=feeModel(),td=iso(TODAY),ro=!!(S.cl&&S.cl.ro);
   const T3=(a,f)=>a.reduce((s,o)=>s+f(o),0),tot={pd:T3(A,o=>o.pd),pp:T3(A,o=>o.pp),pr:T3(A,o=>o.pr),cd:T3(A,o=>o.cd),cp:T3(A,o=>o.cp),cr:T3(A,o=>o.cr)};
   const kp=(l,v,i,c)=>`<div class="kp static ${c||''}"><span>${l}</span><b>${v}</b><i>${i||''}</i></div>`;
   const cols=[{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'المالك',k:'t'},{h:'النوع',k:'t'},{h:'على',k:'t'},{h:'السابق: المستحق',k:'n'},{h:'السابق: المسدد',k:'n'},{h:'السابق: المتبقي',k:'n'},{h:Y+': المستحق',k:'n'},{h:Y+': المسدد',k:'n'},{h:Y+': المتبقي',k:'n'},{h:'إجمالي المتبقي',k:'n'},{h:'الخصم من الإيجار',k:'t'},{h:'الحالة',k:'t'}];
   const dedCell=o=>{if(o.method!=='deduct')return '—';if(o.rem<=0.005)return '—';if(!o.ded)return '<span class="mut">لا دفعة قادمة</span>';const d=o.ded,other=d.pid!==o.pid||normU(d.unit)!==normU(o.unit);return `<bdi>${iso(d.date)}</bdi>${d.late?' <small>(متأخرة)</small>':''}${other?`<br><small>من وحدة ${esc(d.unit)} — ${esc(pn(d.pid))}</small>`:''}`};
-  const stCell=o=>o.rem<=0.005?'<span class="ch ok">مسدد</span>':o.pr>0.005?'<span class="ch late">متأخرات سابقة</span>':o.late?'<span class="ch late">متأخر</span>':'<span class="ch warn">مستحق</span>';
+  const stCell=o=>o.rem<=0.005?'<span class="ch ok">مسدد بالكامل</span>':o.pr>0.005?'<span class="ch late">متأخرات سابقة</span>':o.late?'<span class="ch late">متأخر</span>':'<span class="ch warn">مستحق</span>';
   const rws=[],pmr=[];
   for(const m of FEE_ORD){const G=L.filter(o=>o.method===m);if(!G.length)continue;
     const s=f=>fm(T3(G,f));
@@ -242,11 +244,11 @@ function vFee(){
   const mm=m=>A.filter(o=>o.method===m),mk=(m,l)=>kpf(l,fm(T3(mm(m),o=>o.rem)),'fe.m',m,{i:mm(m).length+' بندًا'});
   const yrs=[...new Set([Y,...feeYears()])].sort((a,b)=>b-a);
   return `<h1>متابعة تحصيل الرسوم</h1><p class="sub">المستحق للسنوات السابقة وللعام ${Y} والمسدد والمتبقي، مفصولًا حسب طريقة السداد. بند «خصم من الإيجار» يُظهر تاريخ أول دفعة إيجار قادمة تُخصم منها الرسوم. اضغط أي بند لتفاصيل سنواته وتسجيل السداد.</p>
-<div class="bar">${msel('fe.p',PL(),'كل المشاريع')}${msel('fe.t',[['svc','رسوم الخدمات'],['wat','رسوم المياه']],'كل الأنواع')}${msel('fe.s',[['open','غير المسدد'],['paid','المسدد']],'كل الحالات')}<select id="fe_y" aria-label="العام">${yrs.map(y=>`<option value="${y}"${y===Y?' selected':''}>عام ${y}</option>`).join('')}</select>
-<input type="search" id="fe_q" placeholder="بحث: وحدة، مالك، مشروع" value="${esc(E.q)}">${ro?'':'<button class="btn" data-a="feeTpl">⬇ قالب مشروع</button><button class="btn p" data-a="feeImp">⬆ استيراد الاستحقاق</button><button class="btn" data-a="feeMeth">طرق سداد الملاك</button>'}${pbtn('list')}</div>
+<div class="bar">${msel('fe.p',PL(),'كل المشاريع')}${msel('fe.t',[['svc','رسوم الخدمات'],['wat','رسوم المياه']],'كل الأنواع')}${msel('fe.s',[['open','غير المسدد (الكل)'],['late','متأخر'],['prev','متأخرات سابقة'],['due','مستحق (لم يتأخر)'],['paid','مسدد بالكامل']],'كل الحالات')}${msel('fe.o',[...new Set(all.map(o=>o.owner||o.who).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')).map(z=>[z,z]),'كل الملاك')}${msel('fe.u',[...new Set(all.map(o=>String(o.unit)))].sort((a,b)=>a.localeCompare(b,'ar',{numeric:true})).map(z=>[z,z]),'كل الوحدات')}${msel('fe.w',[['owner','على المالك'],['tenant','على المستأجر']],'على: الكل')}${msel('fe.m',FEE_ORD.map(m=>[m,FEE_ML[m]]),'كل طرق السداد')}<select id="fe_y" aria-label="العام">${yrs.map(y=>`<option value="${y}"${y===Y?' selected':''}>عام ${y}</option>`).join('')}</select>
+<input type="search" id="fe_q" placeholder="بحث: وحدة، مالك، مستأجر، مشروع، نوع الرسم، سنة…" value="${esc(E.q)}">${ro?'':'<button class="btn" data-a="feeTpl">⬇ قالب مشروع</button><button class="btn p" data-a="feeImp">⬆ استيراد الاستحقاق</button><button class="btn" data-a="feeMeth">طرق سداد الملاك</button>'}${pbtn('list')}</div>
 <div class="kpis sm">${kp('المتأخرات السابقة (متبقي)',fm(tot.pr),'من '+fm(tot.pd),tot.pr>0.005?'l':'')}${kp('رسوم '+Y+' (متبقي)',fm(tot.cr),'من '+fm(tot.cd),'')}${kp('إجمالي المسدد',fm(tot.pp+tot.cp),'','')}${kp('إجمالي المتبقي',fm(tot.pr+tot.cr),A.filter(o=>o.rem>0.005).length+' بندًا','l')}</div>
 <div class="kpis sm">${kpf('كل الطرق',fm(tot.pr+tot.cr),'fe.m','',{i:A.length+' بندًا'})}${mk('deduct','خصم من الإيجار')}${mk('direct','تحويل مباشر')}${mk('union','اتحاد الملاك')}${mk('tenant','على المستأجر')}${mk('none','غير محددة')}</div>
-${L.length?T(cols,rws,{foot:ft}):'<div class="card empty">لا توجد رسوم مطابقة. استخدم «⬆ استيراد الاستحقاق» لرفع ملف المشروع، أو أصدر الرسوم من شاشتي رسوم الخدمات / المياه.</div>'}`;
+${L.length?T(cols,rws,{foot:ft}):A.length?`<div class="card empty">لا توجد بنود بهذه الحالة/الطريقة، لكن يوجد ${A.length} بندًا مطابقًا للبحث — اختر «كل الحالات» و«كل طرق السداد» لعرضها.</div>`:'<div class="card empty">لا توجد رسوم مطابقة. استخدم «⬆ استيراد الاستحقاق» لرفع ملف المشروع، أو أصدر الرسوم من شاشتي رسوم الخدمات / المياه.</div>'}`;
 }
 VF.fee=vFee;
 function feeOpenDlg(k){

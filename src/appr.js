@@ -57,6 +57,9 @@ async function apApply(){
     }
   }finally{S.cl.ro=was;S.ap.applying=false}
 }
+const attReq=()=>!!(S.cl&&S.cl.on&&S.cl.role!=='admin');
+const attF=()=>({k:'files',l:attReq()?'المرفقات (إلزامية: إيصال السداد / الحوالة)':'المرفقات (اختيارية للمدير)',t:'files'});
+const SAPF={k:'sap',l:'رقم القيد المحاسبي'};
 function apStamp(r,pay){pay.ap=r.no;pay.apBy=(r.log||[]).filter(l=>l.act==='approve').map(l=>(l.name||apRoleL(l.role)||'')).filter(Boolean).join('، ');pay.apFiles=(r.files||[]).map(f=>f.name)}
 function apDo(r){
   const pl=r.payload||{};
