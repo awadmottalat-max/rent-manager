@@ -16,7 +16,7 @@ function extFeeDetail(x){
 ${f.ls.ex?`<p class="sub" style="margin:0 0 6px">رسوم عقد الإيجار ${fm(f.ls.amount)} — معفاة (تتحملها الشركة) ولا تُتابَع.</p>`:''}
 ${f.inst.length?T([{h:'#',k:'d'},{h:'البند',k:'t'},{h:'الاستحقاق',k:'d'},{h:'المبلغ',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'},{h:'الحالة',k:'t'}],f.inst.map(i=>({cls:i.late?'late':i.soon?'soon':'',cells:[i.n,i.lease?'رسوم عقد إيجار':'إدارة أملاك',fd(i.date),fm(i.amount),fm(i.paid),fm(i.due),ch(i)]}))):'<p class="empty">لا توجد رسوم إدارة مسجلة — عدّل العقد وأدخل «رسوم إدارة الأملاك».</p>'}
 <div class="acts"><button class="btn p" data-a="feePay" data-v="${f.next?f.next.due:''}">+ تسجيل سداد رسوم</button></div>
-${ps.length?T([{h:'التاريخ',k:'d'},{h:'البند',k:'t'},{h:'المبلغ',k:'n'},{h:'رقم القيد',k:'t'},{h:'ملاحظة',k:'t'},{h:'',k:'ac'}],ps.map(p=>({cells:[fs_(p.date),p.L?'رسوم عقد إيجار':'إدارة أملاك',fm(p.amount),esc(p.sap)||'—',esc([p.method,p.note].filter(Boolean).join(' — '))||'—',`<button class="btn sm dng" data-a="feeDel" data-i="${esc(p.id)}">حذف</button>`]}))):'<div class="tw"><p class="empty">لا توجد دفعات رسوم مسجلة.</p></div>'}`;
+${ps.length?T([{h:'التاريخ',k:'d'},{h:'البند',k:'t'},{h:'المبلغ',k:'n'},{h:'رقم القيد',k:'t'},{h:'ملاحظة',k:'t'},{h:'',k:'ac'}],ps.map(p=>({cells:[fs_(p.date),p.L?'رسوم عقد إيجار':'إدارة أملاك',fm(p.amount),esc(p.sap)||'—',esc([p.method,p.note].filter(Boolean).join(' — '))||'—',`<button class="btn sm" data-a="feeRc" data-i="${esc(p.id)}">سند قبض</button> <button class="btn sm dng" data-a="feeDel" data-i="${esc(p.id)}">حذف</button>`]}))):'<div class="tw"><p class="empty">لا توجد دفعات رسوم مسجلة.</p></div>'}`;
 }
 function feePayForm(amount){
   const x=curX();if(!x)return;const pid=x.pid,cid=x.c.id;
@@ -26,7 +26,7 @@ function feePayForm(amount){
       if(apprMode('fee_pay')||attReq()){if(!(o.files||[]).length)return 'المرفقات إلزامية: أرفق إيصال الحوالة أو صورة الشيك'}
       if(apprMode('fee_pay')){
         apSubmit('fee_pay',pid,'سداد رسوم عقد خارجي — وحدة '+x.c.unit+' / '+x.c.tenant,a,{pid,cid,k:o.item==='ls'?'cfeePays':'feePays',pay:{id:'f'+uid(),date:o.date,amount:a,method:o.method,note:o.note,sap:o.sap||''}},o.files);return}
-      mutate(pid,p=>{const c=p.contracts.find(c=>c.id===cid);const k=o.item==='ls'?'cfeePays':'feePays';(c[k]=c[k]||[]).push({id:'f'+uid(),date:o.date,amount:a,method:o.method,note:o.note,sap:o.sap||'',files:(o.files||[]).length?o.files:undefined})});toast('تم تسجيل سداد الرسوم')}});
+      mutate(pid,p=>{const c=p.contracts.find(c=>c.id===cid);const k=o.item==='ls'?'cfeePays':'feePays';const nf='f'+uid();(c[k]=c[k]||[]).push({id:nf,rno:nextRno(),date:o.date,amount:a,method:o.method,note:o.note,sap:o.sap||'',files:(o.files||[]).length?o.files:undefined})});toast('تم تسجيل سداد الرسوم');setTimeout(()=>askReceipt(0,0,0,()=>feeReceipt(pid,cid,nf)),160)}});
   const remOf=k=>{const o=x.f[k];return Math.max(0,Math.round(((+o.total||0)-(+o.paid||0))*100)/100)};
   const it=document.getElementById('ff_item'),am=document.getElementById('ff_amount');
   if(it&&am){if(amount==null||amount==='')am.value=remOf('mg')||'';it.addEventListener('change',()=>{am.value=remOf(it.value)||'';am.focus();am.select()})}

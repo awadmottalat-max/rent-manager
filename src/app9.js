@@ -86,7 +86,7 @@ function mtDlg(id){
 <p style="margin:10px 0;white-space:pre-wrap">${esc(x.desc)}</p>
 <h3>التكلفة ومن يتحملها</h3><div class="sum"><div><span>التكلفة (شاملة الضريبة)</span><b>${fm(mtCost(x))}</b></div><div><span>يتحملها</span><b>${esc(MT_PL[x.payer])}</b></div>${x.payer==='tenant'?`<div><span>المسدد</span><b>${fm(mtPaid(x))}</b></div><div><span>المتبقي على المستأجر</span><b>${fm(mtRem(x))}</b></div><div><span>الاستحقاق</span><b>${fs_(x.due)}</b></div>`:''}</div>
 ${note?`<p class="sub">${note}</p>`:''}
-${x.payer==='tenant'?`<div class="acts"><button class="btn p" data-a="mtPay" data-i="${x.id}">+ تسجيل سداد من المستأجر</button></div>${pays.length?T([{h:'التاريخ',k:'d'},{h:'المبلغ',k:'n'},{h:'رقم القيد',k:'t'},{h:'ملاحظة',k:'t'},{h:'',k:'ac'}],pays.map(q=>({cells:[fs_(q.date),fm(q.amount),esc(q.sap)||'—',esc(q.note)||'—',`<button class="btn sm dng" data-a="mtPayDel" data-i="${x.id}" data-q="${esc(q.id)}">حذف</button>`]}))):'<div class="tw"><p class="empty">لا توجد دفعات مسجلة.</p></div>'}`:''}
+${x.payer==='tenant'?`<div class="acts"><button class="btn p" data-a="mtPay" data-i="${x.id}">+ تسجيل سداد من المستأجر</button></div>${pays.length?T([{h:'التاريخ',k:'d'},{h:'المبلغ',k:'n'},{h:'رقم القيد',k:'t'},{h:'ملاحظة',k:'t'},{h:'',k:'ac'}],pays.map(q=>({cells:[fs_(q.date),fm(q.amount),esc(q.sap)||'—',esc(q.note)||'—',`<button class="btn sm" data-a="mtRc" data-i="${x.id}" data-q="${esc(q.id)}">سند قبض</button> <button class="btn sm dng" data-a="mtPayDel" data-i="${x.id}" data-q="${esc(q.id)}">حذف</button>`]}))):'<div class="tw"><p class="empty">لا توجد دفعات مسجلة.</p></div>'}`:''}
 ${mtQuotes(x)}${mtPhotos(x)}<h3>سجل المتابعة</h3><div class="row"><input id="mt_note" placeholder="أضف ملاحظة متابعة…" style="flex:1;min-width:200px"><button class="btn p" data-a="mtNote" data-i="${x.id}">إضافة</button></div>
 ${(x.notes||[]).length?`<ul class="mtl">${[...x.notes].reverse().map(n=>`<li><small>${esc(n.at)}</small> ${esc(n.text)}</li>`).join('')}</ul>`:'<p class="empty">لا توجد ملاحظات.</p>'}</div>`;
   if(!$('#stm').open)$('#stm').showModal();
@@ -98,7 +98,7 @@ function mtPayForm(id){
   formDlg({title:'تسجيل سداد من المستأجر — طلب '+x.no,save:'تسجيل',vals:{date:iso(TODAY),amount:mtRem(x)||''},fields:[{k:'date',l:'تاريخ السداد',t:'date'},{k:'amount',l:'المبلغ',t:'number'},SAPF,{k:'note',l:'ملاحظة / رقم الحوالة',full:1},attF()],
     onSave:o=>{const a=+o.amount;if(!(a>0))return 'أدخل مبلغًا صحيحًا';if(!o.date)return 'أدخل تاريخ السداد';if(apprMode('mt_pay')||attReq()){if(!(o.files||[]).length)return 'المرفقات إلزامية (إيصال السداد)'}
 if(apprMode('mt_pay')){apSubmit('mt_pay',x.pid,'سداد صيانة — طلب '+x.no+' وحدة '+x.unit,a,{id:x.id,pay:{id:'q'+uid(),date:o.date,amount:a,note:o.note,sap:o.sap||''}},o.files);return}
-(x.pays=x.pays||[]).push({id:'q'+uid(),date:o.date,amount:a,note:o.note,sap:o.sap||'',files:(o.files||[]).length?o.files:undefined});mtLog(x,'سداد من المستأجر: '+fm(a));mtRefresh();toast('تم تسجيل السداد');setTimeout(()=>mtDlg(id),60)}});
+const nq='q'+uid();(x.pays=x.pays||[]).push({id:nq,rno:nextRno(),date:o.date,amount:a,note:o.note,sap:o.sap||'',files:(o.files||[]).length?o.files:undefined});mtLog(x,'سداد من المستأجر: '+fm(a));mtRefresh();toast('تم تسجيل السداد');setTimeout(()=>mtDlg(id),60);setTimeout(()=>askReceipt(0,0,0,()=>mtReceipt(id,nq)),160)}});
   setTimeout(()=>$('#ff_amount')?.focus(),90);
 }
 function mtWaForm(id){

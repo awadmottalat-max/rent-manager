@@ -73,17 +73,17 @@ function apDo(r){
   if(r.kind==='fee_pay'){
     const q=P()[pl.pid],c=q&&q.contracts.find(x=>x.id===pl.cid);if(!c)return false;const k=pl.k==='cfeePays'?'cfeePays':'feePays';
     if((c[k]||[]).some(x=>x.id===pl.pay.id))return true;
-    const pay={...pl.pay};apStamp(r,pay);mutate(pl.pid,pp=>{const cc=pp.contracts.find(x=>x.id===pl.cid);(cc[k]=cc[k]||[]).push(pay)});return true;
+    const pay={...pl.pay,rno:nextRno()};apStamp(r,pay);mutate(pl.pid,pp=>{const cc=pp.contracts.find(x=>x.id===pl.cid);(cc[k]=cc[k]||[]).push(pay)});return true;
   }
   if(r.kind==='svc_pay'){
     const x=svById(pl.id);if(!x)return false;
     if((x.pays||[]).some(y=>y.id===pl.pay.id))return true;
-    const pay={...pl.pay};apStamp(r,pay);(x.pays=x.pays||[]).push(pay);svLog(x,'سداد معتمد: '+fm(pay.amount));persist();render();return true;
+    const pay={...pl.pay,rno:nextRno()};apStamp(r,pay);(x.pays=x.pays||[]).push(pay);svLog(x,'سداد معتمد: '+fm(pay.amount));persist();render();return true;
   }
   if(r.kind==='mt_pay'){
     const x=mtById(pl.id);if(!x)return false;
     if((x.pays||[]).some(y=>y.id===pl.pay.id))return true;
-    const pay={...pl.pay};apStamp(r,pay);(x.pays=x.pays||[]).push(pay);mtLog(x,'سداد معتمد: '+fm(pay.amount));persist();render();return true;
+    const pay={...pl.pay,rno:nextRno()};apStamp(r,pay);(x.pays=x.pays||[]).push(pay);mtLog(x,'سداد معتمد: '+fm(pay.amount));persist();render();return true;
   }
   if(r.kind==='contract'){
     const o=pl.c;if(!o||!pl.pid)return false;

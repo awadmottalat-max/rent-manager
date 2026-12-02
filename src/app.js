@@ -355,8 +355,8 @@ function payForm(pid,cid,amount,instNo){
   setTimeout(()=>$('#ff_amount')?.focus(),90);
 }
 const quickPay=payForm;
-function askReceipt(pid,cid,payId){
-  S.rc={pid,cid,payId};
+function askReceipt(pid,cid,payId,gen){
+  S.rc={pid,cid,payId,gen};
   $('#frm').innerHTML=`<div class="dh"><h2>تم تسجيل الدفعة</h2><button class="x" data-a="fclose" aria-label="إغلاق">✕</button></div><p style="padding:6px 4px">هل تريد طباعة سند القبض الآن؟</p><div class="ft"><button class="btn p" data-a="rcPrint">طباعة سند القبض</button><button class="btn" data-a="rcPdf">حفظ PDF</button><button class="btn" data-a="fclose">لاحقًا</button></div>`;
   if(!$('#frm').open)$('#frm').showModal();
 }
@@ -365,20 +365,17 @@ function hijriStr(isoD){
   const t=pd(isoD);if(t==null)return'';
   try{const o={};for(const x of new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'}).formatToParts(new Date(t)))o[x.type]=x.value;return o.day+' / '+o.month+' / '+String(o.year).replace(/\D/g,'')}catch{return''}
 }
-function receiptDoc(pid,cid,payId){
-  const p=P()[pid],c=p?.contracts.find(c=>c.id===cid),pm=c?.payments.find(x=>x.id===payId);if(!pm)return null;
-  const r=calc(c,MODE(),TODAY),full=r.total!=null&&(+pm.amount)>=r.total-0.01;
+const nextRno=()=>{const n=S.db.settings.nextReceipt||1;S.db.settings.nextReceipt=n+1;return n};
+const ensureRno=pm=>{if(!pm.rno&&!(S.cl&&S.cl.ro)){pm.rno=nextRno();persist()}};
+function rcvDoc(pm,from,forTxt,how){
   const rno=pm.rno?String(pm.rno).padStart(5,'0'):'',g=String(pm.date||'').split('-'),gd=g.length===3?[g[2],g[1],g[0]]:['','',''];
   const hj=hijriStr(pm.date).split(' / ');
-  const forTxt=(full?'إيجار شقة ':'دفعة من إيجار شقة ')+(c.unit||'')+' مشروع '+(p.name||'');
-  const m=pm.method||'نقدًا';
-  const how=esc(m)+(pm.note?' — '+esc(pm.note):'')+(pm.sap?'':'');
   const html=`<div class="rcv"><div class="rcv-in">
 <div class="rc-top">
 <div class="rc-amt"><div class="bx"><b>${fm(pm.amount)}</b><span>ريال</span></div>${rno?`<div class="rno">سند رقم <bdi>${rno}</bdi></div>`:''}</div>
 <div class="rc-logo"><img src="assets/logo.svg" alt="كثيب"><h2>سـنـد قبض <small>Receipt Voucher</small></h2></div>
 <div class="rc-dates"><div class="bx"><span>التاريخ</span><b class="dd"><i>${esc(hj[0]||'')}</i> / <i>${esc(hj[1]||'')}</i> / <i>${esc(hj[2]||'')}</i> هـ</b></div><div class="bx"><b class="dd"><i>${gd[0]}</i> / <i>${gd[1]}</i> / <i>${gd[2]}</i></b><span class="en">Date</span></div></div></div>
-<div class="rl"><span class="lb">استلمت من</span><span class="ln hw">${esc(c.tenant)||''}</span><span class="en">Received from /</span></div>
+<div class="rl"><span class="lb">استلمت من</span><span class="ln hw">${esc(from)||''}</span><span class="en">Received from /</span></div>
 <div class="rl"><span class="lb">مبلغ وقدره</span><span class="ln box hw">${esc(Fin.tafqeet(pm.amount))}</span><span class="en">The Sum of</span></div>
 <div class="rl"><span class="lb">نقدًا / تحويل / شيك رقم</span><span class="ln hw">${how}</span><span class="en">cash/cheque</span><span class="lb">على بنك</span><span class="ln s"></span><span class="en">Bank</span><span class="lb">تاريخ</span><span class="ln s"></span><span class="en">Date</span></div>
 <div class="rl"><span class="lb">وذلك مقابل</span><span class="ln hw">${esc(forTxt)}</span><span class="en">For</span></div>
@@ -387,6 +384,38 @@ function receiptDoc(pid,cid,payId){
 <div class="rc-foot"><div>المقر الرئيسي: ${esc(S.db.settings.operator||CO.name)}<br>${esc(CO.addr)}</div><div>رقم ضريبة القيمة المضافة:<br><bdi>${CO.vat}</bdi></div><div>س.ت: <bdi>${CO.cr}</bdi><br><bdi>${CO.phone}</bdi></div><div class="em"><bdi>${CO.mail}</bdi></div></div>
 </div></div>`;
   return{html,name:'receipt-'+(rno||'x')+'.pdf'};
+}
+function receiptDoc(pid,cid,payId){
+  const p=P()[pid],c=p?.contracts.find(c=>c.id===cid),pm=c?.payments.find(x=>x.id===payId);if(!pm)return null;
+  const r=calc(c,MODE(),TODAY),full=r.total!=null&&(+pm.amount)>=r.total-0.01;
+  const forTxt=(full?'إيجار شقة ':'دفعة من إيجار شقة ')+(c.unit||'')+' مشروع '+(p.name||'');
+  const m=pm.method||'نقدًا';
+  return rcvDoc(pm,c.tenant,forTxt,esc(m)+(pm.note?' — '+esc(pm.note):''));
+}
+/* سندات قبض لبقية التطبيق: رسوم الخدمات والمياه، رسوم الإدارة، سداد الصيانة */
+const rcHow=pm=>esc(pm.method||'نقدًا')+((pm.note&&!/حسب ملف الاستيراد/.test(pm.note))?' — '+esc(pm.note):'');
+const rcTail=(full,rem)=>full?'':(rem>0.005?' — متبقي رسوم '+fm(rem)+' ريال':' — وبذلك سُدِّدت كاملة');
+function svReceipt(id,qid){
+  const x=svById(id),pm=x&&(x.pays||[]).find(z=>z.id===qid);if(!pm)return null;ensureRno(pm);
+  const ps=[...(x.pays||[])].sort((a,b)=>String(a.date).localeCompare(String(b.date))),i=ps.findIndex(z=>z.id===qid),cum=r2(ps.slice(0,i+1).reduce((s,z)=>s+(+z.amount||0),0)),tot=+x.total||0,full=(+pm.amount)>=tot-0.01,rem=r2(tot-cum);
+  const pr=(P()[x.pid]||{}).name||'',cx=mtCtx(x.pid,x.unit),from=pm.by==='tenant'?((cx.tenant||'المستأجر')+' نيابةً عن المالك '+(x.name||'')):(x.name||'');
+  const forTxt=(full?'':'دفعة من ')+svLab(x)+' '+x.year+' '+(x.name||'')+(x.unit===SV_CO_UNIT?'':' شقة '+x.unit)+' مشروع '+pr+rcTail(full,rem);
+  return rcvDoc(pm,from,forTxt,rcHow(pm));
+}
+function feeReceipt(pid,cid,payId){
+  const p=P()[pid],c=p?.contracts.find(z=>z.id===cid);if(!c)return null;
+  const L=(c.cfeePays||[]).some(z=>z.id===payId),arr=L?c.cfeePays:c.feePays,pm=(arr||[]).find(z=>z.id===payId);if(!pm)return null;ensureRno(pm);
+  let f=null;try{f=Core.feeCalc(c,calc(c,MODE(),TODAY),TODAY)[L?'ls':'mg']}catch{}const tot=f?+f.total||0:0;
+  const ps=[...arr].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))),i=ps.findIndex(z=>z.id===payId),cum=r2(ps.slice(0,i+1).reduce((s,z)=>s+(+z.amount||0),0)),full=tot>0&&(+pm.amount)>=tot-0.01,rem=r2(tot-cum);
+  const forTxt=(full?'':'دفعة من ')+(L?'رسوم عقد الإيجار':'رسوم إدارة الأملاك')+' شقة '+(c.unit||'')+' مشروع '+(p.name||'')+(tot>0?rcTail(full,rem):'');
+  return rcvDoc(pm,c.owner||c.tenant,forTxt,rcHow(pm));
+}
+function mtReceipt(id,qid){
+  const x=mtById(id),pm=x&&(x.pays||[]).find(z=>z.id===qid);if(!pm)return null;ensureRno(pm);
+  const ps=[...(x.pays||[])].sort((a,b)=>String(a.date).localeCompare(String(b.date))),i=ps.findIndex(z=>z.id===qid),cum=r2(ps.slice(0,i+1).reduce((s,z)=>s+(+z.amount||0),0)),tot=+mtCost(x)||0,full=tot>0&&(+pm.amount)>=tot-0.01,rem=r2(tot-cum);
+  const pr=(P()[x.pid]||{}).name||'',cx=mtCtx(x.pid,x.unit);
+  const forTxt=(full?'':'دفعة من ')+'تكلفة '+mtKindL(x)+' طلب رقم '+x.no+' شقة '+x.unit+' مشروع '+pr+(tot>0?rcTail(full,rem).replace('متبقي رسوم','متبقي'):'');
+  return rcvDoc(pm,cx.tenant||'المستأجر',forTxt,rcHow(pm));
 }
 
 /* ---------- المستحقات والتدفقات النقدية ---------- */
@@ -806,9 +835,10 @@ const act={
   endUndo:b=>{mutate(b.dataset.p,p=>{const c=p.contracts.find(c=>c.id===b.dataset.c);delete c.exit});if($('#det').open&&cur())fillDet();toast('أُلغي الإنهاء')},
   endCsv:()=>exportXlsx('expired',S.pm),
   addPay:b=>payForm(S.cur.pid,S.cur.cid,b.dataset.v),
+  svRc:b=>{const r=svReceipt(b.dataset.i,b.dataset.q);if(r)printArea(r.html,null);else toast('تعذّر إنشاء السند')},feeRc:b=>{const r=feeReceipt(S.cur.pid,S.cur.cid,b.dataset.i);if(r)printArea(r.html,null);else toast('تعذّر إنشاء السند')},mtRc:b=>{const r=mtReceipt(b.dataset.i,b.dataset.q);if(r)printArea(r.html,null);else toast('تعذّر إنشاء السند')},
   rcOne:b=>{const r=receiptDoc(S.cur.pid,S.cur.cid,b.dataset.i);if(r)printArea(r.html,null)},
-  rcPrint:()=>{const r=receiptDoc(S.rc.pid,S.rc.cid,S.rc.payId);$('#frm').close();if(r)printArea(r.html,null)},
-  rcPdf:()=>{const r=receiptDoc(S.rc.pid,S.rc.cid,S.rc.payId);$('#frm').close();if(r)printArea(r.html,r.name)},
+  rcPrint:()=>{const r=S.rc.gen?S.rc.gen():receiptDoc(S.rc.pid,S.rc.cid,S.rc.payId);$('#frm').close();if(r)printArea(r.html,null)},
+  rcPdf:()=>{const r=S.rc.gen?S.rc.gen():receiptDoc(S.rc.pid,S.rc.cid,S.rc.payId);$('#frm').close();if(r)printArea(r.html,r.name)},
   delPay:b=>arm(b,()=>mutate(S.cur.pid,pr=>{const c=pr.contracts.find(c=>c.id===S.cur.cid);c.payments=c.payments.filter(p=>p.id!==b.dataset.i)})),
   newProj:()=>projForm(null),projOpen:b=>projDlg(b.dataset.p),editProj:()=>projForm(S.pj),
   delProj:b=>arm(b,()=>{delete P()[S.pj];persist();$('#stm').close();render()}),
