@@ -356,6 +356,11 @@ function payForm(pid,cid,amount,instNo){
   setTimeout(()=>$('#ff_amount')?.focus(),90);
 }
 const quickPay=payForm;
+function rcChoose(gen){
+  S.rc={gen};
+  $('#frm').innerHTML=`<div class="dh"><h2>سند القبض</h2><button class="x" data-a="fclose" aria-label="إغلاق">✕</button></div><p style="padding:6px 4px">اختر طريقة إخراج السند:</p><div class="ft"><button class="btn p" data-a="rcPrint">طباعة السند</button><button class="btn" data-a="rcPdf">حفظ PDF</button><button class="btn" data-a="fclose">إغلاق</button></div>`;
+  if(!$('#frm').open)$('#frm').showModal();
+}
 function askReceipt(pid,cid,payId,gen){
   S.rc={pid,cid,payId,gen};
   $('#frm').innerHTML=`<div class="dh"><h2>تم تسجيل الدفعة</h2><button class="x" data-a="fclose" aria-label="إغلاق">✕</button></div><p style="padding:6px 4px">هل تريد طباعة سند القبض الآن؟</p><div class="ft"><button class="btn p" data-a="rcPrint">طباعة سند القبض</button><button class="btn" data-a="rcPdf">حفظ PDF</button><button class="btn" data-a="fclose">لاحقًا</button></div>`;
@@ -837,8 +842,8 @@ const act={
   endUndo:b=>{mutate(b.dataset.p,p=>{const c=p.contracts.find(c=>c.id===b.dataset.c);delete c.exit});if($('#det').open&&cur())fillDet();toast('أُلغي الإنهاء')},
   endCsv:()=>exportXlsx('expired',S.pm),
   addPay:b=>payForm(S.cur.pid,S.cur.cid,b.dataset.v),
-  svRc:b=>{const r=svReceipt(b.dataset.i,b.dataset.q);if(r)printArea(r.html,null);else toast('تعذّر إنشاء السند')},feeRc:b=>{const r=feeReceipt(S.cur.pid,S.cur.cid,b.dataset.i);if(r)printArea(r.html,null);else toast('تعذّر إنشاء السند')},mtRc:b=>{const r=mtReceipt(b.dataset.i,b.dataset.q);if(r)printArea(r.html,null);else toast('تعذّر إنشاء السند')},
-  rcOne:b=>{const r=receiptDoc(S.cur.pid,S.cur.cid,b.dataset.i);if(r)printArea(r.html,null)},
+  svRc:b=>{const i=b.dataset.i,q=b.dataset.q;rcChoose(()=>svReceipt(i,q))},feeRc:b=>{const pid=S.cur.pid,cid=S.cur.cid,id=b.dataset.i;rcChoose(()=>feeReceipt(pid,cid,id))},mtRc:b=>{const i=b.dataset.i,q=b.dataset.q;rcChoose(()=>mtReceipt(i,q))},
+  rcOne:b=>{const pid=S.cur.pid,cid=S.cur.cid,id=b.dataset.i;rcChoose(()=>receiptDoc(pid,cid,id))},
   rcPrint:()=>{const r=S.rc.gen?S.rc.gen():receiptDoc(S.rc.pid,S.rc.cid,S.rc.payId);$('#frm').close();if(r)printArea(r.html,null)},
   rcPdf:()=>{const r=S.rc.gen?S.rc.gen():receiptDoc(S.rc.pid,S.rc.cid,S.rc.payId);$('#frm').close();if(r)printArea(r.html,r.name)},
   delPay:b=>arm(b,()=>mutate(S.cur.pid,pr=>{const c=pr.contracts.find(c=>c.id===S.cur.cid);c.payments=c.payments.filter(p=>p.id!==b.dataset.i)})),
