@@ -55,13 +55,13 @@ function agrPreview(){
   document.querySelectorAll('.ai_s').forEach(e=>e.disabled=a.mgmtAlloc!=='manual');
 }
 function agrForm(id,pre){
-  const a=id?A_().find(x=>x.id===id):{no:'AG-'+String(A_().length+1).padStart(3,'0'),date:iso(TODAY),mgmt:{type:'pct',value:10},mgmtVat:true,mgmtAlloc:'equal',inst:[],fee:{amount:125,vat:true,mode:'owner',at:1},clauses:DEF_CLAUSES,...(pre||{})};
+  const a=id?A_().find(x=>x.id===id):{no:'',date:iso(TODAY),mgmt:{type:'pct',value:10},mgmtVat:true,mgmtAlloc:'equal',inst:[],fee:{amount:125,vat:true,mode:'owner',at:1},clauses:DEF_CLAUSES,...(pre||{})};
   const cs=[];for(const[pid,p]of Object.entries(P()))for(const c of latestCs(p))cs.push([pid+'|'+c.id,p.name+' — '+c.unit+' — '+(c.tenant||'')]);
   const f=(l,el,full)=>`<label class="${full?'full':''}">${l}${el}</label>`,inp=(i,v,t='text')=>t==='date'?dateField(i,v):`<input id="${i}" type="${t}" ${t==='number'?'step="0.01"':''} value="${esc(v??'')}">`,sel=(i,o,v)=>`<select id="${i}">${o.map(([x,y])=>`<option value="${esc(x)}"${String(x)===String(v)?' selected':''}>${esc(y)}</option>`).join('')}</select>`;
   $('#frm').innerHTML=`<div class="dh"><h2>${id?'تعديل الاتفاقية':'اتفاقية تأجير جديدة'}</h2><button class="x" data-a="fclose" aria-label="إغلاق">✕</button></div>
 <div class="fg"><div class="full" id="ag_lfm">${LFEE_MSG(a.pid,a.unit)}</div>${f('تصفية العقود حسب المشروع',`<select id="ag_pf">${projOpts('',true)}</select>`)}${f('بحث عن عقد (وحدة، مستأجر، مالك)',`<input id="ag_ps" type="search" placeholder="اكتب للتصفية">`)}
 ${f('تعبئة من عقد قائم',`<select id="ag_pick"><option value="">— اختر عقدًا —</option>${cs.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select>`,1)}
-${f('رقم الاتفاقية',inp('ag_no',a.no))}${f('تاريخ الاتفاقية',inp('ag_date',a.date,'date'))}
+${f('رقم الاتفاقية <small class="hint">(يُولَّد تلقائيًا عند الحفظ: المشروع-الوحدة-العام-التسلسل)</small>',inp('ag_no',a.no))}${f('تاريخ الاتفاقية',inp('ag_date',a.date,'date'))}
 ${f('المشروع',`<select id="ag_pid">${projOpts(a.pid,false)}</select>`)}${f('الوحدة<i class="rq">*</i>',inp('ag_unit',a.unit))}${f('المالك (الطرف الأول)',inp('ag_owner',a.owner))}${f('المستأجر (الطرف الثاني)',inp('ag_tenant',a.tenant))}
 ${f('بداية الإيجار',inp('ag_start',a.start,'date'))}${f('نهاية الإيجار',inp('ag_end',a.end,'date'))}
 ${f('الإيجار السنوي الكامل<i class="rq">*</i>',inp('ag_rent',a.annualRent,'number'))}<input type="hidden" id="ag_cid" value="${esc(a.cid||'')}">
@@ -77,9 +77,10 @@ ${f('بنود الاتفاقية (قابلة للتعديل)',`<textarea id="ag_
 <div class="ft"><button class="btn p" id="ag_save">حفظ الاتفاقية</button><button class="btn" data-a="fclose">إلغاء</button></div>`;
   if(a.pid)$('#ag_pid').value=a.pid;
   if(!$('#frm').open)$('#frm').showModal();
-  $('#ag_save').onclick=()=>{const o=agrCollect();
+  $('#ag_save').onclick=async()=>{const o=agrCollect();
     if(!o.unit)return toast('أدخل رقم الوحدة');if(!o.pid)return toast('اختر المشروع');if(!(o.annualRent>0))return toast('أدخل الإيجار السنوي');if(!(+(o.fee&&o.fee.amount)>0)&&rv('ag_cfn')!=='1')return toast('رسوم عقد الإيجار غير مضافة: أدخلها (125 سكني / 200 تجاري) أو أكّد عدم إضافتها');
     o.files=attGet('ag');
+    if(!o.no||!DOC_NEW.test(o.no)&&/^AG-\d+$/.test(o.no))o.no=await agNo(o);
     if(S.apRe&&S.apRe.ag){if(!o.files.length)return toast('المرفقات إلزامية لإعادة الإرسال');o.id=o.id||('g'+uid());attCommit();$('#frm').close();apSubmit('agreement',o.pid,'اتفاقية تأجير — وحدة '+o.unit+(o.tenant?' / '+o.tenant:''),o.annualRent,{obj:{id:'g'+uid(),...o}},o.files);return}
     if(apprMode('agreement')){
       if(id)return toast('لا يمكن تعديل الاتفاقية مباشرة');
@@ -142,14 +143,20 @@ function vFin(all){
 <div class="bar"><button class="btn p" data-a="finNew">+ تحليل جديد</button>${msel('fin.p',PL(),'كل المشاريع')}${msel('fin.o',owners.map(o=>[o,o]),'كل الملاك')}<select id="fn_d">${[['','كل الفترات'],['m0','هذا الشهر'],['m1','الشهر الماضي'],['q','آخر 3 أشهر'],['y','هذه السنة']].map(([a,b])=>`<option value="${a}"${a===S.fin.d?' selected':''}>${b}</option>`).join('')}</select>${msel('fin.v',[['over','الخصومات تتجاوز الدفعة']],'كل التحليلات')}<input type="search" id="fn_q" placeholder="بحث: وحدة، مالك، مستأجر" value="${esc(S.fin.q)}">${pbtn('list')}</div>
 ${rws.length?T(cols,rws,{foot}):'<div class="tw"><p class="empty">لا توجد تحليلات. اضغط «تحليل جديد» واختر العقد والدفعة.</p></div>'}`;
 }
-const AN_NEW=/^[A-Z0-9]+-\d{4}-\d{2}$/;
-function anFixLegacy(d){const L=(d.analyses||[]).filter(a=>a&&!AN_NEW.test(String(a.no||''))).sort((x,y)=>String(x.date).localeCompare(String(y.date)));
-  for(const a of L){const pf=pcode(a.pid)+'-'+String(a.date||iso(TODAY)).slice(0,4)+'-';let mx=0;for(const x of d.analyses)if(AN_NEW.test(String(x.no||''))&&String(x.no).startsWith(pf))mx=Math.max(mx,parseInt(String(x.no).slice(pf.length))||0);a.oldNo=a.no;a.no=pf+String(mx+1).padStart(2,'0')}}
-function anNoLocal(pf,peek){let mx=0;for(const x of N_())if(String(x.no||'').startsWith(pf))mx=Math.max(mx,parseInt(String(x.no).slice(pf.length))||0);return mx+1}
-async function anNo(o,peek){const pf=pcode(o.pid)+'-'+String(o.date||iso(TODAY)).slice(0,4)+'-';let n=0;
-  if(S.cl&&S.cl.on){try{const r=await native.cloud('seqNext',pf,!!peek);if(r&&r.ok&&+r.v>0)n=+r.v}catch(e){}}
-  if(!n)n=anNoLocal(pf);
-  n=Math.max(n,anNoLocal(pf));return pf+String(n).padStart(2,'0')}
+const DOC_NEW=/^[A-Z0-9]+-.+-\d{4}-\d{2,}$/,AN_NEW=DOC_NEW;
+const docUnit=u=>String(u||'').replace(/[\s\/\\]+/g,'')||'NA';
+const docYr=o=>String(o.date||iso(TODAY)).slice(0,4);
+const docSerial=(list,yr)=>{let mx=0;for(const x of list||[]){const m=DOC_NEW.test(String(x.no||''))&&String(x.no).match(/-(\d{4})-(\d{2,})$/);if(m&&m[1]===yr)mx=Math.max(mx,+m[2])}return mx+1};
+const docFmt=(o,n)=>pcode(o.pid)+'-'+docUnit(o.unit)+'-'+docYr(o)+'-'+String(n).padStart(2,'0');
+/* رقم المستند: رمز المشروع - رقم الوحدة - العام - تسلسل على مستوى الشركة لكل نوع (AN تحليل / AG اتفاقية) يبدأ 01 كل عام */
+async function docNo(kind,o,peek){const yr=docYr(o),list=kind==='AN'?N_():A_();let n=0;
+  if(S.cl&&S.cl.on){try{const r=await native.cloud('seqNext',kind+'-'+yr,!!peek);if(r&&r.ok&&+r.v>0)n=+r.v}catch(e){}}
+  return docFmt(o,Math.max(n,docSerial(list,yr)))}
+const anNo=(o,peek)=>docNo('AN',o,peek),agNo=(o,peek)=>docNo('AG',o,peek);
+function docFixLegacy(list){const L=(list||[]).filter(a=>a&&!DOC_NEW.test(String(a.no||''))).sort((x,y)=>String(x.date).localeCompare(String(y.date)));
+  for(const a of L){a.oldNo=a.oldNo||a.no;a.no=docFmt(a,docSerial(list,docYr(a)))}}
+const anFixLegacy=d=>{docFixLegacy(d.analyses);docFixLegacy(d.agreements)};
+const anNoLocal=(pf)=>0;
 function anCollect(){
   const o={id:rv('an_id'),date:rv('an_date'),pid:rv('an_pid'),cstart:rv('an_cs'),cend:rv('an_ce'),ejar:rv('an_ejar').trim(),sap:rv('an_sap').trim(),cid:rv('an_cid'),aid:rv('an_aid'),payId:rv('an_pay'),unit:rv('an_unit').trim(),owner:rv('an_owner').trim(),tenant:rv('an_tenant').trim(),
     payment:nv('an_payment')||0,annualRent:nv('an_annual')||0,mgmt:{type:rv('an_mt'),value:nv('an_mv')||0,base:rv('an_mb')},mgmtManual:rv('an_mman')==='1',ctype:rv('an_ctype'),prevNote:rv('an_pnote').trim(),no:rv('an_no'),mgmtAmt:nv('an_mamt'),vatManual:rv('an_vman')==='1',vatAmt:nv('an_vamt'),note:rv('an_note').trim(),keepBal:rv('an_kb')==='1',cfn:rv('an_cfn')==='1',bene:rv('an_bene').trim(),iban:rv('an_iban').trim(),bank:rv('an_bank').trim(),sg1:rv('an_sg1').trim(),sg2:rv('an_sg2').trim(),sg3:rv('an_sg3').trim()};
@@ -220,7 +227,7 @@ ${f('ملاحظات',inp('an_note',a.note),1)}</div>
     o.files=attGet('an');attCommit();
     if(S.apRe&&S.apRe.an){ // تعديل بعد الإرجاع: إعادة إرسال نفس الطلب
       if(!(o.files||[]).length)return toast('المرفقات إلزامية لإعادة الإرسال');
-      if(!o.id)o.id='n'+uid();if(!/^[A-Z0-9]+-\d{4}-\d{2}$/.test(o.no||''))o.no=await anNo(o);$('#frm').close();
+      if(!o.id)o.id='n'+uid();if(!DOC_NEW.test(o.no||''))o.no=await anNo(o);$('#frm').close();
       apSubmit('analysis',o.pid,'تحليل مالي — وحدة '+o.unit+(o.tenant?' / '+o.tenant:''),o.payment,{obj:o},o.files);return}
     if(S.cl&&S.cl.on&&S.cl.ro){ // حساب بلا صلاحية تعديل مباشر: يُرسل التحليل للاعتماد
       if(o.id)return toast('لا يمكن تعديل التحليل مباشرة: ينشئه صاحب الصلاحية أو يُعاد إرساله من الموافقات');if(!(o.files||[]).length)return toast('المرفقات إلزامية لإرسال التحليل للاعتماد');

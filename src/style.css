@@ -820,3 +820,9 @@ tfoot td:first-child{white-space:nowrap}
 .app.nosb .sbtg{right:12px}
 .topbar{padding-inline-start:54px}
 .admsg{display:flex;gap:12px;align-items:flex-start;position:sticky;top:0;z-index:5;box-shadow:0 4px 12px #b8860b22;font-size:13.5px}.admsg .ai{flex:none;width:26px;height:26px;border-radius:50%;background:#e0a800;color:#fff;font-weight:800;display:inline-flex;align-items:center;justify-content:center;margin-top:2px}
+/* 1.71 — مقبض القائمة الجانبية: لسان صغير على حافتها لا يغطي المحتوى */
+.admsg{position:static!important;box-shadow:none!important}
+.topbar{padding-inline-start:0!important}
+.sbtg{width:15px!important;height:64px!important;top:50%!important;transform:translateY(-50%);right:236px!important;border-radius:10px 0 0 10px!important;border:1px solid #c8a45a!important;border-inline-end:0!important;background:#14234b!important;color:#fff!important;opacity:.45;box-shadow:-2px 0 8px #14234b22!important;transition:right .25s ease,opacity .15s}
+.sbtg:hover{opacity:1}.sbtg svg{width:11px!important;height:11px!important}
+.app.nosb .sbtg{right:0!important;opacity:.7}.app.nosb .sbtg svg{transform:scaleX(-1)}
