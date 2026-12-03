@@ -266,7 +266,7 @@ function apEditDlg(id){
 }
 document.getElementById('frm').addEventListener('close',()=>{setTimeout(()=>{if(S.apRe&&!document.getElementById('frm').open)S.apRe=null},800)});
 Object.assign(act,{
-  mtClose:b=>mtCloseForm(b.dataset.i),
+  mtClose:b=>{const x=mtById(b.dataset.i);if(x&&typeof mtExpGate==='function'&&mtExpGate(x))return toast(mtExpGate(x));mtCloseForm(b.dataset.i)},
   apOpen:b=>apDlg(b.dataset.i),apEdit:b=>apEditDlg(b.dataset.i),
   apRet:b=>{const id=b.dataset.i;formDlg({title:'إرجاع الطلب للتعديل',save:'إرجاع للمنشئ',fields:[{k:'note',l:'سبب الإرجاع وما المطلوب تعديله *',t:'area',full:1}],onSave:o=>{if(!o.note)return 'اكتب سبب الإرجاع';apReturn(id,o.note)}})},
 apTab:b=>{S.ap.tab=b.dataset.t;render()},

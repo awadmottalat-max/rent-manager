@@ -44,6 +44,7 @@ function mtForm(id){
     {k:'files',l:'المرفقات (صور قبل / بعد، عرض سعر، فاتورة…)',t:'files'}],
     onSave:o=>{
       if(!o.pid||!P()[o.pid])return 'اختر المشروع';if(!o.unit)return 'أدخل رقم الوحدة';if(!mtUnits(o.pid).some(u=>normU(u)===normU(o.unit)))return 'رقم الوحدة غير موجود في المشروع المختار';if(!o.desc)return 'اكتب وصف الطلب';
+      if(x&&o.status==='done'&&x.status!=='done'&&mtExpGate(x))return mtExpGate(x);
       if(!numOk(o.cost))return 'التكلفة غير صحيحة';if(o.payer==='tenant'&&Number(o.cost)>0&&!o.due)o.due=iso(TODAY);
       if(apprMode('mt_quote')){
         if(x)return 'لا يمكن تعديل الطلب مباشرة. استخدم «طلب إقفال» أو راجع مدير المشروع';
@@ -84,10 +85,10 @@ function mtDlg(id){
 <h3>الحالة</h3><div class="acts">${MT_ST.map(([s,l])=>`<button class="btn sm${x.status===s?' p':''}" data-a="mtSt" data-i="${x.id}" data-s="${s}">${l}</button>`).join('')}</div>
 <h3>بيانات الطلب</h3><div class="mtk">${k('المشروع',esc(p.name))}${k('الوحدة',esc(x.unit))}${k('المالك',esc(x.owner))}${k('المستأجر',esc(x.tenant))}${k('النوع / التصنيف',esc(mtKindL(x)+(x.cat?' — '+x.cat:'')))}${k('الأولوية',x.prio==='urgent'?'عاجل':'عادي')}${k('تاريخ الطلب',fs_(x.date))}${k('تاريخ الإنجاز',x.done?fs_(x.done):'')}${k('الجهة المنفذة',esc(x.vendor))}${k('جوال الفني',esc(x.vphone))}</div>
 <p style="margin:10px 0;white-space:pre-wrap">${esc(x.desc)}</p>
-<h3>التكلفة ومن يتحملها</h3><div class="sum"><div><span>التكلفة (شاملة الضريبة)</span><b>${fm(mtCost(x))}</b></div><div><span>يتحملها</span><b>${esc(MT_PL[x.payer])}</b></div>${x.payer==='tenant'?`<div><span>المسدد</span><b>${fm(mtPaid(x))}</b></div><div><span>المتبقي على المستأجر</span><b>${fm(mtRem(x))}</b></div><div><span>الاستحقاق</span><b>${fs_(x.due)}</b></div>`:''}</div>
+<h3>التكلفة ومن يتحملها</h3><div class="sum"><div><span>الإيراد قبل الضريبة</span><b>${fm(mtProf(x).rev)}</b></div><div><span>الضريبة (${mtVr()*100}%)</span><b>${fm(mtProf(x).vat)}</b></div><div><span>الإجمالي (شامل الضريبة)</span><b>${fm(mtCost(x))}</b></div><div><span>يتحملها</span><b>${esc(MT_PL[x.payer])}</b></div>${x.payer==='tenant'?`<div><span>المسدد</span><b>${fm(mtPaid(x))}</b></div><div><span>المتبقي على المستأجر</span><b>${fm(mtRem(x))}</b></div><div><span>الاستحقاق</span><b>${fs_(x.due)}</b></div>`:''}</div>
 ${note?`<p class="sub">${note}</p>`:''}
 ${x.payer==='tenant'?`<div class="acts"><button class="btn p" data-a="mtPay" data-i="${x.id}">+ تسجيل سداد من المستأجر</button></div>${pays.length?T([{h:'التاريخ',k:'d'},{h:'المبلغ',k:'n'},{h:'رقم القيد',k:'t'},{h:'ملاحظة',k:'t'},{h:'',k:'ac'}],pays.map(q=>({cells:[fs_(q.date),fm(q.amount),esc(q.sap)||'—',esc(q.note)||'—',`<button class="btn sm" data-a="mtRc" data-i="${x.id}" data-q="${esc(q.id)}">سند قبض</button> <button class="btn sm dng" data-a="mtPayDel" data-i="${x.id}" data-q="${esc(q.id)}">حذف</button>`]}))):'<div class="tw"><p class="empty">لا توجد دفعات مسجلة.</p></div>'}`:''}
-<div class="acts"><button class="btn" data-a="claimMt" data-i="${x.id}">مطالبة مالية</button><button class="btn" data-a="claimLog">سجل المطالبات</button></div>${mtQuotes(x)}${mtPhotos(x)}<h3>سجل المتابعة</h3><div class="row"><input id="mt_note" placeholder="أضف ملاحظة متابعة…" style="flex:1;min-width:200px"><button class="btn p" data-a="mtNote" data-i="${x.id}">إضافة</button></div>
+<div class="acts"><button class="btn" data-a="claimMt" data-i="${x.id}">مطالبة مالية</button><button class="btn" data-a="claimLog">سجل المطالبات</button></div>${mtProfit(x)}${mtQuotes(x)}${mtPhotos(x)}<h3>سجل المتابعة</h3><div class="row"><input id="mt_note" placeholder="أضف ملاحظة متابعة…" style="flex:1;min-width:200px"><button class="btn p" data-a="mtNote" data-i="${x.id}">إضافة</button></div>
 ${(x.notes||[]).length?`<ul class="mtl">${[...x.notes].reverse().map(n=>`<li><small>${esc(n.at)}</small> ${esc(n.text)}</li>`).join('')}</ul>`:'<p class="empty">لا توجد ملاحظات.</p>'}</div>`;
   if(!$('#stm').open)$('#stm').showModal();
   mtThumbs();
@@ -142,7 +143,7 @@ function mtOwnerSec(name,print){
 }
 Object.assign(act,{mtNew:()=>mtForm(),mtOpen:b=>mtDlg(b.dataset.i),mtEdit:b=>mtForm(b.dataset.i),mtPay:b=>mtPayForm(b.dataset.i),mtWa:b=>mtWaForm(b.dataset.i),
   mtAtt:b=>{const x=mtById(b.dataset.i);if(x)attDlg('طلب '+x.no,()=>mtById(b.dataset.i))},
-  mtSt:b=>{const x=mtById(b.dataset.i);if(!x||x.status===b.dataset.s)return;x.status=b.dataset.s;x.done=x.status==='done'?(x.done||iso(TODAY)):'';mtLog(x,'الحالة: '+MT_STL[x.status]);mtRefresh()},
+  mtSt:b=>{const x=mtById(b.dataset.i);if(!x||x.status===b.dataset.s)return;if(b.dataset.s==='done'&&mtExpGate(x))return toast(mtExpGate(x));x.status=b.dataset.s;x.done=x.status==='done'?(x.done||iso(TODAY)):'';mtLog(x,'الحالة: '+MT_STL[x.status]);mtRefresh()},
   mtNote:b=>{const x=mtById(b.dataset.i),el=document.getElementById('mt_note');if(!x||!el||!el.value.trim())return;mtLog(x,el.value.trim());mtRefresh()},
   mtPayDel:b=>arm(b,()=>{const x=mtById(b.dataset.i);if(!x)return;x.pays=(x.pays||[]).filter(q=>q.id!==b.dataset.q);mtLog(x,'حُذفت دفعة مسجلة');mtRefresh()}),
   mtDel:b=>arm(b,()=>{S.db.mreq=MT().filter(x=>x.id!==b.dataset.i);$('#stm').close();persist();render();toast('تم حذف الطلب')})});
@@ -172,7 +173,7 @@ function mtPhotos(x){
 }
 function mtQuotes(x){
   const Q=x.quotes||[],mn=Q.length>1?Math.min(...Q.map(q=>+q.amount||0)):null;
-  return `<h3>مقارنة عروض الأسعار ${Q.length?'('+Q.length+')':''}</h3>${mtRO()?'':`<div class="acts"><button class="btn" data-a="mtQAdd" data-i="${x.id}">+ إضافة عرض سعر</button></div>`}`+(Q.length?T([{h:'الجهة / الفني',k:'t'},{h:'السعر (شامل الضريبة)',k:'n'},{h:'الفرق عن الأقل',k:'n'},{h:'ملاحظات',k:'t'},{h:'الحالة',k:'t'},{h:'',k:'ac'}],Q.map(q=>({cls:q.pick?'':'',cells:['<b>'+esc(q.vendor)+'</b>'+(q.phone?'<br><small>'+esc(q.phone)+'</small>':''),fm(q.amount)+(mn!=null&&+q.amount===mn?' <span class="ch ok">الأقل</span>':''),mn!=null?(+q.amount-mn>0?'+'+fm(+q.amount-mn):'—'):'—',esc(q.note)||'—',q.pick?'<span class="ch ok">معتمد</span>':'',mtRO()?'':`${q.pick?'':`<button class="btn sm p" data-a="mtQPick" data-i="${x.id}" data-q="${esc(q.id)}">اعتماد</button> `}<button class="btn sm dng" data-a="mtQDel" data-i="${x.id}" data-q="${esc(q.id)}">حذف</button>`]}))):'<div class="tw"><p class="empty">أضف عرضًا من كل مقاول لتقارن الأسعار وتعتمد الأنسب.</p></div>');
+  return `<h3>مقارنة عروض الأسعار ${Q.length?'('+Q.length+')':''}</h3>${mtRO()?'':`<div class="acts"><button class="btn" data-a="mtQAdd" data-i="${x.id}">+ إضافة عرض سعر</button></div>`}`+(Q.length?T([{h:'الجهة / الفني',k:'t'},{h:'قبل الضريبة',k:'n'},{h:'الضريبة',k:'n'},{h:'الإجمالي (شامل الضريبة)',k:'n'},{h:'الفرق عن الأقل',k:'n'},{h:'ملاحظات',k:'t'},{h:'الحالة',k:'t'},{h:'',k:'ac'}],Q.map(q=>({cls:q.pick?'':'',cells:['<b>'+esc(q.vendor)+'</b>'+(q.phone?'<br><small>'+esc(q.phone)+'</small>':''),fm(r2((+q.amount||0)/(1+mtVr()))),fm(r2((+q.amount||0)-(+q.amount||0)/(1+mtVr()))),'<b>'+fm(q.amount)+'</b>'+(mn!=null&&+q.amount===mn?' <span class="ch ok">الأقل</span>':''),mn!=null?(+q.amount-mn>0?'+'+fm(+q.amount-mn):'—'):'—',esc(q.note)||'—',q.pick?'<span class="ch ok">معتمد</span>':'',mtRO()?'':`${q.pick?'':`<button class="btn sm p" data-a="mtQPick" data-i="${x.id}" data-q="${esc(q.id)}">اعتماد</button> `}<button class="btn sm dng" data-a="mtQDel" data-i="${x.id}" data-q="${esc(q.id)}">حذف</button>`]}))):'<div class="tw"><p class="empty">أضف عرضًا من كل مقاول لتقارن الأسعار وتعتمد الأنسب.</p></div>');
 }
 function mtThumbs(){document.querySelectorAll('#stm img[data-th]').forEach(im=>{const f=im.dataset.th;native.attThumb(f).then(u=>{if(u)im.src=u;else im.closest('button')?.classList.add('nothumb')}).catch(()=>{})})}
 function mtQuoteForm(id){
