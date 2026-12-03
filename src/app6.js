@@ -77,7 +77,7 @@ function leaseDoc(x){
   return `<div class="doc lease">
 <div class="ls-h"><div class="ls-co"><img src="assets/logo.svg" alt="كثيب"><div><b>${esc(CO.name)}</b><small>سجل تجاري ${CO.cr} · ${esc(CO.addr)}</small></div></div>
 <div class="ls-t"><h1>عقد إيجار وحدة عقارية</h1><small>ملخص بيانات العقد</small></div>
-<table class="ls-m"><tr><th>رقم عقد إيجار</th><td>${cn(c.ejar)}</td></tr><tr><th>الرقم الداخلي</th><td>${esc(inNo)}</td></tr><tr><th>نوع العقد</th><td>${prev?'مجدد':'جديد'}</td></tr><tr><th>حالة العقد</th><td>${esc(stT)}</td></tr><tr><th>تاريخ الطباعة</th><td>${pdt}</td></tr></table></div>
+<table class="ls-m"><tr><th>رقم عقد إيجار</th><td>${cn(c.ejar)}</td></tr><tr><th>الرقم الداخلي</th><td>${esc(inNo)}</td></tr><tr><th>نوع العقد</th><td>${prev?'مجدد':'جديد'}</td></tr><tr><th>حالة العقد</th><td>${esc(stT)}</td></tr><tr><th>تاريخ الطباعة</th><td>${pdt}</td></tr></table><div class="ls-pl"><img src="${esc(projLogo(pid))}" alt=""></div></div>
 <h2>أولًا: بيانات العقد والعقار</h2>
 <table class="ls-g"><tr>${kv('تاريخ إبرام العقد',c.signDate?fs_(c.signDate):'—')}${kv('مدة العقد',r.m?r.m+' شهرًا':cn(c.period))}</tr>
 <tr>${kv('بداية الإيجار',fs_(c.start))}${kv('نهاية الإيجار',fs_(c.end))}</tr>

@@ -15,7 +15,7 @@ function extFeeDetail(x){
   return `<h3>رسوم إدارة الأملاك ${c.feeMode==='once'?'<small>(دفعة واحدة)</small>':'<small>(مربوطة بدفعات الإيجار)</small>'}${c.feeType==='pct'?` <small>— ${c.feePct}% + ضريبة ${f.vat}%</small>`:''}</h3>
 ${f.ls.ex?`<p class="sub" style="margin:0 0 6px">رسوم عقد الإيجار ${fm(f.ls.amount)} — معفاة (تتحملها الشركة) ولا تُتابَع.</p>`:''}
 ${f.inst.length?T([{h:'#',k:'d'},{h:'البند',k:'t'},{h:'الاستحقاق',k:'d'},{h:'المبلغ',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'},{h:'الحالة',k:'t'}],f.inst.map(i=>({cls:i.late?'late':i.soon?'soon':'',cells:[i.n,i.lease?'رسوم عقد إيجار':'إدارة أملاك',fd(i.date),fm(i.amount),fm(i.paid),fm(i.due),ch(i)]}))):'<p class="empty">لا توجد رسوم إدارة مسجلة — عدّل العقد وأدخل «رسوم إدارة الأملاك».</p>'}
-<div class="acts"><button class="btn p" data-a="feePay" data-v="${f.next?f.next.due:''}">+ تسجيل سداد رسوم</button></div>
+<div class="acts"><button class="btn p" data-a="feePay" data-v="${f.next?f.next.due:''}">+ تسجيل سداد رسوم</button><button class="btn" data-a="claimExt">مطالبة مالية للمالك</button></div>
 ${ps.length?T([{h:'التاريخ',k:'d'},{h:'البند',k:'t'},{h:'المبلغ',k:'n'},{h:'رقم القيد',k:'t'},{h:'ملاحظة',k:'t'},{h:'',k:'ac'}],ps.map(p=>({cells:[fs_(p.date),p.L?'رسوم عقد إيجار':'إدارة أملاك',fm(p.amount),esc(p.sap)||'—',esc([p.method,p.note].filter(Boolean).join(' — '))||'—',`<button class="btn sm" data-a="feeRc" data-i="${esc(p.id)}">سند قبض</button> <button class="btn sm dng" data-a="feeDel" data-i="${esc(p.id)}">حذف</button>`]}))):'<div class="tw"><p class="empty">لا توجد دفعات رسوم مسجلة.</p></div>'}`;
 }
 function feePayForm(amount){

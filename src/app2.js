@@ -120,7 +120,7 @@ ${kv('رسوم عقد الإيجار',a.fee.amount?fm(k.feeEx)+(a.fee.vat===fals
   k.rows.map(x=>({cells:[x.n,fs_(x.date),fm(x.amount),x.mgEx?fm(x.mgEx):'—',x.mgVat?fm(x.mgVat):'—',x.feeEx?fm(x.feeEx):'—',x.feeVat?fm(x.feeVat):'—',x.ded?fm(x.ded):'—','<b>'+fm(x.net)+'</b>']})),{print:true,foot:['','الإجمالي',fm(k.totals.amount),fm(k.totals.mgEx),fm(k.totals.mgVat),fm(k.totals.feeEx),fm(k.totals.feeVat),fm(k.totals.ded),fm(k.totals.net)]})}
 <h3>البنود</h3><div style="font-size:13px;line-height:1.9">${cl}</div>${a.notes?`<p><b>ملاحظات:</b> ${esc(a.notes)}</p>`:''}
 <div style="display:flex;justify-content:space-between;margin-top:42px;text-align:center"><div style="width:30%">الطرف الأول (المالك)<br>${esc(a.owner)}<br><br>............................</div><div style="width:30%">الطرف الثاني (المستأجر)<br>${esc(a.tenant)}<br><br>............................</div><div style="width:30%">الطرف الثالث (المشغّل)<br>${op}<br><br>............................</div></div>`;
-  return docHtml({title:'اتفاقية تأجير ثلاثية',sub:'رقم '+esc(a.no)+' — '+pn+' / '+esc(a.unit),body});
+  return docHtml({pid:a.pid,title:'اتفاقية تأجير ثلاثية',sub:'رقم '+esc(a.no)+' — '+pn+' / '+esc(a.unit),body});
 }
 
 /* ===== التحليل المالي ===== */
@@ -142,7 +142,7 @@ ${rws.length?T(cols,rws,{foot}):'<div class="tw"><p class="empty">لا توجد 
 }
 function anCollect(){
   const o={id:rv('an_id'),date:rv('an_date'),pid:rv('an_pid'),cstart:rv('an_cs'),cend:rv('an_ce'),ejar:rv('an_ejar').trim(),sap:rv('an_sap').trim(),cid:rv('an_cid'),aid:rv('an_aid'),payId:rv('an_pay'),unit:rv('an_unit').trim(),owner:rv('an_owner').trim(),tenant:rv('an_tenant').trim(),
-    payment:nv('an_payment')||0,annualRent:nv('an_annual')||0,mgmt:{type:rv('an_mt'),value:nv('an_mv')||0,base:rv('an_mb')},mgmtManual:rv('an_mman')==='1',ctype:rv('an_ctype'),prevNote:rv('an_pnote').trim(),no:rv('an_no'),mgmtAmt:nv('an_mamt'),vatManual:rv('an_vman')==='1',vatAmt:nv('an_vamt'),note:rv('an_note').trim()};
+    payment:nv('an_payment')||0,annualRent:nv('an_annual')||0,mgmt:{type:rv('an_mt'),value:nv('an_mv')||0,base:rv('an_mb')},mgmtManual:rv('an_mman')==='1',ctype:rv('an_ctype'),prevNote:rv('an_pnote').trim(),no:rv('an_no'),mgmtAmt:nv('an_mamt'),vatManual:rv('an_vman')==='1',vatAmt:nv('an_vamt'),note:rv('an_note').trim(),keepBal:rv('an_kb')==='1',bene:rv('an_bene').trim(),iban:rv('an_iban').trim(),bank:rv('an_bank').trim(),sg1:rv('an_sg1').trim(),sg2:rv('an_sg2').trim(),sg3:rv('an_sg3').trim()};
   for(const[k]of Fin.ANA_LINES)if(k!=='mgmt')o[k]=nv('an_'+k)||0;
   return o;
 }
@@ -193,7 +193,11 @@ ${f('رسوم الخدمات (بدون ضريبة)',inp('an_service',a.service,'
 ${f('تعديل الضريبة يدويًا',sel('an_vman',[['0','تلقائي ('+VATP()+'%)'],['1','يدوي']],a.vatManual?'1':'0'))}${f('مبلغ الضريبة (يدوي)',inp('an_vamt',a.vatAmt,'number'))}
 ${f('مبالغ سابقة (تُخصم من الدفعة)',inp('an_prev',a.prev,'number'))}${f('بيان المبالغ السابقة (مثل: دفعة من المديونية)',inp('an_pnote',a.prevNote))}${f('صيانة (نهائي بضريبته)',inp('an_maint',a.maint,'number'))}${f('نظافة (نهائي بضريبتها)',inp('an_clean',a.clean,'number'))}
 ${f('كهرباء',inp('an_elec',a.elec,'number'))}${f('إنترنت',inp('an_net',a.net,'number'))}${f('أخرى',inp('an_other',a.other,'number'))}
-<div class="full" id="an_prev"></div>${f('ملاحظات',inp('an_note',a.note),1)}</div>
+<div class="full" id="an_prev"></div>
+${f('يبقى الرصيد بالحساب؟',sel('an_kb',[['0','لا — يُحوَّل صافي الإيجار لحساب المالك'],['1','نعم — التحويل للمالك صفر ويبقى الصافي رصيدًا بالحساب']],a.keepBal?'1':'0'),1)}
+${f('اسم العميل (المستفيد)',inp('an_bene',a.bene))}${f('اسم البنك',inp('an_bank',a.bank))}${f('رقم الآيبان',inp('an_iban',a.iban))}
+${f('اسم موقّع الإدارة المالية',inp('an_sg1',a.sg1))}${f('اسم موقّع الرقابة المالية',inp('an_sg2',a.sg2))}${f('اسم موقّع الإدارة العليا',inp('an_sg3',a.sg3))}
+${f('ملاحظات',inp('an_note',a.note),1)}</div>
 <div class="fg"><div class="full"><span class="fl">المرفقات <small>(إلزامية عند الإرسال للاعتماد)</small></span>${attField('an',a.files)}</div></div>
 <div class="ft"><button class="btn p" id="an_save">${S.apRe&&S.apRe.an?'إعادة الإرسال للاعتماد':'حفظ التحليل'}</button><button class="btn" id="an_pv" type="button">معاينة التحليل</button><button class="btn" data-a="fclose">إلغاء</button></div>`;
   if(!$('#frm').open)$('#frm').showModal();
@@ -228,17 +232,17 @@ function anDoc(a){
 <div class="r2"><div><span>المشروع</span><b>${pn}</b></div><div><span>بداية الإيجار</span><b><bdi>${esc(a.cstart||'—')}</bdi></b></div><div><span>نهاية الإيجار</span><b><bdi>${esc(a.cend||'—')}</bdi></b></div><div><span>تاريخ التحليل</span><b><bdi>${esc(a.date)}</bdi></b></div></div>
 <div class="r3">${a.no?`<div><span>رقم التحليل</span><b><bdi>${esc(a.no)}</bdi></b></div>`:''}${a.ctype?`<div><span>نوع العقد</span><b>${a.ctype==='renew'?'تجديد':'جديد'}</b></div>`:''}${a.ejar?`<div><span>رقم عقد إيجار</span><b><bdi>${esc(a.ejar)}</bdi></b></div>`:''}${a.sap?`<div><span>رقم ساب SAP</span><b><bdi>${esc(a.sap)}</bdi></b></div>`:''}</div></div>`;
   const body=`${info}<table class="an-tb"><colgroup><col style="width:56px"><col><col style="width:21%"><col style="width:22%"></colgroup><thead><tr><th class="sd"></th><th>تفاصيل وبيان القيمة الإيجارية</th><th>المبلغ (ريال سعودي)</th><th>ملاحظات</th></tr></thead><tbody>
-<tr class="hd"><td class="sd"></td><td class="lb">قيمة إيجار الوحدة بعد خصم جميع الاستقطاعات</td><td></td><td></td></tr>
 ${row('قيمة إيجار الوحدة رقم '+esc(a.unit),ann,{cls:'b',side:'<td class="sd"></td>'})}${row('المدفوع من الإيجار'+(pct?' '+pct+'%':''),k.payment,{cls:'b',side:'<td class="sd"></td>'})}
 <tr><td class="sd"></td><td class="lb b">ويتم توزيعها كما يلي:</td><td></td><td></td></tr>
 ${dr}${row('إجمالي الاستقطاعات',k.totalDed,{cls:'tot',side:''})}
 ${row('المتبقي للمالك',k.netOwner,{cls:'net',side:'<td class="sd"></td>'})}
-${row('المبلغ الذي أودعه المستأجر',k.payment,{cls:'b',side:'<td class="sd"></td>'})}${row('حساب التشغيل '+yr,k.totalDed,{cls:'b',side:'<td class="sd"></td>'})}${row('يحوَّل إلى حساب المالك',Math.max(0,k.netOwner),{cls:'b',side:'<td class="sd"></td>'})}
-<tr class="hd"><td class="sd"></td><td class="lb">يبقى رصيد بالحساب</td><td></td><td></td></tr></tbody></table>
+${row('المبلغ الذي أودعه المستأجر',k.payment,{cls:'b',side:'<td class="sd"></td>'})}${row('حساب التشغيل '+yr,k.totalDed,{cls:'b',side:'<td class="sd"></td>'})}${row('يحوَّل إلى حساب المالك',a.keepBal?0:Math.max(0,k.netOwner),{cls:'b',side:'<td class="sd"></td>'})}
+${row('يبقى رصيد بالحساب',a.keepBal?Math.max(0,k.netOwner):'',{cls:'hd',side:'<td class="sd"></td>'})}</tbody></table>
 ${k.over?'<p class="warnbox">إجمالي الخصومات يتجاوز قيمة الدفعة</p>':''}
 <p class="an-tf">${esc(Fin.tafqeet(Math.max(0,k.netOwner)))}</p>
-<div class="an-sign"><div><span>إدارة الحسابات</span><u></u></div><div><span>الرقابة المالية</span><u></u></div><div><span>نائب الرئيس التنفيذي والمدير المكلف</span><u></u></div></div>${ag?`<p style="font-size:12px">مرتبط بالاتفاقية رقم ${esc(ag.no)}</p>`:''}${a.note?`<p style="font-size:12px"><b>ملاحظات:</b> ${esc(a.note)}</p>`:''}`;
-  return docHtml({title:'تحليل إيجار وحدة سكنية',sub:pn+' / '+esc(a.unit),body});
+${(a.bene||a.iban||a.bank||a.owner)?`<table class="an-bk"><tr><th>اسم العميل</th><td>${esc(a.bene||a.owner||'—')}</td><th>اسم البنك</th><td>${esc(a.bank||'—')}</td></tr><tr><th>رقم الآيبان</th><td colspan="3"><bdi>${esc(a.iban||'—')}</bdi></td></tr><tr class="nr"><th>صافي مبلغ الإيجار</th><td colspan="3"><b>${n2(Math.max(0,k.netOwner))}</b> ريال${a.keepBal?' — يبقى رصيدًا بالحساب':''}</td></tr></table>`:''}
+<div class="an-sign"><div><span>الإدارة المالية</span><em>${esc(a.sg1||'')||'&nbsp;'}</em><u></u></div><div><span>الرقابة المالية</span><em>${esc(a.sg2||'')||'&nbsp;'}</em><u></u></div><div><span>نائب الرئيس التنفيذي والمدير المكلف</span><em>${esc(a.sg3||'')||'&nbsp;'}</em><u></u></div></div>${ag?`<p style="font-size:12px">مرتبط بالاتفاقية رقم ${esc(ag.no)}</p>`:''}${a.note?`<p style="font-size:12px"><b>ملاحظات:</b> ${esc(a.note)}</p>`:''}`;
+  return docHtml({title:'تحليل إيجار وحدة سكنية',sub:pn+' / '+esc(a.unit),body,pid:a.pid,co:'شركة كثيب للاستثمار<small>إدارة التشغيل والصيانة · الإدارة المالية والأملاك</small>'});
 }
 
 /* ===== ربط العرض والأحداث ===== */

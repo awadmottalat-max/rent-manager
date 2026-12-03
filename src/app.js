@@ -86,9 +86,12 @@ function T(cols,rws,o={}){
 const open_=x=>` data-a="open" data-p="${esc(x.pid)}" data-c="${esc(x.c.id)}"`;
 
 /* ---------- الطباعة بالشعار ---------- */
-function docHtml({title,sub,body,land}){
+const PLOGO={bludar:/بلودار|blu?e?dar/i,lamar:/لمار|lamar/i,marbella:/ماربيلا|marbella/i,sakenah:/سكينة|sakin|sakenah/i};
+function projLogo(pid){const p=(P()||{})[pid]||{};if(p.logo)return p.logo;const n=String(p.name||'');for(const[k,re]of Object.entries(PLOGO))if(re.test(n))return 'assets/proj/'+k+'.png';return 'assets/logo.svg'}
+const lgPair=pid=>`<span class="lg2"><img src="assets/logo.svg" alt="كثيب"><img class="pl" src="${esc(projLogo(pid))}" alt=""></span>`;
+function docHtml({title,sub,body,land,pid,co}){
   const now=new Date(),dt=iso(todayNow())+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
-  return `<div class="doc ${land?'land':''}"><div class="pframe" aria-hidden="true"></div><div class="lh"><img src="assets/logo.svg" alt="كثيب"><div class="tt"><div class="co">شركة كثيب للتشغيل والصيانة</div><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="meta">${(typeof curApp==='function'&&S.app&&S.app!=='home')?'<b>'+curApp().l+'</b><br>':''}${dt}</div></div>${body}<div class="pf"><i></i><span>كثيب — الإدارة عن كثب · ${dt}</span><i></i></div></div>`;
+  return `<div class="doc ${land?'land':''}"><div class="pframe" aria-hidden="true"></div><div class="lh"><img src="assets/logo.svg" alt="كثيب"><div class="tt"><div class="co">${co||'شركة كثيب للتشغيل والصيانة'}</div><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="meta">${(typeof curApp==='function'&&S.app&&S.app!=='home')?'<b>'+curApp().l+'</b><br>':''}${dt}</div>${pid?`<img class="plogo" src="${esc(projLogo(pid))}" alt="">`:''}</div>${body}<div class="pf"><i></i><span>كثيب — الإدارة عن كثب · ${dt}</span><i></i></div></div>`;
 }
 async function printArea(html,pdfName){
   const done=()=>{document.body.classList.remove('pr');$('#printarea').innerHTML=''};
@@ -295,7 +298,7 @@ ${(c.oldDates||[]).length?`<small>تواريخ مسجلة سابقًا: ${c.oldD
 ${x.ext?extFeeDetail(x):''}<h3>${x.ext?'جدول أقساط الإيجار (للمتابعة فقط)':'جدول الأقساط'}</h3>${r.inst.length?(x.ext?extInstTable(x):instTable(x)):'<p class="empty">يظهر الجدول بعد استكمال القيمة والتواريخ وعدد الأقساط.</p>'}
 <h3>المرفقات</h3>${attSummary(c)}
 ${x.ext?'':`<h3>الدفعات المسجلة</h3>
-<div class="acts"><button class="btn p" data-a="addPay" data-v="${r.next?r.next.due:''}">+ تسجيل دفعة</button></div>
+<div class="acts"><button class="btn p" data-a="addPay" data-v="${r.next?r.next.due:''}">+ تسجيل دفعة</button><button class="btn" data-a="claimRent">مطالبة مالية للمستأجر</button></div>
 ${(c.payments||[]).length||+c.extra?payTable(c,false,true):'<div class="tw"><p class="empty">لا توجد دفعات مسجلة.</p></div>'}`}</div>`;
 }
 function openDet(pid,cid){S.cur={pid,cid};fillDet();if(!$('#det').open)$('#det').showModal()}
@@ -308,6 +311,7 @@ function formDlg({title,fields,vals={},save,onSave}){
   const fl=f=>{const v=vals[f.k]??f.def??'';let el;
     if(f.t==='utype'){const L=unitTypes(),own=L.includes(v);el=`<select data-ts="${f.k}"><option value=""${!v?' selected':''}>— غير محدد —</option>${L.map(t=>`<option value="${esc(t)}"${t===v?' selected':''}>${esc(t)}</option>`).join('')}<option value="__o"${v&&!own?' selected':''}>أخرى (اكتب المسمى)</option></select><input id="ff_${f.k}" value="${esc(v)}" placeholder="اكتب المسمى الجديد" style="margin-top:6px;${v&&!own?'':'display:none'}">`;return `<label>${f.l}${el}</label>`}
     if(f.t==='info')return `<div class="full remi">${f.html}</div>`;
+    if(f.t==='img')return `<div class="full"><span class="fl">${f.l}</span><div class="logoup"><input type="hidden" id="ff_${f.k}" value="${esc(v)}"><img id="lgp_${f.k}" src="${esc(v||'assets/logo.svg')}" alt=""><div><input type="file" accept="image/*" data-lgf="${f.k}"><button type="button" class="btn" data-lgx="${f.k}">إزالة (يعود للشعار الافتراضي)</button><small>يظهر يسار المستندات وشعار كثيب يمينها</small></div></div></div>`;
     if(f.t==='select')el=`<select id="ff_${f.k}">${f.opts.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
     else if(f.t==='date')el=dateField('ff_'+f.k,v);
     else if(f.t==='files')el=attField('ff_'+f.k,vals[f.k]);
@@ -315,6 +319,8 @@ function formDlg({title,fields,vals={},save,onSave}){
     else el=`<input id="ff_${f.k}" type="${f.t||'text'}" ${f.t==='number'?'step="0.01"':''} value="${esc(v)}" ${f.ph?`placeholder="${esc(f.ph)}"`:''} ${f.dl?`list="dl_${f.k}" autocomplete="off"`:''}>${f.dl?`<datalist id="dl_${f.k}">${f.dl.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:''}`;
     return f.t==='files'?`<div class="full"><span class="fl">${f.l}</span>${el}</div>`:`<label class="${f.full?'full':''}">${f.l}${el}</label>`};
   $('#frm').innerHTML=`<div class="dh"><h2>${title}</h2><button class="x" data-a="fclose" aria-label="إغلاق">✕</button></div><div class="fg">${fields.map(fl).join('')}</div><div class="ft"><button class="btn p" id="fsave">${save||'حفظ'}</button><button class="btn" data-a="fclose">إلغاء</button></div>`;
+  $('#frm').querySelectorAll('input[data-lgf]').forEach(inp=>inp.onchange=()=>{const fl=inp.files[0];if(!fl)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=Math.min(1,420/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*m);c.height=Math.round(im.height*m);c.getContext('2d').drawImage(im,0,0,c.width,c.height);const u=c.toDataURL('image/png');document.getElementById('ff_'+inp.dataset.lgf).value=u;document.getElementById('lgp_'+inp.dataset.lgf).src=u};im.src=r.result};r.readAsDataURL(fl)});
+  $('#frm').querySelectorAll('button[data-lgx]').forEach(b=>b.onclick=()=>{document.getElementById('ff_'+b.dataset.lgx).value='';document.getElementById('lgp_'+b.dataset.lgx).src=projLogo(null)});
   $('#frm').querySelectorAll('select[data-ts]').forEach(sel=>sel.onchange=()=>{const i=document.getElementById('ff_'+sel.dataset.ts);if(sel.value==='__o'){i.style.display='';i.value='';i.focus()}else{i.style.display='none';i.value=sel.value}});
   $('#fsave').onclick=()=>{const o={};for(const f of fields){if(f.t==='info')continue;o[f.k]=f.t==='files'?attGet('ff_'+f.k):document.getElementById('ff_'+f.k).value.trim()}
     document.querySelectorAll('#frm .bad').forEach(e=>e.classList.remove('bad'));
@@ -373,14 +379,14 @@ function hijriStr(isoD){
 }
 const nextRno=()=>{const n=S.db.settings.nextReceipt||1;S.db.settings.nextReceipt=n+1;return n};
 const ensureRno=pm=>{if(!pm.rno&&!(S.cl&&S.cl.ro)){pm.rno=nextRno();persist()}};
-function rcvDoc(pm,from,forTxt,how){
+function rcvDoc(pm,from,forTxt,how,pid){
   from=String(from||'').trim();if(from&&!/^(السيد|السادة|السيدة|شركة|مؤسسة|المؤسسة|الشركة|مستشفى|المستشفى|مجموعة|بنك|هيئة|وزارة|جمعية|مكتب|معهد|مصنع|مركز|مدارس|مدرسة)/.test(from))from='السيد / '+from;
   const rno=pm.rno?String(pm.rno).padStart(5,'0'):'',g=String(pm.date||'').split('-'),gd=g.length===3?[g[2],g[1],g[0]]:['','',''];
   const hj=hijriStr(pm.date).split(' / ');
   const html=`<div class="rcv"><div class="rcv-in">
 <div class="rc-top">
 <div class="rc-amt"><div class="bx"><b>${fm(pm.amount)}</b><span>ريال</span></div>${rno?`<div class="rno">سند رقم <bdi>${rno}</bdi></div>`:''}</div>
-<div class="rc-logo"><img src="assets/logo.svg" alt="كثيب"><h2>سـنـد قبض <small>Receipt Voucher</small></h2></div>
+<div class="rc-logo">${pid?lgPair(pid):'<img src="assets/logo.svg" alt="كثيب">'}<h2>سـنـد قبض <small>Receipt Voucher</small></h2></div>
 <div class="rc-dates"><div class="bx"><span>التاريخ</span><b class="dd"><i>${esc(hj[0]||'')}</i> / <i>${esc(hj[1]||'')}</i> / <i>${esc(hj[2]||'')}</i> هـ</b></div><div class="bx"><b class="dd"><i>${gd[0]}</i> / <i>${gd[1]}</i> / <i>${gd[2]}</i></b><span class="en">Date</span></div></div></div>
 <div class="rl"><span class="lb">استلمت من</span><span class="ln hw">${esc(from)||''}</span><span class="en">Received from /</span></div>
 <div class="rl"><span class="lb">مبلغ وقدره</span><span class="ln box hw">${esc(Fin.tafqeet(pm.amount))}</span><span class="en">The Sum of</span></div>
@@ -397,7 +403,7 @@ function receiptDoc(pid,cid,payId){
   const r=calc(c,MODE(),TODAY),full=r.total!=null&&(+pm.amount)>=r.total-0.01;
   const forTxt=(full?'إيجار شقة ':'دفعة من إيجار شقة ')+(c.unit||'')+' مشروع '+(p.name||'');
   const m=pm.method||'نقدًا';
-  return rcvDoc(pm,c.tenant,forTxt,esc(m)+(pm.note?' — '+esc(pm.note):''));
+  return rcvDoc(pm,c.tenant,forTxt,esc(m)+(pm.note?' — '+esc(pm.note):''),pid);
 }
 /* سندات قبض لبقية التطبيق: رسوم الخدمات والمياه، رسوم الإدارة، سداد الصيانة */
 const rcHow=pm=>[pm.method,(pm.note&&!/حسب ملف الاستيراد/.test(pm.note))?pm.note:''].filter(Boolean).map(esc).join(' ');
@@ -407,7 +413,7 @@ function svReceipt(id,qid){
   const ps=[...(x.pays||[])].sort((a,b)=>String(a.date).localeCompare(String(b.date))),i=ps.findIndex(z=>z.id===qid),cum=r2(ps.slice(0,i+1).reduce((s,z)=>s+(+z.amount||0),0)),tot=+x.total||0,full=(+pm.amount)>=tot-0.01,rem=r2(tot-cum);
   const pr=(P()[x.pid]||{}).name||'',cx=mtCtx(x.pid,x.unit),from=pm.by==='tenant'?((cx.tenant||'المستأجر')+' نيابةً عن المالك '+(x.name||'')):(x.name||'');
   const forTxt=rcPre(full,cum>=tot-0.01)+svLab(x)+(x.unit===SV_CO_UNIT?'':' شقة '+x.unit)+' بمشروع '+pr;
-  return rcvDoc(pm,from,forTxt,rcHow(pm));
+  return rcvDoc(pm,from,forTxt,rcHow(pm),x.pid);
 }
 function feeReceipt(pid,cid,payId){
   const p=P()[pid],c=p?.contracts.find(z=>z.id===cid);if(!c)return null;
@@ -415,14 +421,14 @@ function feeReceipt(pid,cid,payId){
   let f=null;try{f=Core.feeCalc(c,calc(c,MODE(),TODAY),TODAY)[L?'ls':'mg']}catch{}const tot=f?+f.total||0:0;
   const ps=[...arr].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))),i=ps.findIndex(z=>z.id===payId),cum=r2(ps.slice(0,i+1).reduce((s,z)=>s+(+z.amount||0),0)),full=tot>0&&(+pm.amount)>=tot-0.01,rem=r2(tot-cum);
   const forTxt=rcPre(full,tot>0&&cum>=tot-0.01)+(L?'رسوم عقد الإيجار':'رسوم إدارة الأملاك')+' شقة '+(c.unit||'')+' بمشروع '+(p.name||'');
-  return rcvDoc(pm,c.owner||c.tenant,forTxt,rcHow(pm));
+  return rcvDoc(pm,c.owner||c.tenant,forTxt,rcHow(pm),pid);
 }
 function mtReceipt(id,qid){
   const x=mtById(id),pm=x&&(x.pays||[]).find(z=>z.id===qid);if(!pm)return null;ensureRno(pm);
   const ps=[...(x.pays||[])].sort((a,b)=>String(a.date).localeCompare(String(b.date))),i=ps.findIndex(z=>z.id===qid),cum=r2(ps.slice(0,i+1).reduce((s,z)=>s+(+z.amount||0),0)),tot=+mtCost(x)||0,full=tot>0&&(+pm.amount)>=tot-0.01,rem=r2(tot-cum);
   const pr=(P()[x.pid]||{}).name||'',cx=mtCtx(x.pid,x.unit);
   const forTxt=rcPre(full,tot>0&&cum>=tot-0.01)+'تكلفة '+mtKindL(x)+' طلب رقم '+x.no+' شقة '+x.unit+' بمشروع '+pr;
-  return rcvDoc(pm,cx.tenant||'المستأجر',forTxt,rcHow(pm));
+  return rcvDoc(pm,cx.tenant||'المستأجر',forTxt,rcHow(pm),x.pid);
 }
 
 /* ---------- المستحقات والتدفقات النقدية ---------- */
@@ -690,11 +696,11 @@ function projDlg(pid){
 }
 function projForm(pid){
   const p=pid?P()[pid]:{};
-  formDlg({title:pid?'تعديل المشروع':'مشروع جديد',vals:p,fields:[{k:'name',l:'اسم المشروع'},{k:'no',l:'رقم المشروع'},{k:'address',l:'الموقع / العنوان',full:1},{k:'notes',l:'ملاحظات',t:'area',full:1},{k:'files',l:'المرفقات (صك، مخطط، رخصة…)',t:'files'}],
+  formDlg({title:pid?'تعديل المشروع':'مشروع جديد',vals:p,fields:[{k:'name',l:'اسم المشروع'},{k:'no',l:'رقم المشروع'},{k:'address',l:'الموقع / العنوان',full:1},{k:'notes',l:'ملاحظات',t:'area',full:1},{k:'logo',l:'شعار المشروع',t:'img'},{k:'files',l:'المرفقات (صك، مخطط، رخصة…)',t:'files'}],
     onSave:o=>{if(!o.name)return 'أدخل اسم المشروع';
       if(Object.entries(P()).some(([k,q])=>k!==pid&&q.name===o.name))return 'يوجد مشروع بنفس الاسم';
-      if(pid)mutate(pid,q=>Object.assign(q,{name:o.name,no:o.no,address:o.address,notes:o.notes,files:o.files}));
-      else{const id='p'+uid();P()[id]={name:o.name,no:o.no,address:o.address,notes:o.notes,files:o.files,contracts:[],units:[]};persist();render()}
+      if(pid)mutate(pid,q=>Object.assign(q,{name:o.name,no:o.no,address:o.address,notes:o.notes,files:o.files,logo:o.logo||''}));
+      else{const id='p'+uid();P()[id]={name:o.name,no:o.no,address:o.address,notes:o.notes,files:o.files,logo:o.logo||'',contracts:[],units:[]};persist();render()}
       if(pid&&$('#stm').open)projDlg(pid)}});
 }
 function unitForm(pid,uid_){
@@ -808,7 +814,7 @@ function printDoc(k,pdf){
   if(k==='list'){if(S.view==='due'||S.view==='flow'){const D=S.view==='due'?S.due:S.flow;D.print=true;S.pm=dueModel(rowsI(),D);D.print=false}html=listDoc();name=safe(S.pm.title)+'.pdf'}
   else if(k==='contract'){const x=cur();if(!x)return;html=contractDoc(x);name='contract-'+safe(x.c.unit)+'.pdf'}
   else if(k==='owner'){html=docHtml({title:'كشف حساب مالك: '+esc(S.on),sub:'بتاريخ '+iso(TODAY),body:ownerBody(S.on,true)});name='statement-'+safe(S.on)+'.pdf'}
-  else if(k==='proj'){const p=P()[S.pj];html=docHtml({title:'وحدات مشروع: '+esc(p.name),sub:esc(p.address||''),land:true,body:projUnits(S.pj,true)});name='units-'+safe(p.name)+'.pdf'}
+  else if(k==='proj'){const p=P()[S.pj];html=docHtml({title:'وحدات مشروع: '+esc(p.name),sub:esc(p.address||''),land:true,pid:S.pj,body:projUnits(S.pj,true)});name='units-'+safe(p.name)+'.pdf'}
   printArea(html,pdf?name:null);
 }
 
