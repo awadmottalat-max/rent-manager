@@ -61,7 +61,7 @@ function agrForm(id,pre){
   $('#frm').innerHTML=`<div class="dh"><h2>${id?'تعديل الاتفاقية':'اتفاقية تأجير جديدة'}</h2><button class="x" data-a="fclose" aria-label="إغلاق">✕</button></div>
 <div class="fg"><div class="full" id="ag_lfm">${LFEE_MSG(a.pid,a.unit)}</div>${f('تصفية العقود حسب المشروع',`<select id="ag_pf">${projOpts('',true)}</select>`)}${f('بحث عن عقد (وحدة، مستأجر، مالك)',`<input id="ag_ps" type="search" placeholder="اكتب للتصفية">`)}
 ${f('تعبئة من عقد قائم',`<select id="ag_pick"><option value="">— اختر عقدًا —</option>${cs.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select>`,1)}
-${f('رقم الاتفاقية <small class="hint">(يُولَّد تلقائيًا عند الحفظ: المشروع-الوحدة-العام-التسلسل)</small>',inp('ag_no',a.no))}${f('تاريخ الاتفاقية',inp('ag_date',a.date,'date'))}
+${f('رقم الاتفاقية <small class="hint">(يُولَّد تلقائيًا عند الحفظ: المشروع-العام-التسلسل)</small>',inp('ag_no',a.no))}${f('تاريخ الاتفاقية',inp('ag_date',a.date,'date'))}
 ${f('المشروع',`<select id="ag_pid">${projOpts(a.pid,false)}</select>`)}${f('الوحدة<i class="rq">*</i>',inp('ag_unit',a.unit))}${f('المالك (الطرف الأول)',inp('ag_owner',a.owner))}${f('المستأجر (الطرف الثاني)',inp('ag_tenant',a.tenant))}
 ${f('بداية الإيجار',inp('ag_start',a.start,'date'))}${f('نهاية الإيجار',inp('ag_end',a.end,'date'))}
 ${f('الإيجار السنوي الكامل<i class="rq">*</i>',inp('ag_rent',a.annualRent,'number'))}<input type="hidden" id="ag_cid" value="${esc(a.cid||'')}">
@@ -116,14 +116,14 @@ function agrDoc(a){
   const kv=(x,y)=>`<tr><th style="width:32%">${x}</th><td>${y}</td></tr>`;
   const cl=String(a.clauses||'').split('\n').filter(Boolean).map(l=>`<p style="margin:3px 0">${esc(l)}</p>`).join('');
   const body=`<p style="margin:6px 0 12px">أُبرمت هذه الاتفاقية بتاريخ <bdi>${esc(a.date)}</bdi> بين كل من:</p>
-<table class="kv">${kv('الطرف الأول (المالك)',esc(a.owner)||'—')}${kv('الطرف الثاني (المستأجر)',esc(a.tenant)||'—')}${kv('الطرف الثالث (المشغّل)',op)}${kv('المشروع / الوحدة',pn+' — '+esc(a.unit))}${kv('مدة الإيجار','من <bdi>'+esc(a.start||'—')+'</bdi> إلى <bdi>'+esc(a.end||'—')+'</bdi>')}${kv('الإيجار السنوي الكامل','<b>'+fm(a.annualRent)+'</b> ريال')}</table>
+<table class="kv">${kv('رقم الاتفاقية','<b><bdi>'+esc(a.no||'—')+'</bdi></b>')}${kv('الطرف الأول (المالك)',esc(a.owner)||'—')}${kv('الطرف الثاني (المستأجر)',esc(a.tenant)||'—')}${kv('الطرف الثالث (المشغّل)',op)}${kv('المشروع / الوحدة',pn+' — '+esc(a.unit))}${kv('مدة الإيجار','من <bdi>'+esc(a.start||'—')+'</bdi> إلى <bdi>'+esc(a.end||'—')+'</bdi>')}${kv('الإيجار السنوي الكامل','<b>'+fm(a.annualRent)+'</b> ريال')}</table>
 <h3>الرسوم</h3><table class="kv">${kv('رسوم إدارة الأملاك',(a.mgmt.type==='fixed'?'مبلغ مقطوع '+fm(a.mgmt.value):fm(a.mgmt.value)+'% من الإيجار السنوي')+' = <b>'+fm(k.mgmtEx)+'</b>')}${kv('ضريبة القيمة المضافة على الإدارة',a.mgmtVat===false?'غير مضافة':fm(k.mgmtVat)+' ('+VATP()+'%)')}${kv('إجمالي رسوم الإدارة','<b>'+fm(k.mgmtTotal)+'</b> ريال')}
 ${kv('رسوم عقد الإيجار',a.fee.amount?fm(k.feeEx)+(a.fee.vat===false?'':' + ضريبة '+fm(k.feeVat)+' = <b>'+fm(k.feeTotal)+'</b>')+' — '+(k.feeCompany?'تدفعها الشركة وتُخصم من الدفعة رقم '+(a.fee.at||1):'يدفعها المالك مباشرة ولا تُخصم'):'—')}</table>
 <h3>جدول الدفعات والخصومات</h3>${T([{h:'#',k:'d'},{h:'تاريخ الدفعة',k:'d'},{h:'قيمة الدفعة',k:'n'},{h:'رسوم الإدارة',k:'n'},{h:'ضريبة الإدارة',k:'n'},{h:'رسوم العقد',k:'n'},{h:'ضريبة العقد',k:'n'},{h:'إجمالي الخصم',k:'n'},{h:'الصافي للمالك',k:'n'}],
   k.rows.map(x=>({cells:[x.n,fs_(x.date),fm(x.amount),x.mgEx?fm(x.mgEx):'—',x.mgVat?fm(x.mgVat):'—',x.feeEx?fm(x.feeEx):'—',x.feeVat?fm(x.feeVat):'—',x.ded?fm(x.ded):'—','<b>'+fm(x.net)+'</b>']})),{print:true,foot:['','الإجمالي',fm(k.totals.amount),fm(k.totals.mgEx),fm(k.totals.mgVat),fm(k.totals.feeEx),fm(k.totals.feeVat),fm(k.totals.ded),fm(k.totals.net)]})}
 <h3>البنود</h3><div style="font-size:13px;line-height:1.9">${cl}</div>${a.notes?`<p><b>ملاحظات:</b> ${esc(a.notes)}</p>`:''}
 <div style="display:flex;justify-content:space-between;margin-top:42px;text-align:center"><div style="width:30%">الطرف الأول (المالك)<br>${esc(a.owner)}<br><br>............................</div><div style="width:30%">الطرف الثاني (المستأجر)<br>${esc(a.tenant)}<br><br>............................</div><div style="width:30%">الطرف الثالث (المشغّل)<br>${op}<br><br>............................</div></div>`;
-  return docHtml({pid:a.pid,title:'اتفاقية تأجير ثلاثية',sub:'رقم '+esc(a.no)+' — '+pn+' / '+esc(a.unit),body});
+  return docHtml({pid:a.pid,title:'اتفاقية تأجير ثلاثية',body});
 }
 
 /* ===== التحليل المالي ===== */
@@ -143,23 +143,24 @@ function vFin(all){
 <div class="bar"><button class="btn p" data-a="finNew">+ تحليل جديد</button>${msel('fin.p',PL(),'كل المشاريع')}${msel('fin.o',owners.map(o=>[o,o]),'كل الملاك')}<select id="fn_d">${[['','كل الفترات'],['m0','هذا الشهر'],['m1','الشهر الماضي'],['q','آخر 3 أشهر'],['y','هذه السنة']].map(([a,b])=>`<option value="${a}"${a===S.fin.d?' selected':''}>${b}</option>`).join('')}</select>${msel('fin.v',[['over','الخصومات تتجاوز الدفعة']],'كل التحليلات')}<input type="search" id="fn_q" placeholder="بحث: وحدة، مالك، مستأجر" value="${esc(S.fin.q)}">${pbtn('list')}</div>
 ${rws.length?T(cols,rws,{foot}):'<div class="tw"><p class="empty">لا توجد تحليلات. اضغط «تحليل جديد» واختر العقد والدفعة.</p></div>'}`;
 }
-const DOC_NEW=/^[A-Z0-9]+-.+-\d{4}-\d{2,}$/,AN_NEW=DOC_NEW;
-const docUnit=u=>String(u||'').replace(/[\s\/\\]+/g,'')||'NA';
+const DOC_NEW=/^[A-Z0-9]+-\d{4}-\d{2,}$/,AN_NEW=DOC_NEW,DOC_U=/^([A-Z0-9]+)-.+-(\d{4})-(\d{2,})$/;
 const docYr=o=>String(o.date||iso(TODAY)).slice(0,4);
 const docSerial=(list,yr)=>{let mx=0;for(const x of list||[]){const m=DOC_NEW.test(String(x.no||''))&&String(x.no).match(/-(\d{4})-(\d{2,})$/);if(m&&m[1]===yr)mx=Math.max(mx,+m[2])}return mx+1};
-const docFmt=(o,n)=>pcode(o.pid)+'-'+docUnit(o.unit)+'-'+docYr(o)+'-'+String(n).padStart(2,'0');
-/* رقم المستند: رمز المشروع - رقم الوحدة - العام - تسلسل على مستوى الشركة لكل نوع (AN تحليل / AG اتفاقية) يبدأ 01 كل عام */
+const docFmt=(o,n)=>pcode(o.pid)+'-'+docYr(o)+'-'+String(n).padStart(2,'0');
+/* رقم المستند: رمز المشروع - العام - تسلسل على مستوى الشركة لكل نوع (AN تحليل / AG اتفاقية) يبدأ 01 كل عام */
 async function docNo(kind,o,peek){const yr=docYr(o),list=kind==='AN'?N_():A_();let n=0;
   if(S.cl&&S.cl.on){try{const r=await native.cloud('seqNext',kind+'-'+yr,!!peek);if(r&&r.ok&&+r.v>0)n=+r.v}catch(e){}}
   return docFmt(o,Math.max(n,docSerial(list,yr)))}
 const anNo=(o,peek)=>docNo('AN',o,peek),agNo=(o,peek)=>docNo('AG',o,peek);
-function docFixLegacy(list){const L=(list||[]).filter(a=>a&&!DOC_NEW.test(String(a.no||''))).sort((x,y)=>String(x.date).localeCompare(String(y.date)));
+function docFixLegacy(list){
+  for(const a of list||[]){if(!a||DOC_NEW.test(String(a.no||'')))continue;const m=String(a.no||'').match(DOC_U);if(m){a.oldNo=a.oldNo||a.no;a.no=m[1]+'-'+m[2]+'-'+m[3]}}
+  const L=(list||[]).filter(a=>a&&!DOC_NEW.test(String(a.no||''))).sort((x,y)=>String(x.date).localeCompare(String(y.date)));
   for(const a of L){a.oldNo=a.oldNo||a.no;a.no=docFmt(a,docSerial(list,docYr(a)))}}
 const anFixLegacy=d=>{docFixLegacy(d.analyses);docFixLegacy(d.agreements)};
 const anNoLocal=(pf)=>0;
 function anCollect(){
   const o={id:rv('an_id'),date:rv('an_date'),pid:rv('an_pid'),cstart:rv('an_cs'),cend:rv('an_ce'),ejar:rv('an_ejar').trim(),sap:rv('an_sap').trim(),cid:rv('an_cid'),aid:rv('an_aid'),payId:rv('an_pay'),unit:rv('an_unit').trim(),owner:rv('an_owner').trim(),tenant:rv('an_tenant').trim(),
-    payment:nv('an_payment')||0,annualRent:nv('an_annual')||0,mgmt:{type:rv('an_mt'),value:nv('an_mv')||0,base:rv('an_mb')},mgmtManual:rv('an_mman')==='1',ctype:rv('an_ctype'),prevNote:rv('an_pnote').trim(),no:rv('an_no'),mgmtAmt:nv('an_mamt'),vatManual:rv('an_vman')==='1',vatAmt:nv('an_vamt'),note:rv('an_note').trim(),keepBal:rv('an_kb')==='1',cfn:rv('an_cfn')==='1',bene:rv('an_bene').trim(),iban:rv('an_iban').trim(),bank:rv('an_bank').trim(),sg1:rv('an_sg1').trim(),sg2:rv('an_sg2').trim(),sg3:rv('an_sg3').trim()};
+    payment:nv('an_payment')||0,annualRent:nv('an_annual')||0,mgmt:{type:rv('an_mt'),value:nv('an_mv')||0,base:rv('an_mb')},mgmtManual:rv('an_mman')==='1',ctype:rv('an_ctype'),prevNote:rv('an_pnote').trim(),no:rv('an_no'),mgmtAmt:nv('an_mamt'),vatManual:rv('an_vman')==='1',vatAmt:nv('an_vamt'),note:rv('an_note').trim(),keepBal:rv('an_kb')==='1',pstart:rv('an_ps'),pend:rv('an_pe'),cfn:rv('an_cfn')==='1',bene:rv('an_bene').trim(),iban:rv('an_iban').trim(),bank:rv('an_bank').trim(),sg1:rv('an_sg1').trim(),sg2:rv('an_sg2').trim(),sg3:rv('an_sg3').trim()};
   for(const[k]of Fin.ANA_LINES)if(k!=='mgmt')o[k]=nv('an_'+k)||0;
   return o;
 }
@@ -173,7 +174,7 @@ function anPrefill(){
   const a=findAgr({pid,cid,unit:c.unit});
   const ps=[...(c.payments||[])].sort((x,y)=>String(x.date).localeCompare(String(y.date)));
   const pm=ps.find(p=>p.id===rv('an_pay'))||ps[ps.length-1],idx=pm?ps.indexOf(pm):-1;
-  if(pm){$('#an_payment').value=pm.amount;setDate('an_date',pm.date||$('#an_date').value)}
+  if(pm){if(pm.from||pm.to){setDate('an_ps',pm.from||'');setDate('an_pe',pm.to||'')}$('#an_payment').value=pm.amount;setDate('an_date',pm.date||$('#an_date').value)}
   $('#an_ctype').value=anCtype(pid,c);
   $('#an_unit').value=c.unit||'';$('#an_owner').value=c.owner||'';$('#an_tenant').value=c.tenant||'';setDate('an_cs',c.start||'');setDate('an_ce',c.end||'');$('#an_ejar').value=c.ejar||'';$('#an_sap').value=c.sap||'';
   const r=calc(c,MODE(),TODAY);$('#an_annual').value=a?a.annualRent:Fin.r2(r.total||0);
@@ -206,6 +207,7 @@ function anForm(id,pre){
   $('#frm').innerHTML=`<div class="dh"><h2>${id?'تعديل التحليل المالي':(S.apRe&&S.apRe.an?'تعديل التحليل وإعادة إرساله':'تحليل مالي جديد')}</h2><button class="x" data-a="fclose" aria-label="إغلاق">✕</button></div>
 <input type="hidden" id="an_id" value="${esc(a.id||'')}"><input type="hidden" id="an_no" value="${esc(a.no||'')}"><input type="hidden" id="an_cid" value="${esc(a.cid||'')}"><input type="hidden" id="an_aid" value="${esc(a.aid||'')}">
 <div class="fg"><div class="full" id="an_lfm">${LFEE_MSG(a.pid,a.unit)}</div>${f('المشروع (يحدد قائمة العقود)',`<select id="an_pid"><option value="">— كل المشاريع —</option>${projOpts(a.pid,false)}</select>`)}${f('حالة العقد',sel('an_cst',[['','الكل'],['ساري','الساري'],['منتهي','المنتهي']],''))}${f('العقد (حالي أو سابق) — أو اتركه فارغًا وأدخل بيانات عقد سابق يدويًا',sel('an_pick',cs,curC),1)}${f('نوع العقد',sel('an_ctype',[['','—'],['new','جديد'],['renew','تجديد']],a.ctype||''))}${f('بداية العقد (للعقد السابق)',inp('an_cs',a.cstart,'date'))}${f('نهاية العقد (للعقد السابق)',inp('an_ce',a.cend,'date'))}${f('رقم عقد إيجار (اختياري)',inp('an_ejar',a.ejar))}${f('رقم ساب SAP (اختياري)',inp('an_sap',a.sap))}${f('الدفعة المسددة',`<select id="an_pay"><option value="">— يدوي —</option>${pays.map(([x,y])=>`<option value="${esc(x)}"${x===a.payId?' selected':''}>${esc(y)}</option>`).join('')}</select>`)}${f('تاريخ التحليل',inp('an_date',a.date,'date'))}
+${f('بداية فترة الدفعة (محل التحليل)',inp('an_ps',a.pstart,'date'))}${f('نهاية فترة الدفعة (محل التحليل)',inp('an_pe',a.pend,'date'))}
 ${f('الوحدة<i class="rq">*</i>',inp('an_unit',a.unit))}${f('المالك',inp('an_owner',a.owner))}${f('المستأجر',inp('an_tenant',a.tenant))}
 ${f('قيمة الدفعة<i class="rq">*</i>',inp('an_payment',a.payment,'number'))}${f('الإيجار السنوي (أساس النسبة)',inp('an_annual',a.annualRent,'number'))}
 ${f('إدارة الأملاك',sel('an_mt',Object.entries(MG_LAB),a.mgmt.type))}${f('القيمة (% أو مبلغ)',inp('an_mv',a.mgmt.value,'number'))}${f('أساس النسبة',sel('an_mb',[['annual','الإيجار السنوي'],['payment','قيمة الدفعة']],a.mgmt.base||'annual'))}
@@ -251,7 +253,7 @@ function anDoc(a){
   const dr=ded.map((d,i)=>row(esc(d[0]),d[1],{note:d[2],side:i===0?side:''})).join('');
   const info=`<div class="an-info"><div class="r1"><div><span>رقم الوحدة</span><b>${esc(a.unit)}</b></div><div><span>المالك</span><b>${esc(a.owner)||'—'}</b></div><div><span>المستأجر</span><b>${esc(a.tenant)||'—'}</b></div></div>
 <div class="r2"><div><span>المشروع</span><b>${pn}</b></div><div><span>بداية الإيجار</span><b><bdi>${esc(a.cstart||'—')}</bdi></b></div><div><span>نهاية الإيجار</span><b><bdi>${esc(a.cend||'—')}</bdi></b></div><div><span>تاريخ التحليل</span><b><bdi>${esc(a.date)}</bdi></b></div></div>
-<div class="r3">${a.no?`<div><span>رقم التحليل</span><b><bdi>${esc(a.no)}</bdi></b></div>`:''}${a.ctype?`<div><span>نوع العقد</span><b>${a.ctype==='renew'?'تجديد':'جديد'}</b></div>`:''}${a.ejar?`<div><span>رقم عقد إيجار</span><b><bdi>${esc(a.ejar)}</bdi></b></div>`:''}${a.sap?`<div><span>رقم ساب SAP</span><b><bdi>${esc(a.sap)}</bdi></b></div>`:''}</div></div>`;
+<div class="r3">${(a.pstart||a.pend)?`<div style="flex:2"><span>فترة الدفعة (محل التحليل)</span><b>من <bdi>${esc(a.pstart||'—')}</bdi> إلى <bdi>${esc(a.pend||'—')}</bdi></b></div>`:''}${a.no?`<div><span>رقم التحليل</span><b><bdi>${esc(a.no)}</bdi></b></div>`:''}${a.ctype?`<div><span>نوع العقد</span><b>${a.ctype==='renew'?'تجديد':'جديد'}</b></div>`:''}${a.ejar?`<div><span>رقم عقد إيجار</span><b><bdi>${esc(a.ejar)}</bdi></b></div>`:''}${a.sap?`<div><span>رقم ساب SAP</span><b><bdi>${esc(a.sap)}</bdi></b></div>`:''}</div></div>`;
   const body=`${info}<table class="an-tb"><colgroup><col style="width:56px"><col><col style="width:21%"><col style="width:22%"></colgroup><thead><tr><th class="sd"></th><th>تفاصيل وبيان القيمة الإيجارية</th><th>المبلغ (ريال سعودي)</th><th>ملاحظات</th></tr></thead><tbody>
 ${row('قيمة إيجار الوحدة رقم '+esc(a.unit),ann,{cls:'b',side:'<td class="sd"></td>'})}${row('المدفوع من الإيجار'+(pct?' '+pct+'%':''),k.payment,{cls:'b',side:'<td class="sd"></td>'})}
 <tr><td class="sd"></td><td class="lb b">ويتم توزيعها كما يلي:</td><td></td><td></td></tr>
@@ -262,7 +264,7 @@ ${k.over?'<p class="warnbox">إجمالي الخصومات يتجاوز قيمة
 <p class="an-tf">${esc(Fin.tafqeet(Math.max(0,k.netOwner)))}</p>
 ${(a.bene||a.iban||a.bank||a.owner)?`<table class="an-bk"><tr><th>اسم العميل</th><td>${esc(a.bene||a.owner||'—')}</td><th>اسم البنك</th><td>${esc(a.bank||'—')}</td></tr><tr><th>رقم الآيبان</th><td colspan="3"><bdi>${esc(a.iban||'—')}</bdi></td></tr><tr class="nr"><th>صافي مبلغ الإيجار</th><td colspan="3"><b>${n2(Math.max(0,k.netOwner))}</b> ريال${a.keepBal?' — يبقى رصيدًا بالحساب':''}</td></tr></table>`:''}
 <div class="an-sign"><div><span>الإدارة المالية</span><em>${esc(a.sg1||'')||'&nbsp;'}</em><u></u></div><div><span>الرقابة المالية</span><em>${esc(a.sg2||'')||'&nbsp;'}</em><u></u></div><div><span>نائب الرئيس التنفيذي والمدير المكلف</span><em>${esc(a.sg3||'')||'&nbsp;'}</em><u></u></div></div>${ag?`<p style="font-size:12px">مرتبط بالاتفاقية رقم ${esc(ag.no)}</p>`:''}${a.note?`<p style="font-size:12px"><b>ملاحظات:</b> ${esc(a.note)}</p>`:''}`;
-  return docHtml({title:'تحليل إيجار وحدة سكنية',sub:pn+' / '+esc(a.unit),body,pid:a.pid,co:'شركة كثيب للتشغيل والصيانة<small>الإدارة المالية والأملاك</small>'});
+  return docHtml({title:'تحليل إيجار وحدة سكنية',body,pid:a.pid,co:'شركة كثيب للتشغيل والصيانة<small>الإدارة المالية والأملاك</small>'});
 }
 
 /* ===== ربط العرض والأحداث ===== */

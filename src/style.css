@@ -826,3 +826,7 @@ tfoot td:first-child{white-space:nowrap}
 .sbtg{width:15px!important;height:64px!important;top:50%!important;transform:translateY(-50%);right:236px!important;border-radius:10px 0 0 10px!important;border:1px solid #c8a45a!important;border-inline-end:0!important;background:#14234b!important;color:#fff!important;opacity:.45;box-shadow:-2px 0 8px #14234b22!important;transition:right .25s ease,opacity .15s}
 .sbtg:hover{opacity:1}.sbtg svg{width:11px!important;height:11px!important}
 .app.nosb .sbtg{right:0!important;opacity:.7}.app.nosb .sbtg svg{transform:scaleX(-1)}
+/* 1.72 — رسالة النظام أعلى الشاشة (طبقة علوية فوق النوافذ) */
+#toast{inset:auto!important;top:14px!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translateX(-50%);margin:0!important;max-width:min(92vw,720px);width:max-content;text-align:center;line-height:1.7;z-index:100000;font-size:14px;padding:11px 22px!important;overflow:visible}
+#toast.err{background:#fff6cf!important;color:#5c4300!important;border:1px solid #e0a800!important;border-inline-start:6px solid #e0a800!important;box-shadow:0 14px 40px #b8860b44!important;font-weight:700;backdrop-filter:none}
+.doc .lh{justify-content:space-between}

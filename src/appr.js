@@ -212,7 +212,7 @@ function apAnalysis(o){
   _anView=o;
   const k=anaFor(o),L=k.lines,ann=+o.annualRent||0,pct=ann>0?Math.round(k.payment/ann*1000)/10:0,mg=o.mgmt||{},yr=String(o.date||'').slice(0,4);
   const n2=v=>(+v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-  const F=[['المشروع',pname(o.pid)],['الوحدة',o.unit],['المالك',o.owner],['المستأجر',o.tenant],['بداية الإيجار',o.cstart],['نهاية الإيجار',o.cend],['نوع العقد',o.ctype==='renew'?'تجديد':o.ctype==='new'?'جديد':''],['رقم عقد إيجار',o.ejar],['رقم ساب SAP',o.sap],['رقم التحليل',o.no],['تاريخ التحليل',o.date]].filter(x=>x[1]);
+  const F=[['المشروع',pname(o.pid)],['الوحدة',o.unit],['المالك',o.owner],['المستأجر',o.tenant],['بداية الإيجار',o.cstart],['نهاية الإيجار',o.cend],['نوع العقد',o.ctype==='renew'?'تجديد':o.ctype==='new'?'جديد':''],['رقم عقد إيجار',o.ejar],['رقم ساب SAP',o.sap],['رقم التحليل',o.no],['فترة الدفعة (محل التحليل)',(o.pstart||o.pend)?'من '+(o.pstart||'—')+' إلى '+(o.pend||'—'):''],['تاريخ التحليل',o.date]].filter(x=>x[1]);
   const ded=[['الرسوم السنوية للخدمات '+yr,L.service],['إدارة الأملاك'+(mg.type==='pct'&&+mg.value>0?' ('+(+mg.value)+'%)':''),L.mgmt],['ضريبة القيمة المضافة على الخدمات والإدارة ('+VATP()+'%)',k.vat],['رسوم توثيق عقد الإيجار',L.contract],['مبالغ سابقة (دفعة من المديونية)'+(o.prevNote?' — '+o.prevNote:''),L.prev],['فواتير الصيانة (شاملة الضريبة)',L.maint],['النظافة (شاملة الضريبة)',L.clean],['الكهرباء',L.elec||0],['الإنترنت',L.net||0],['أخرى',L.other||0]];
   const rows=[{cls:'hd',cells:['قيمة الإيجار السنوي للوحدة',n2(ann),'']},{cells:['الدفعة المسددة من الإيجار'+(pct?' ('+pct+'% من السنوي)':''),'<b>'+n2(k.payment)+'</b>','']}]
     .concat(ded.map(d=>({cells:[esc(d[0]),n2(d[1]),''] })));

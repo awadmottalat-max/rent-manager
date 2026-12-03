@@ -11,7 +11,10 @@ let TODAY=todayNow();
 window.addEventListener('focus',()=>{const t=todayNow();if(t!==TODAY){TODAY=t;render()}});
 const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 const S={setTab:'g',db:{v:1,projects:{},settings:{mode:'total'}},view:'dash',f:{p:'',s:'',q:''},due:{p:'',cs:'',mode:'exp',s:'open',from:'',to:'',m:'',g:'tenant',q:''},flow:{p:'',cs:'',mode:'exp',s:'all',from:'',to:'',m:'',g:'month',q:''},av:{p:'',q:'',s:'avail'},en:{p:'',q:''},rc:null,ren:{p:'',win:'u90',q:''},ow:{q:''},pr:{q:''},cur:null,ed:null,imp:null,dir:'',pm:null};
-let tt;const toast=m=>{if(S&&S._roBlk&&Date.now()-S._roBlk<900&&!/صلاحية|الموافقات|مرفق|سلسلة|الاعتماد/.test(String(m)))return;const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',3200)};
+let tt;const ERR_RE=/أدخل|يلزم|غير |تعذّر|تعذر|إلزامية|لا يمكن|خطأ|اختر|مطلوب|يوجد|لا توجد|اكتب|ناقص|أكّد|مكرر/;
+const toast=m=>{if(S&&S._roBlk&&Date.now()-S._roBlk<900&&!/صلاحية|الموافقات|مرفق|سلسلة|الاعتماد/.test(String(m)))return;const t=$('#toast');t.textContent=m;t.classList.toggle('err',ERR_RE.test(String(m)));t.style.display='block';
+  try{if(!t.hasAttribute('popover'))t.setAttribute('popover','manual');if(t.matches(':popover-open'))t.hidePopover();t.showPopover()}catch(e){}
+  clearTimeout(tt);tt=setTimeout(()=>{try{t.hidePopover()}catch(e){}t.style.display='none'},t.classList.contains('err')?5200:3200)};
 function arm(b,fn){if(b.dataset.armed){fn();return}b.dataset.t=b.textContent;b.dataset.armed=1;b.textContent='اضغط للتأكيد';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=b.dataset.t}},3000)}
 
 /* ---------- التخزين ---------- */
@@ -102,7 +105,7 @@ function pcode(pid){const p=(P()||{})[pid]||{};if(p.code)return String(p.code).t
 const lgPair=pid=>`<span class="lg2"><img src="assets/logo.svg" alt="كثيب"><img class="pl" src="${esc(projLogo(pid))}" alt=""></span>`;
 function docHtml({title,sub,body,land,pid,co}){
   const now=new Date(),dt=iso(todayNow())+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
-  return `<div class="doc ${land?'land':''}"><div class="pframe" aria-hidden="true"></div><div class="lh"><img src="assets/logo.svg" alt="كثيب"><div class="tt"><div class="co">${co||'شركة كثيب للتشغيل والصيانة'}</div><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="meta">${(typeof curApp==='function'&&S.app&&S.app!=='home')?'<b>'+curApp().l+'</b><br>':''}${dt}</div>${pid?`<img class="plogo" src="${esc(projLogo(pid))}" alt="">`:''}</div>${body}<div class="pf"><i></i><span>كثيب — الإدارة عن كثب · ${dt}</span><i></i></div></div>`;
+  return `<div class="doc ${land?'land':''}"><div class="pframe" aria-hidden="true"></div><div class="lh"><img src="assets/logo.svg" alt="كثيب"><div class="tt"><div class="co">${co||'شركة كثيب للتشغيل والصيانة'}</div><h1>${title}</h1>${sub&&!pid?`<p>${sub}</p>`:''}</div>${pid?`<img class="plogo" src="${esc(projLogo(pid))}" alt="">`:''}</div>${body}<div class="pf"><i></i><span>كثيب — الإدارة عن كثب · ${dt}</span><i></i></div></div>`;
 }
 async function printArea(html,pdfName){
   const done=()=>{document.body.classList.remove('pr');$('#printarea').innerHTML=''};
