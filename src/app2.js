@@ -157,6 +157,7 @@ function anPrefill(){
   const ps=[...(c.payments||[])].sort((x,y)=>String(x.date).localeCompare(String(y.date)));
   const pm=ps.find(p=>p.id===rv('an_pay'))||ps[ps.length-1],idx=pm?ps.indexOf(pm):-1;
   if(pm){$('#an_payment').value=pm.amount;setDate('an_date',pm.date||$('#an_date').value)}
+  $('#an_ctype').value=anCtype(pid,c);
   $('#an_unit').value=c.unit||'';$('#an_owner').value=c.owner||'';$('#an_tenant').value=c.tenant||'';setDate('an_cs',c.start||'');setDate('an_ce',c.end||'');$('#an_ejar').value=c.ejar||'';$('#an_sap').value=c.sap||'';
   const r=calc(c,MODE(),TODAY);$('#an_annual').value=a?a.annualRent:Fin.r2(r.total||0);
   if(a){$('#an_aid').value=a.id;$('#an_mt').value=a.mgmt.type;$('#an_mv').value=a.mgmt.value;$('#an_mb').value='annual';
@@ -167,6 +168,13 @@ function anPrefill(){
   else{$('#an_aid').value='';$('#an_mman').value='0'}
   anPreview();
 }
+let _pva=null;
+function anPreviewDlg(a){
+  _pva=a;let d=document.getElementById('pvd');if(!d){d=document.createElement('dialog');d.id='pvd';document.body.appendChild(d)}
+  d.innerHTML=`<div class="dh"><div><h2>معاينة التحليل المالي</h2><p>كما سيظهر في المطبوع — للمراجعة فقط</p></div><button class="x" data-a="pvClose" aria-label="إغلاق">✕</button></div><div class="db pvbody"><div class="pvpage">${anDoc(a)}</div></div><div class="ft"><button class="btn" data-a="pvClose">إغلاق المعاينة</button><button class="btn" data-a="pvPrint">طباعة / حفظ PDF (اختياري)</button></div>`;
+  if(!d.open)d.showModal();
+}
+const anCtype=(pid,c)=>{const p=P()[pid];if(!p||!c)return '';const k=normU(c.unit),t=nzs(c.tenant||''),s=pd(c.start)||0;return (p.contracts||[]).some(o=>o!==c&&normU(o.unit)===k&&nzs(o.tenant||'')===t&&(pd(o.start)||0)<s)?'renew':'new'};
 function anPickList(pid,st){const cs=[['','— اختر العقد —']];for(const[k,p]of Object.entries(P())){if(pid&&k!==pid)continue;for(const c of p.contracts){const s_=calc(c,MODE(),TODAY).st;if(st&&s_!==st)continue;cs.push([k+'|'+c.id,(pid?'':p.name+' — ')+c.unit+' — '+(c.tenant||'')+(s_==='منتهي'?' (منتهي)':'')])}}return cs}
 function anForm(id,pre){
   const a=id?N_().find(x=>x.id===id):{date:iso(TODAY),mgmt:{type:'pct',value:0,base:'annual'},...(pre||{})};
@@ -174,7 +182,7 @@ function anForm(id,pre){
   const cs=anPickList(a.pid,'');
   const curC=a.pid&&a.cid?a.pid+'|'+a.cid:'';
   const c0=cOf(a.pid,a.cid),pays=c0?[...c0.payments].sort((x,y)=>String(x.date).localeCompare(String(y.date))).map(p=>[p.id,(p.date||'بلا تاريخ')+' — '+fm(p.amount)]):[];
-  $('#frm').innerHTML=`<div class="dh"><h2>${id?'تعديل التحليل المالي':'تحليل مالي جديد'}</h2><button class="x" data-a="fclose" aria-label="إغلاق">✕</button></div>
+  $('#frm').innerHTML=`<div class="dh"><h2>${id?'تعديل التحليل المالي':(S.apRe&&S.apRe.an?'تعديل التحليل وإعادة إرساله':'تحليل مالي جديد')}</h2><button class="x" data-a="fclose" aria-label="إغلاق">✕</button></div>
 <input type="hidden" id="an_id" value="${esc(a.id||'')}"><input type="hidden" id="an_no" value="${esc(a.no||'')}"><input type="hidden" id="an_cid" value="${esc(a.cid||'')}"><input type="hidden" id="an_aid" value="${esc(a.aid||'')}">
 <div class="fg">${f('المشروع (يحدد قائمة العقود)',`<select id="an_pid"><option value="">— كل المشاريع —</option>${projOpts(a.pid,false)}</select>`)}${f('حالة العقد',sel('an_cst',[['','الكل'],['ساري','الساري'],['منتهي','المنتهي']],''))}${f('العقد (حالي أو سابق) — أو اتركه فارغًا وأدخل بيانات عقد سابق يدويًا',sel('an_pick',cs,curC),1)}${f('نوع العقد',sel('an_ctype',[['','—'],['new','جديد'],['renew','تجديد']],a.ctype||''))}${f('بداية العقد (للعقد السابق)',inp('an_cs',a.cstart,'date'))}${f('نهاية العقد (للعقد السابق)',inp('an_ce',a.cend,'date'))}${f('رقم عقد إيجار (اختياري)',inp('an_ejar',a.ejar))}${f('رقم ساب SAP (اختياري)',inp('an_sap',a.sap))}${f('الدفعة المسددة',`<select id="an_pay"><option value="">— يدوي —</option>${pays.map(([x,y])=>`<option value="${esc(x)}"${x===a.payId?' selected':''}>${esc(y)}</option>`).join('')}</select>`)}${f('تاريخ التحليل',inp('an_date',a.date,'date'))}
 ${f('الوحدة',inp('an_unit',a.unit))}${f('المالك',inp('an_owner',a.owner))}${f('المستأجر',inp('an_tenant',a.tenant))}
@@ -187,10 +195,15 @@ ${f('مبالغ سابقة (تُخصم من الدفعة)',inp('an_prev',a.prev,
 ${f('كهرباء',inp('an_elec',a.elec,'number'))}${f('إنترنت',inp('an_net',a.net,'number'))}${f('أخرى',inp('an_other',a.other,'number'))}
 <div class="full" id="an_prev"></div>${f('ملاحظات',inp('an_note',a.note),1)}</div>
 <div class="fg"><div class="full"><span class="fl">المرفقات <small>(إلزامية عند الإرسال للاعتماد)</small></span>${attField('an',a.files)}</div></div>
-<div class="ft"><button class="btn p" id="an_save">حفظ التحليل</button><button class="btn" data-a="fclose">إلغاء</button></div>`;
+<div class="ft"><button class="btn p" id="an_save">${S.apRe&&S.apRe.an?'إعادة الإرسال للاعتماد':'حفظ التحليل'}</button><button class="btn" id="an_pv" type="button">معاينة التحليل</button><button class="btn" data-a="fclose">إلغاء</button></div>`;
   if(!$('#frm').open)$('#frm').showModal();
+  $('#an_pv').onclick=()=>{const o=anCollect();if(!o.unit)return toast('أدخل رقم الوحدة');if(!o.no){const d=String(o.date||iso(TODAY)).split('-');o.no='H-'+(d[2]||'')+(d[1]||'')+(d[0]||'')+'-…'}anPreviewDlg(o)};
   $('#an_save').onclick=()=>{const o=anCollect();if(!o.unit)return toast('أدخل رقم الوحدة');if(!(o.payment>0))return toast('أدخل قيمة الدفعة');
     o.files=attGet('an');attCommit();
+    if(S.apRe&&S.apRe.an){ // تعديل بعد الإرجاع: إعادة إرسال نفس الطلب
+      if(!(o.files||[]).length)return toast('المرفقات إلزامية لإعادة الإرسال');
+      if(!o.id)o.id='n'+uid();$('#frm').close();
+      apSubmit('analysis',o.pid,'تحليل مالي — وحدة '+o.unit+(o.tenant?' / '+o.tenant:''),o.payment,{obj:o},o.files);return}
     if(S.cl&&S.cl.on&&S.cl.ro){ // حساب بلا صلاحية تعديل مباشر: يُرسل التحليل للاعتماد
       if(o.id)return toast('لا يمكن تعديل التحليل مباشرة: ينشئه صاحب الصلاحية أو يُعاد إرساله من الموافقات');if(!(o.files||[]).length)return toast('المرفقات إلزامية لإرسال التحليل للاعتماد');
       if(!apprMode('analysis'))return toast('لا توجد سلسلة اعتماد للتحليل المالي لدورك. اطلب من المالك ضبطها من الإعدادات ← الأدوار وسلاسل الاعتماد');
@@ -256,3 +269,5 @@ document.addEventListener('change',e=>{
   else if(e.target.closest('#frm')){if(id.startsWith('ag_')||e.target.closest('#ag_inst'))agrPreview();else if(id.startsWith('an_'))anPreview()}
 });
 if(typeof printDoc==='function'){/* قائمة الطباعة العامة تستخدم S.pm المعدّ في كل عرض */}
+
+Object.assign(act,{pvClose:()=>{const d=document.getElementById('pvd');if(d&&d.open)d.close()},pvPrint:()=>{if(_pva)printArea(anDoc(_pva),null)}});

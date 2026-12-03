@@ -144,7 +144,7 @@ function vApprovals(){
   const pn=id=>(P()[id]||{}).name||'';
   const L=base.filter(r=>MS(A.st,r.status)&&(!q||[r.title,r.created_name,pn(r.project_id),AP_KIND[r.kind],r.no].join(' ').toLowerCase().includes(q)));
   const cols=[{h:'رقم',k:'d'},{h:'النوع',k:'t'},{h:'المشروع',k:'t'},{h:'البيان',k:'t'},{h:'المبلغ',k:'n'},{h:'مقدّم الطلب',k:'t'},{h:'التاريخ',k:'d'},{h:'مراحل الاعتماد',k:'t'},{h:'الحالة',k:'t'},{h:'مرفقات',k:'n'}];
-  const rws=L.map(r=>({cls:(r.status==='pending'&&apCanDecide(r))||(r.status==='returned'&&apMine(r))?'soon':r.status==='rejected'?'late':'',attrs:` data-a="apOpen" data-i="${esc(r.id)}"`,cells:[r.no,esc(AP_KIND[r.kind]||r.kind),esc(pn(r.project_id))||'—',esc(r.title),r.amount!=null?fm(r.amount):'—',esc(r.created_name||apRoleL(r.created_role)||''),apTime(r.created_at),apChain(r),`<span class="ch ${r.status==='approved'?'ok':r.status==='rejected'?'bad':r.status==='pending'?'warn':''}">${AP_ST[r.status]||r.status}</span>`,(r.files||[]).length||'—']}));
+  const rws=L.map(r=>({cls:(r.status==='pending'&&apCanDecide(r))||(r.status==='returned'&&apMine(r))?'soon':r.status==='rejected'?'late':'',attrs:` data-a="apOpen" data-i="${esc(r.id)}"`,cells:[r.no,esc(AP_KIND[r.kind]||r.kind),esc(pn(r.project_id))||'—',esc(r.title),r.amount!=null?fm(r.amount):'—',esc(r.created_name||apRoleL(r.created_role)||''),apTime(r.created_at),apChain(r),`<span class="ch ${r.status==='approved'?'ok':r.status==='rejected'?'bad':r.status==='pending'?'warn':''}">${AP_ST[r.status]||r.status}</span>${r.status==='returned'?apRetNote(r):''}`,(r.files||[]).length||'—']}));
   S.pm={title:'الموافقات',sub:L.length+' طلب',cols,rows:L.map(r=>({cells:[r.no,AP_KIND[r.kind]||r.kind,pn(r.project_id),r.title,r.amount!=null?fm(r.amount):'',r.created_name||'',apTime(r.created_at),(r.chain||[]).map(x=>apRoleL(x)).join(' ← '),AP_ST[r.status],(r.files||[]).length]})),foot:null,footSpan:0};
   return `<h1>الموافقات${AP_A&&AP_A.k!=='admin'?' — '+AP_A.l:''}</h1><p class="sub">الدفعات والطلبات لا تُحتسب في المتبقي ولا في التقارير إلا بعد الاعتماد النهائي، ثم تُسجَّل تلقائيًا في العقد أو الطلب المعني.</p>
 <div class="tabs">${tabs.map(([k,l,n])=>`<button class="btn sm${A.tab===k?' p':''}" data-a="apTab" data-t="${k}">${l}${n?' ('+n+')':''}</button>`).join('')}</div>
@@ -157,7 +157,7 @@ function apDlg(id){
   const pn=(P()[r.project_id]||{}).name||'';
   const logs=(r.log||[]).map(l=>`<tr><td class="num">${apTime(l.at)}</td><td>${esc(l.name||apRoleL(l.role)||'')}</td><td>${{submit:'أرسل الطلب',approve:'اعتمد'+(l.all?' (نهائي)':''),reject:'رفض',cancel:'ألغى',return:'أرجع للتعديل',resubmit:'عدّل وأعاد الإرسال'}[l.act]||l.act}</td><td>${esc(l.note||'')}</td></tr>`).join('');
   const files=(r.files||[]).map((f,i)=>`<button class="btn sm" data-a="apFile" data-i="${esc(r.id)}" data-n="${i}">📎 ${esc(f.name)} <small>${fsz(f.size||0)}</small></button>`).join(' ')||'<span class="mut">لا مرفقات</span>';
-  const can=apCanDecide(r),lr=[...(r.log||[])].reverse().find(l=>l.act==='return'),rtn=r.status==='returned'&&lr?`<div class="box" style="border-color:#d9a441;background:#fff8e6;padding:10px 14px;margin:8px 0"><b>أُرجع للتعديل</b> — ${esc(lr.name||apRoleL(lr.role)||'')}<br>${esc(lr.note||'')}</div>`:'';
+  const can=apCanDecide(r),lr=[...(r.log||[])].reverse().find(l=>l.act==='return'),rtn=r.status==='returned'&&lr?`<div class="box" style="border-color:#d9a441;background:#fff8e6;padding:10px 14px;margin:8px 0"><b>⚠ أُرجع إليك للتعديل</b> — من ${esc(lr.name||apRoleL(lr.role)||'')}<br><b>سبب الإرجاع:</b> ${esc(lr.note||'—')}<br><small class="mut">عدّل المطلوب ثم اضغط «تعديل وإعادة الإرسال» أسفل الصفحة.</small></div>`:'';
   $('#stm').innerHTML=`<div class="dh"><div><h2>طلب رقم ${r.no} — ${esc(AP_KIND[r.kind]||r.kind)}</h2><p>${AP_ST[r.status]}</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div><div class="db">
 ${T([{h:'المشروع',k:'t'},{h:'البيان',k:'t'},{h:'المبلغ',k:'n'},{h:'مقدّم الطلب',k:'t'},{h:'التاريخ',k:'d'}],[{cells:[esc(pn)||'—',esc(r.title),r.amount!=null?'<b>'+fm(r.amount)+'</b>':'—',esc(r.created_name||'')+' <small>('+esc(apRoleL(r.created_role)||'')+')</small>',apTime(r.created_at)]}])}
 ${rtn}${apDetail(r)}
@@ -167,6 +167,7 @@ ${rtn}${apDetail(r)}
 <div class="acts">${can&&!(r.files||[]).length?'<p class="mut" style="color:#14234b;font-weight:700">⚠ لا مرفقات في هذا الطلب: لا يمكن اعتماده. أرجعه لمقدّمه ليرفق المستندات.</p>':''}${can?`<button class="btn p" data-a="apOk" data-i="${esc(r.id)}"${(r.files||[]).length?'':' disabled title="لا يُعتمد بلا مرفقات"'}>اعتماد</button>${S.cl.role==='admin'&&r.chain.length-r.step>1?`<button class="btn" data-a="apOkAll" data-i="${esc(r.id)}">اعتماد نهائي (يتخطى المراحل)</button>`:''}<button class="btn dng" data-a="apNo" data-i="${esc(r.id)}">رفض</button>`:''}${can?`<button class="btn" data-a="apRet" data-i="${esc(r.id)}">إرجاع للتعديل</button>`:''}${r.status==='returned'&&apMine(r)?`<button class="btn p" data-a="apEdit" data-i="${esc(r.id)}">تعديل وإعادة الإرسال</button>`:''}${(r.status==='pending'||r.status==='returned')&&apMine(r)?`<button class="btn dng" data-a="apCancel" data-i="${esc(r.id)}">سحب الطلب</button>`:''}</div></div>`;
   if(!$('#stm').open)$('#stm').showModal();
 }
+const apRetNote=r=>{const l=[...(r.log||[])].reverse().find(x=>x.act==='return');return l&&l.note?`<br><small class="mut">سبب الإرجاع: ${esc(String(l.note).slice(0,80))}</small>`:''};
 async function apReturn(id,note){
   const r=await native.cloud('apprReturn',id,note);
   if(!r.ok){toast('تعذّر الإرجاع: '+({FORBIDDEN:'لا تملك صلاحية هذه المرحلة',NOT_PENDING:'الطلب لم يعد معلّقًا',SELF_APPROVE:'لا يمكنك إرجاع طلبك بنفسك',NOTE_REQUIRED:'اكتب سبب الإرجاع'}[r.e]||r.m));return}
@@ -196,8 +197,10 @@ function mtCloseForm(id){
 }
 
 /* ---------- عرض تفاصيل الطلب قبل القرار ---------- */
-const AP_LB={unit:'الوحدة',tenant:'المستأجر',owner:'المالك',rent:'قيمة الإيجار',fee:'رسوم الأملاك',cfee:'رسوم عقد الإيجار',start:'بداية الإيجار',end:'نهاية الإيجار',period:'فترة العقد',count:'عدد الدفعات',freq:'دورة الدفع',signDate:'تاريخ إبرام العقد',ejar:'رقم عقد إيجار',sap:'رقم SAP',vatRate:'ضريبة القيمة المضافة %',grace:'فترة السماح (يوم)',deposit:'التأمين',svc:'رسوم إضافية',notes:'ملاحظات',conditions:'الشروط الخاصة',kind:'النوع',date:'التاريخ',amount:'المبلغ',from:'الاستحقاق من',to:'الاستحقاق إلى',method:'طريقة الدفع',note:'ملاحظة',cat:'التصنيف',vendor:'الجهة المنفذة',cost:'التكلفة',desc:'الوصف',done:'تاريخ الإنجاز',pdate:'تاريخ السداد',payer:'يتحمل التكلفة',prio:'الأولوية',name:'الاسم',type:'النوع',year:'السنة',annualRent:'الإيجار السنوي',pid:'',cid:''};
-const AP_SKIP=new Set(['id','pid','cid','i','ap','apBy','apFiles','rno','files','k','oldDates','prevRemaining','extra','payments','pname','newUnit','newOwner','newTenant','ov','c','pay','req','obj']);
+const AP_LB={unit:'الوحدة',tenant:'المستأجر',owner:'المالك',rent:'قيمة الإيجار',fee:'رسوم الأملاك',cfee:'رسوم عقد الإيجار',start:'بداية الإيجار',end:'نهاية الإيجار',period:'فترة العقد',count:'عدد الدفعات',freq:'دورة الدفع',signDate:'تاريخ إبرام العقد',ejar:'رقم عقد إيجار',sap:'رقم SAP',vatRate:'ضريبة القيمة المضافة %',grace:'فترة السماح (يوم)',deposit:'التأمين',svc:'رسوم إضافية',notes:'ملاحظات',conditions:'الشروط الخاصة',kind:'النوع',date:'التاريخ',amount:'المبلغ',from:'الاستحقاق من',to:'الاستحقاق إلى',method:'طريقة الدفع',note:'ملاحظة',cat:'التصنيف',vendor:'الجهة المنفذة',cost:'التكلفة',desc:'الوصف',done:'تاريخ الإنجاز',pdate:'تاريخ السداد',payer:'يتحمل التكلفة',prio:'الأولوية',name:'الاسم',type:'النوع',year:'السنة',annualRent:'الإيجار السنوي',pid:'',cid:'',pay:'',req:'',obj:'',id:'',by:'دُفع بواسطة',item:'البند',sap:'رقم القيد المحاسبي',unit:'الوحدة',paid:'',done:'تاريخ الإنجاز',ow:'',due:'تاريخ الاستحقاق',vphone:'جوال الجهة المنفذة',payment:'قيمة الدفعة',service:'رسوم الخدمات',contract:'رسوم عقد الإيجار',prev:'مبالغ سابقة',maint:'صيانة',clean:'نظافة',elec:'كهرباء',net:'إنترنت',other:'أخرى',cstart:'بداية العقد',cend:'نهاية العقد',ctype:'نوع العقد',no:'الرقم',prevNote:'بيان المبالغ السابقة',mgmtAmt:'رسوم الإدارة (يدوي)',vatAmt:'الضريبة (يدوي)'};
+const AP_VAL={owner:'المالك',tenant:'المستأجر',company:'الشركة',direct:'مباشر',union:'اتحاد الملاك',renew:'تجديد',new:'جديد'};
+const apV=(k,v)=>['by','payer','ctype','via'].includes(k)&&AP_VAL[v]?AP_VAL[v]:v;
+const AP_SKIP=new Set(['id','sap0','pid','cid','i','ap','apBy','apFiles','rno','files','k','oldDates','prevRemaining','extra','payments','pname','newUnit','newOwner','newTenant','ov','c','pay','req','obj']);
 function apFlat(pl){const out=[];const walk=(o,pre)=>{for(const[k,v]of Object.entries(o||{})){if(AP_SKIP.has(k)&&!pre&&typeof v!=='object')continue;if(v==null||v===''||typeof v==='boolean')continue;
   if(typeof v==='object'){if(!pre&&['pay','req','obj'].includes(k))walk(v,[k]);continue}
   if(['id','rno','ap','apBy','inst'].includes(k)&&pre)continue;if(AP_SKIP.has(k)&&k!=='note'&&k!=='notes')continue;
@@ -215,7 +218,7 @@ function apAnalysis(o){
   return '<h3>بيانات التحليل المالي</h3><div class="mtk">'+F.map(([l,v])=>`<div><small>${l}</small><b>${esc(String(v))}</b></div>`).join('')+'</div>'
    +'<h3>بيان القيمة الإيجارية والاستقطاعات (ريال سعودي)</h3>'+T([{h:'البند',k:'t'},{h:'المبلغ',k:'n'},{h:'',k:'t'}],rows.map(r=>({cls:r.cls,cells:r.cells.slice(0,2)})).map(r=>({...r})))
    +(k.over?'<p class="mut" style="color:#a12b2b;font-weight:700">⚠ الاستقطاعات تتجاوز الدفعة المسددة.</p>':'')
-   +(o.note?`<p><b>ملاحظات:</b> ${esc(o.note)}</p>`:'')+'<p><button class="btn sm" data-a="apAnView" type="button">معاينة التحليل المطبوع</button></p>';
+   +(o.note?`<p><b>ملاحظات:</b> ${esc(o.note)}</p>`:'')+'<p><button class="btn p" data-a="apAnView" type="button">معاينة التحليل كاملاً (صفحة)</button></p>';
 }
 function apDetail(r){
   const pl=r.payload||{};let h='';
@@ -238,9 +241,11 @@ function apEditDlg(id){
   S.apRe={id:r.id,files:r.files||[]};
   try{$('#stm').close()}catch{}
   if(r.kind==='contract'&&pl.c){const c={...pl.c,pid:pl.pid,files};setTimeout(()=>contractForm(false,c),50);return}
-  const L=apFlat(pl);
+  if(r.kind==='analysis'&&pl.obj){S.apRe.an=true;setTimeout(()=>anForm(null,{...pl.obj,files}),50);return}
+  const L=apFlat(pl).filter(x=>AP_LB[x.k]||/[\u0600-\u06FF]/.test(x.k));
+  const SELO={method:[['حوالة','حوالة'],['نقدًا','نقدًا'],['شبكة','شبكة'],['شيك','شيك'],['حوالة بنكية','حوالة بنكية'],['منصة إيجار','منصة إيجار']],by:[['owner','المالك'],['tenant','المستأجر']],payer:[['owner','المالك'],['tenant','المستأجر'],['company','الشركة']]};
   formDlg({title:'تعديل الطلب رقم '+r.no+' وإعادة إرساله',save:'إعادة الإرسال للاعتماد',vals:{...Object.fromEntries(L.map((x,i)=>['f'+i,x.v])),files},
-    fields:[...L.map((x,i)=>({k:'f'+i,l:AP_LB[x.k]||x.k,t:/^\d{4}-\d{2}-\d{2}$/.test(String(x.v))?'date':typeof x.v==='number'?'number':'text',full:String(x.v).length>40?1:0})),{k:'files',l:'المرفقات (إلزامية)',t:'files'}],
+    fields:[...L.map((x,i)=>SELO[x.k]&&SELO[x.k].some(o=>o[0]===x.v)?({k:'f'+i,l:AP_LB[x.k]||x.k,t:'select',opts:SELO[x.k]}):({k:'f'+i,l:AP_LB[x.k]||x.k,t:/^\d{4}-\d{2}-\d{2}$/.test(String(x.v))?'date':typeof x.v==='number'?'number':'text',full:String(x.v).length>40?1:0})),{k:'files',l:'المرفقات (إلزامية)',t:'files'}],
     onSave:o=>{if(!(o.files||[]).length)return 'المرفقات إلزامية';
       let amt=r.amount;for(const[i,x]of L.entries()){let v=o['f'+i];if(typeof x.v==='number')v=v===''?0:+v;let t=pl;for(const k of x.path.slice(0,-1))t=t[k];t[x.k]=v;if(x.k==='amount'&&x.path.length<=2&&typeof v==='number')amt=v}
       apSubmit(r.kind,r.project_id,r.title,amt,pl,o.files)}});
@@ -259,4 +264,4 @@ apTab:b=>{S.ap.tab=b.dataset.t;render()},
 document.addEventListener('input',e=>{if(e.target.id==='ap_q'){S.ap.q=e.target.value;render()}});
 setInterval(()=>{apFetch().catch(()=>0)},20000);setTimeout(()=>apFetch().catch(()=>0),5000);
 
-Object.assign(act,{apAnView:()=>{if(_anView)printArea(anDoc(_anView),null);else toast('تعذّرت المعاينة')}});
+Object.assign(act,{apAnView:()=>{if(_anView)anPreviewDlg(_anView);else toast('تعذّرت المعاينة')}});

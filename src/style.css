@@ -784,3 +784,10 @@ dialog .x{transition:transform .2s,background .15s}dialog .x:hover{transform:rot
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media print{.kp,.btn,table tbody tr{transition:none!important;transform:none!important;box-shadow:none!important}h1::after{display:none}}
 tfoot td:first-child{white-space:nowrap}
+
+/* معاينة التحليل كصفحة */
+#pvd{width:min(920px,96vw)}
+#pvd .pvbody{background:#e9edf5;padding:18px;max-height:76vh;overflow:auto}
+#pvd .pvpage{background:#fff;max-width:794px;margin:0 auto;padding:26px 30px;border:1px solid #cbd5e4;border-radius:6px;box-shadow:0 10px 34px #14234b33;direction:rtl}
+#pvd .pvpage .doc{border:0;padding:0}
+@media print{#pvd{display:none!important}}
