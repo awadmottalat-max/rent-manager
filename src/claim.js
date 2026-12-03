@@ -13,14 +13,14 @@ function claimDoc(o){
 <p>السلام عليكم ورحمة الله وبركاته،،،</p>
 <p class="clm-sb"><b>الموضوع: ${esc(o.subject||'مطالبة مالية')}</b></p>
 <p>نفيدكم بأنه ${tenant?`بحسب سجلاتنا وعقد الإيجار المبرم بخصوص الوحدة${o.unit?' رقم ('+esc(o.unit)+')':''} بمشروع ${esc(pn)}`:`بحسب سجلاتنا الخاصة بالوحدة${o.unit?' رقم ('+esc(o.unit)+')':''} بمشروع ${esc(pn)}`}، يوجد مبلغ مستحق السداد على سيادتكم وفق البيان التالي:</p>
-<table class="clm-tb"><thead><tr><th>#</th><th>البيان</th><th>الاستحقاق</th><th>المستحق</th><th>المسدد</th><th>المتبقي</th></tr></thead><tbody>${rows||'<tr><td colspan="6" class="d">لا توجد بنود</td></tr>'}</tbody><tfoot><tr><td colspan="3">الإجمالي (ريال سعودي)</td><td class="n">${n2c(T0)}</td><td class="n">${n2c(TP)}</td><td class="n">${n2c(TR)}</td></tr></tfoot></table>
+<table class="clm-tb"><thead><tr><th>#</th><th>البيان</th><th>الاستحقاق</th><th>المستحق</th><th>المسدد</th><th>المتبقي</th></tr></thead><tbody>${rows||'<tr><td colspan="6" class="d">لا توجد بنود</td></tr>'}</tbody></table>
 <p class="an-tf">${esc(Fin.tafqeet(TR))}</p>
 <p>لذا نأمل التكرم بسداد المبلغ المتبقي${o.deadline?' في موعد أقصاه <b><bdi>'+esc(o.deadline)+'</bdi></b>':' في أقرب وقت ممكن'}${bank?'، وذلك بالتحويل على الحساب التالي، مع تزويدنا بإشعار التحويل:':'.'}</p>${bank}
 ${o.note?`<p><b>ملاحظات:</b> ${esc(o.note)}</p>`:''}
 <p>وفي حال تم السداد قبل استلام هذا الخطاب نأمل إفادتنا بما يثبت ذلك، شاكرين لكم حسن تعاونكم.</p>
 <p class="clm-end">وتفضلوا بقبول فائق التحية والتقدير،،،</p>
 <div class="clm-sg"><div><span>الإدارة المالية والأملاك</span>${o.signer?`<em>${esc(o.signer)}</em>`:''}<u></u></div><div class="stamp"><span>الختم</span><u></u></div></div></div>`;
-  return {html:docHtml({title:'مطالبة مالية',sub:esc(pn)+(o.unit?' / '+esc(o.unit):''),body,pid:o.pid,co:'شركة كثيب للاستثمار<small>إدارة التشغيل والصيانة · الإدارة المالية والأملاك</small>'}),name:'claim-'+safe(o.unit||pn)+'.pdf'};
+  return {html:docHtml({title:'مطالبة مالية',sub:esc(pn)+(o.unit?' / '+esc(o.unit):''),body,pid:o.pid,co:'شركة كثيب للتشغيل والصيانة<small>الإدارة المالية والأملاك</small>'}),name:'claim-'+safe(o.unit||pn)+'.pdf'};
 }
 /* pre: {pid,party,to,unit,subject,items:[{d,date,due,paid,rem}],note} */
 function claimOpen(pre){
@@ -28,7 +28,7 @@ function claimOpen(pre){
   const tot=lst.reduce((a,i)=>a+i.rem,0);
   if(!lst.length)return toast('لا توجد مبالغ متبقية للمطالبة بها');
   const dt=iso(TODAY);
-  formDlg({title:'مطالبة مالية — '+(pre.party==='tenant'?'مستأجر':'مالك'),vals:{party:pre.party,to:pre.to,subject:pre.subject,deadline:'',bene:bk.bene||'شركة كثيب للاستثمار',bank:bk.bank||'الجزيرة',iban:bk.iban||'0260100031695027530001SA',signer:bk.signer||'',note:pre.note||''},
+  formDlg({title:'مطالبة مالية — '+(pre.party==='tenant'?'مستأجر':'مالك'),vals:{party:pre.party,to:pre.to,subject:pre.subject,deadline:'',bene:bk.bene||'شركة كثيب للتشغيل والصيانة',bank:bk.bank||'الجزيرة',iban:bk.iban||'0260100031695027530001SA',signer:bk.signer||'',note:pre.note||''},
     fields:[{t:'info',html:`<b>${esc(pre.unit?'وحدة '+pre.unit+' — ':'')}${lst.length} بند</b> · إجمالي المتبقي <b>${fm(tot)}</b>`},
       {k:'party',l:'موجّهة إلى',t:'select',opts:[['tenant','المستأجر'],['owner','المالك']]},{k:'to',l:'اسم المخاطَب'},{k:'subject',l:'الموضوع',full:1},{k:'deadline',l:'آخر موعد للسداد',t:'date'},{k:'signer',l:'اسم الموقّع'},
       {k:'bene',l:'اسم المستفيد'},{k:'bank',l:'البنك'},{k:'iban',l:'رقم الآيبان',full:1},{k:'note',l:'ملاحظات',t:'area',full:1}],
