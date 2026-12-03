@@ -68,20 +68,27 @@ function homeTiles(all){
 {const _d=VF.dash||vDash;VF.dash=function(all){if(!S._autoApp){const vis=APPS.filter(a=>appVisible(a.k));if(vis.length===1&&!['alerts','contracts','due','flow','props'].some(navOk)){S._autoApp=1;setTimeout(()=>appOpen(vis[0].k),0)}else if(vis.length>1)S._autoApp=1}
   return homeTiles(all)+(['alerts','contracts','due','flow','props'].some(navOk)?_d(all):'')}}
 /* ---------- التقارير الخاصة بكل تطبيق ---------- */
-const RTALL=[...RT,['mt','تقرير الصيانة'],['sv','تقرير رسوم الخدمات'],['wt','تقرير رسوم المياه']];
+const RTALL=[...RT,['mt','ربحية الصيانة والنظافة'],['sv','تقرير رسوم الخدمات'],['wt','تقرير رسوم المياه']];
 function repsFor(){const A=curApp(),ks=A.reps||[];if(!ks.includes(S.rp.rep))S.rp.rep=ks[0]||S.rp.rep;return Object.entries(REPS).filter(([k])=>ks.includes(k))}
 function tabMt(all){
-  const D=S.rp,list=MT().filter(x=>MS(D.p,x.pid)&&MS(D.ms,x.status)),p=id=>(P()[id]||{}).name||'';
-  const tot=sum(list,mtCost),pd_=sum(list,mtPaid),debt=sum(list.filter(x=>x.status!=='cancel'),mtOwnDebt);
-  const cols=[{h:'رقم',k:'d'},{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'النوع',k:'t'},{h:'الحالة',k:'t'},{h:'يتحملها',k:'t'},{h:'التكلفة',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'}];
-  const rows=list.map(x=>({cells:[x.no,esc(p(x.pid)),esc(x.unit),esc(x.cat||mtKindL(x)),MT_STL[x.status]||'',esc(MT_PL[x.payer]||''),fm(mtCost(x)),fm(mtPaid(x)),fm(x.status==='cancel'?0:mtOwnDebt(x))]}));
-  const foot=['الإجمالي ('+list.length+' طلب)',fm(tot),fm(pd_),fm(debt)];
-  S.pm={title:'تقرير الصيانة والنظافة',sub:list.length+' طلب'+(D.p?' — '+MSV(D.p).map(pname).join('، '):' — كل المشاريع'),cols,rows,foot,footSpan:6};
-  const byP=Object.entries(Object.groupBy?Object.groupBy(list,x=>x.pid):list.reduce((m,x)=>((m[x.pid]=m[x.pid]||[]).push(x),m),{})).map(([pid,L])=>({cells:['<b>'+esc(p(pid))+'</b>',L.length,fm(sum(L,mtCost)),fm(sum(L,mtPaid)),fm(sum(L.filter(x=>x.status!=='cancel'),mtOwnDebt))]}));
-  return `<div class="bar">${msel('rp.p',PL(),'كل المشاريع')}${msel('rp.ms',MT_ST,'كل الحالات')}${pbtn('list')}</div>
-<div class="kpis sm"><div class="kp static"><span>الطلبات</span><b>${list.length}</b></div><div class="kp static"><span>إجمالي التكلفة</span><b>${fm(tot)}</b></div><div class="kp static"><span>المسدد</span><b>${fm(pd_)}</b></div><div class="kp static"><span>المتبقي</span><b class="l">${fm(debt)}</b></div></div>
-<h3>حسب المشروع</h3>${T([{h:'المشروع',k:'t'},{h:'الطلبات',k:'n'},{h:'التكلفة',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'}],byP)}
-<h3>تفاصيل الطلبات</h3>${rows.length?T(cols,rows,{foot,footSpan:6}):'<p class="empty">لا توجد طلبات.</p>'}`;
+  const D=S.rp,p=id=>(P()[id]||{}).name||'',base=MT().filter(x=>x.status!=='cancel'&&(()=>{const sc=scopeSet();return !sc||sc.has(x.pid)})());
+  const list=base.filter(x=>MS(D.p,x.pid)&&MS(D.ms,x.status)&&AO(D.mow,z=>x.owner===z)&&AO(D.mtn,z=>x.tenant===z)&&AO(D.mk,z=>x.kind===z)&&(!D.mdf||String(x.date)>=D.mdf)&&(!D.mdt||String(x.date)<=D.mdt)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.no-b.no);
+  const srt=f=>[...new Set(base.map(f).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'ar'));
+  const PF=list.map(x=>({x,f:mtProf(x)})),T_=f=>r2(sum(PF,o=>f(o.f)));
+  const rev=T_(f=>f.rev),ex=T_(f=>f.exNet),pr=T_(f=>f.profit),mg=rev>0?Math.round(pr/rev*1000)/10:null;
+  const cols=[{h:'رقم الطلب',k:'d'},{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'المالك',k:'t'},{h:'المستأجر',k:'t'},{h:'النوع',k:'t'},{h:'الحالة',k:'t'},{h:'قيمة الطلب قبل الضريبة',k:'n'},{h:'المصروفات قبل الضريبة',k:'n'},{h:'الربح (الصافي)',k:'n'},{h:'الهامش',k:'n'}];
+  const pc=f=>f.margin==null?'—':(Math.round(f.margin*1000)/10)+'%',pf=f=>f.profit<0?`<span style="color:var(--late)">${fm(f.profit)}</span>`:fm(f.profit);
+  const rows=PF.map(({x,f})=>({attrs:` data-a="mtOpen" data-i="${esc(x.id)}"`,cells:[x.no,esc(p(x.pid)),'<b>'+esc(x.unit)+'</b>',esc(x.owner||'—'),esc(x.tenant||'—'),esc(mtKindL(x)+(x.cat?' — '+x.cat:'')),MT_STL[x.status]||'',fm(f.rev),f.n?fm(f.exNet):(x.expOk?fm(0):'<span class="ch warn">لم تُسجَّل</span>'),pf(f),pc(f)]}));
+  const foot=['الإجمالي ('+list.length+' طلب)',fm(rev),fm(ex),fm(pr),mg==null?'—':mg+'%'];
+  const plain=PF.map(({x,f})=>({cells:[x.no,p(x.pid),x.unit,x.owner||'—',x.tenant||'—',mtKindL(x)+(x.cat?' — '+x.cat:''),MT_STL[x.status]||'',fm(f.rev),fm(f.exNet),fm(f.profit),pc(f)]}));
+  S.pm={title:'تقرير ربحية طلبات الصيانة والنظافة',sub:list.length+' طلب'+(D.p?' — '+MSV(D.p).map(pname).join('، '):' — كل المشاريع')+(MSV(D.mow).length?' — المالك: '+MSV(D.mow).join('، '):'')+(MSV(D.mtn).length?' — المستأجر: '+MSV(D.mtn).join('، '):'')+(D.mdf||D.mdt?' — الفترة: '+(D.mdf||'…')+' إلى '+(D.mdt||'…'):'')+' — المبالغ قبل ضريبة القيمة المضافة',cols,rows:plain,foot,footSpan:7};
+  const grp=(kf,lab)=>{const m=new Map();for(const o of PF){const k=kf(o.x)||'—';const a=m.get(k)||{n:0,rev:0,ex:0,pr:0};a.n++;a.rev+=o.f.rev;a.ex+=o.f.exNet;a.pr+=o.f.profit;m.set(k,a)}
+    const E=[...m.entries()].sort((a,b)=>b[1].pr-a[1].pr);if(E.length<2)return '';
+    return `<h3>${lab}</h3>${T([{h:lab.replace('حسب ',''),k:'t'},{h:'الطلبات',k:'n'},{h:'قيمة الطلبات',k:'n'},{h:'المصروفات',k:'n'},{h:'الربح',k:'n'},{h:'الهامش',k:'n'}],E.map(([k,a])=>({cells:['<b>'+esc(k)+'</b>',a.n,fm(r2(a.rev)),fm(r2(a.ex)),fm(r2(a.pr)),a.rev>0?(Math.round(a.pr/a.rev*1000)/10)+'%':'—']})),{foot:['الإجمالي',list.length,fm(rev),fm(ex),fm(pr),mg==null?'—':mg+'%'],footSpan:0})}`};
+  return `<div class="bar">${msel('rp.p',PL(),'كل المشاريع')}${msel('rp.mow',srt(x=>x.owner).map(c=>[c,c]),'كل الملّاك')}${msel('rp.mtn',srt(x=>x.tenant).map(c=>[c,c]),'كل المستأجرين')}${msel('rp.mk',MT_KIND,'صيانة ونظافة')}${msel('rp.ms',MT_ST,'كل الحالات')}<label class="mtdr">من <input type="date" id="rp_mdf" value="${esc(D.mdf||'')}"></label><label class="mtdr">إلى <input type="date" id="rp_mdt" value="${esc(D.mdt||'')}"></label>${pbtn('list',0,'xlsx')}</div>
+<div class="kpis sm"><div class="kp static"><span>الطلبات</span><b>${list.length}</b></div><div class="kp static"><span>قيمة الطلبات قبل الضريبة</span><b>${fm(rev)}</b></div><div class="kp static"><span>المصروفات قبل الضريبة</span><b>${fm(ex)}</b></div><div class="kp static"><span>الربح الصافي</span><b class="${pr<0?'l':''}">${fm(pr)}</b><i>${mg==null?'':'هامش '+mg+'%'}</i></div></div>
+<p class="sub">الربح = قيمة الطلب قبل الضريبة − المصروفات قبل الضريبة (الضريبة المستردة لا تُحسب مصروفًا). الطلبات الملغاة مستبعدة. اضغط الطلب لفتح تفاصيله وإضافة المصروفات.</p>
+${rows.length?T(cols,rows,{foot,footSpan:7}):'<p class="empty">لا توجد طلبات مطابقة.</p>'}${grp(x=>p(x.pid),'حسب المشروع')}${grp(x=>x.owner,'حسب المالك')}${grp(x=>x.tenant,'حسب المستأجر')}`;
 }
 function tabSv(all,dom){
   dom=dom||'sv';const DN=dom==='wt'?'wat':'svc',DL=dom==='wt'?'رسوم المياه':'رسوم الخدمات',D=S.rp,p=id=>(P()[id]||{}).name||'',stt=x=>svRem(x)<=0.005?'paid':svLate(x)?'late':'open',SL={paid:'مسدد',late:'متأخر',open:'مستحق'};

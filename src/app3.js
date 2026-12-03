@@ -245,6 +245,6 @@ VF.rep=vRep;
 Object.assign(act,{rpKd:b=>{S.rp.kd=b.dataset.k||'';render()},rpClear:()=>{Object.assign(S.rp,{fo:'',ft:'',p:''});render()},rpTab:b=>{S.rp.tab=b.dataset.t;render()},xlsx:()=>exportXlsx(S.pm?.title||'report',S.pm)});
 document.addEventListener('change',e=>{
   const id=e.target.id,v=e.target.value,D=S.rp;
-  if(id==='rp_owner')D.owner=v;else if(id==='rp_tenant')D.tenant=v;else if(id==='rp_from')D.from=v;else if(id==='rp_to')D.to=v;else if(id==='rp_p')D.p=v;else if(id==='rp_rep')D.rep=v;else if(id==='rp_y')D.y=v;else if(id==='rp_fo')D.fo=v.trim();else if(id==='rp_ft')D.ft=v.trim();else return;
+  if(id==='rp_owner')D.owner=v;else if(id==='rp_tenant')D.tenant=v;else if(id==='rp_from')D.from=v;else if(id==='rp_to')D.to=v;else if(id==='rp_p')D.p=v;else if(id==='rp_mdf')D.mdf=v;else if(id==='rp_mdt')D.mdt=v;else if(id==='rp_rep')D.rep=v;else if(id==='rp_y')D.y=v;else if(id==='rp_fo')D.fo=v.trim();else if(id==='rp_ft')D.ft=v.trim();else return;
   render();
 });
