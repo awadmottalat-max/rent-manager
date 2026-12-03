@@ -202,16 +202,32 @@ function apFlat(pl){const out=[];const walk=(o,pre)=>{for(const[k,v]of Object.en
   if(typeof v==='object'){if(!pre&&['pay','req','obj'].includes(k))walk(v,[k]);continue}
   if(['id','rno','ap','apBy','inst'].includes(k)&&pre)continue;if(AP_SKIP.has(k)&&k!=='note'&&k!=='notes')continue;
   out.push({path:[...(pre||[]),k],k,v})}};walk(pl,null);return out}
+let _anView=null;
+function apAnalysis(o){
+  _anView=o;
+  const k=anaFor(o),L=k.lines,ann=+o.annualRent||0,pct=ann>0?Math.round(k.payment/ann*1000)/10:0,mg=o.mgmt||{},yr=String(o.date||'').slice(0,4);
+  const n2=v=>(+v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const F=[['المشروع',pname(o.pid)],['الوحدة',o.unit],['المالك',o.owner],['المستأجر',o.tenant],['بداية الإيجار',o.cstart],['نهاية الإيجار',o.cend],['نوع العقد',o.ctype==='renew'?'تجديد':o.ctype==='new'?'جديد':''],['رقم عقد إيجار',o.ejar],['رقم ساب SAP',o.sap],['رقم التحليل',o.no],['تاريخ التحليل',o.date]].filter(x=>x[1]);
+  const ded=[['الرسوم السنوية للخدمات '+yr,L.service],['إدارة الأملاك'+(mg.type==='pct'&&+mg.value>0?' ('+(+mg.value)+'%)':''),L.mgmt],['ضريبة القيمة المضافة على الخدمات والإدارة ('+VATP()+'%)',k.vat],['رسوم توثيق عقد الإيجار',L.contract],['مبالغ سابقة (دفعة من المديونية)'+(o.prevNote?' — '+o.prevNote:''),L.prev],['فواتير الصيانة (شاملة الضريبة)',L.maint],['النظافة (شاملة الضريبة)',L.clean],['الكهرباء',L.elec||0],['الإنترنت',L.net||0],['أخرى',L.other||0]];
+  const rows=[{cls:'hd',cells:['قيمة الإيجار السنوي للوحدة',n2(ann),'']},{cells:['الدفعة المسددة من الإيجار'+(pct?' ('+pct+'% من السنوي)':''),'<b>'+n2(k.payment)+'</b>','']}]
+    .concat(ded.map(d=>({cells:[esc(d[0]),n2(d[1]),''] })));
+  rows.push({cls:'tot',cells:['إجمالي الاستقطاعات','<b>'+n2(k.totalDed)+'</b>','']});rows.push({cls:'net',cells:['المتبقي للمالك (الصافي)','<b>'+n2(k.netOwner)+'</b>','']});
+  return '<h3>بيانات التحليل المالي</h3><div class="mtk">'+F.map(([l,v])=>`<div><small>${l}</small><b>${esc(String(v))}</b></div>`).join('')+'</div>'
+   +'<h3>بيان القيمة الإيجارية والاستقطاعات (ريال سعودي)</h3>'+T([{h:'البند',k:'t'},{h:'المبلغ',k:'n'},{h:'',k:'t'}],rows.map(r=>({cls:r.cls,cells:r.cells.slice(0,2)})).map(r=>({...r})))
+   +(k.over?'<p class="mut" style="color:#a12b2b;font-weight:700">⚠ الاستقطاعات تتجاوز الدفعة المسددة.</p>':'')
+   +(o.note?`<p><b>ملاحظات:</b> ${esc(o.note)}</p>`:'')+'<p><button class="btn sm" data-a="apAnView" type="button">معاينة التحليل المطبوع</button></p>';
+}
 function apDetail(r){
   const pl=r.payload||{};let h='';
-  if(r.kind==='contract'&&pl.c){
+  if(r.kind==='analysis'&&pl.obj){h=apAnalysis(pl.obj)}
+  else if(r.kind==='contract'&&pl.c){
     const c=pl.c,p=P()[pl.pid]||S.db.projects[pl.pid],pn=(p&&p.name)||pl.pname||'';
     let sch='';try{const t=calc({start:c.start,end:c.end,rent:c.rent,count:c.count,period:c.period,plan:c.plan||null},MODE(),TODAY);
       sch=t.inst&&t.inst.length?T([{h:'#',k:'n'},{h:'الاستحقاق',k:'d'},{h:'المبلغ',k:'n'}],t.inst.map(i=>({cells:[i.n,i.date!=null?iso(i.date):'—',fm(i.amount)]}))):''}catch{}
     const F=[['المشروع',pn],['الوحدة',c.unit],['المالك',c.owner],['المستأجر',c.tenant],['قيمة الإيجار',c.rent!=null&&c.rent!==''?fm(+c.rent):''],['بداية الإيجار',c.start],['نهاية الإيجار',c.end],['فترة العقد',c.period],['عدد الدفعات',c.count],['رسوم الأملاك',c.fee!==''&&c.fee!=null?fm(+c.fee):''],['رسوم عقد الإيجار',c.cfee?fm(+c.cfee):''],['رقم عقد إيجار',c.ejar],['رقم SAP',c.sap],['تاريخ الإبرام',c.signDate],['فترة السماح',c.grace],['الضريبة',+c.vatRate?c.vatRate+'%':''],['النوع',c.kind==='ext'?'عقد خارجي':'داخلي'],['وحدة جديدة',pl.newUnit?'نعم':''],['مالك جديد',pl.newOwner?'نعم':''],['مستأجر جديد',pl.newTenant?'نعم':''],['إنهاء عقد سابق',pl.ov?'نعم — العقد المتداخل يُنهى عند الاعتماد':''],['ملاحظات',c.notes]].filter(x=>x[1]!==''&&x[1]!=null);
     h='<h3>بيانات العقد المطلوب اعتماده</h3><div class="mtk">'+F.map(([l,v])=>`<div><small>${esc(l)}</small><b>${esc(String(v))}</b></div>`).join('')+'</div>'+(sch?'<h3>جدول الأقساط</h3>'+sch:'');
   }else{
-    const L=apFlat(pl);if(L.length)h='<h3>تفاصيل الطلب</h3><div class="mtk">'+L.map(x=>`<div><small>${esc(AP_LB[x.k]||x.k)}</small><b>${esc(String(x.v))}</b></div>`).join('')+'</div>';
+    const L=apFlat(pl);if(L.length)h='<h3>تفاصيل الطلب</h3><div class="mtk">'+L.filter(x=>AP_LB[x.k]||/[\u0600-\u06FF]/.test(x.k)).map(x=>`<div><small>${esc(AP_LB[x.k]||x.k)}</small><b>${esc(String(x.v))}</b></div>`).join('')+'</div>';
   }
   return h;
 }
@@ -242,3 +258,5 @@ apTab:b=>{S.ap.tab=b.dataset.t;render()},
 });
 document.addEventListener('input',e=>{if(e.target.id==='ap_q'){S.ap.q=e.target.value;render()}});
 setInterval(()=>{apFetch().catch(()=>0)},20000);setTimeout(()=>apFetch().catch(()=>0),5000);
+
+Object.assign(act,{apAnView:()=>{if(_anView)printArea(anDoc(_anView),null);else toast('تعذّرت المعاينة')}});
