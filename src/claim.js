@@ -35,9 +35,10 @@ function claimOpen(pre){
     save:'إصدار المطالبة',
     onSave:o=>{if(!o.to)return 'أدخل اسم المخاطَب';
       try{localStorage.setItem(CLM_BANK_KEY,JSON.stringify({bene:o.bene,bank:o.bank,iban:o.iban,signer:o.signer}))}catch(e){}
-      const sn=(S.db.settings.claimSeq=(+S.db.settings.claimSeq||0)+1);persist();
+      const sn=String((S.db.claims||[]).filter(z=>z.date===dt).length+1).padStart(2,'0');
       const doc={...pre,...o,items:lst,date:dt,no:'M-'+dt.replace(/-/g,'').slice(2)+'-'+sn};
-      setTimeout(()=>{S.rc={gen:()=>claimDoc(doc)};$('#frm').innerHTML=`<div class="dh"><h2>خطاب المطالبة</h2><button class="x" data-a="fclose" aria-label="إغلاق">✕</button></div><p style="padding:6px 4px">اختر طريقة إخراج الخطاب:</p><div class="ft"><button class="btn p" data-a="rcPrint">طباعة</button><button class="btn" data-a="rcPdf">حفظ PDF</button><button class="btn" data-a="fclose">إغلاق</button></div>`;if(!$('#frm').open)$('#frm').showModal()},30)}});
+      const CL=(S.db.claims=S.db.claims||[]);CL.push({id:'cl'+uid(),no:doc.no,date:dt,pid:doc.pid,party:doc.party,to:doc.to,unit:doc.unit||'',subject:doc.subject,items:lst,total:Math.round(tot*100)/100,deadline:doc.deadline||'',bene:o.bene,bank:o.bank,iban:o.iban,signer:o.signer,note:o.note||'',status:'sent',by:(typeof auWho==='function'?auWho():'')});persist();
+      setTimeout(()=>{S.rc={gen:()=>claimDoc(doc)};S.clm=doc;$('#frm').innerHTML=`<div class="dh"><h2>خطاب المطالبة</h2><button class="x" data-a="fclose" aria-label="إغلاق">✕</button></div><p style="padding:6px 4px">اختر طريقة إخراج الخطاب:</p><div class="ft"><button class="btn p" data-a="rcPrint">طباعة</button><button class="btn" data-a="rcPdf">حفظ PDF</button><button class="btn" data-a="claimWa">إرسال واتساب</button><button class="btn" data-a="claimLog">سجل المطالبات</button><button class="btn" data-a="fclose">إغلاق</button></div>`;if(!$('#frm').open)$('#frm').showModal()},30)}});
 }
 /* مصادر البيانات */
 function claimRent(pid,cid){
@@ -63,3 +64,25 @@ function claimExt(){
     items:L.map(i=>({d:i.lease?'رسوم عقد إيجار':'إدارة أملاك — دفعة '+i.n,date:fd(i.date).replace(/<[^>]+>/g,''),due:i.amount,paid:i.paid,rem:i.due}))});
 }
 Object.assign(act,{claimRent:()=>claimRent(S.cur.pid,S.cur.cid),claimMt:b=>claimMaint(b.dataset.i),claimExt,claimSv:b=>claimSv(b.dataset.p,b.dataset.u,b.dataset.d)});
+
+/* ===== واتساب + سجل المطالبات ===== */
+const clmSt=z=>z.status==='paid'?['مسددة','ok']:z.status==='cancel'?['ملغاة','']:(z.deadline&&z.deadline<iso(TODAY)?['متأخرة','late']:['مرسلة','warn']);
+function clmWaTxt(z){const pn=pname(z.pid),ten=z.party==='tenant';return `السلام عليكم ${z.to}،\nنفيدكم بوجود مبلغ مستحق ${ten?'على عقد إيجار':'متعلق بـ'}الوحدة ${z.unit||''} (${pn}) بإجمالي متبقٍ ${fm(z.total)} (${z.subject||'مطالبة مالية'}).${z.deadline?'\nنأمل السداد قبل '+z.deadline+'.':''}${z.iban?'\nالتحويل على: '+(z.bene||'')+' — '+(z.bank||'')+' — '+z.iban:''}\nرقم المطالبة: ${z.no}\nشاكرين تعاونكم.`}
+function claimWa(z){
+  z=z||S.clm;if(!z)return;const ph=z.party==='tenant'?(typeof tenPhone==='function'?tenPhone(z.to):''):(typeof ownPhone==='function'?ownPhone(z.to):'');
+  formDlg({title:'إرسال المطالبة عبر واتساب',save:'فتح واتساب وإرسال',vals:{phone:ph||'',text:clmWaTxt(z)},fields:[{k:'phone',l:'الجوال (واتساب)',ph:'05xxxxxxxx'},{k:'text',l:'نص الرسالة (قابل للتعديل)',t:'area',full:1}],
+    onSave:v=>{const n=waPhone(v.phone);if(!n||n.length<10)return 'أدخل رقم جوال صحيح للواتساب (مثل 05xxxxxxxx)';if(!v.text.trim())return 'نص الرسالة فارغ';
+      native.openExt('https://wa.me/'+n+'?text='+encodeURIComponent(v.text)).then(ok=>{if(!ok)return toast('تعذّر فتح واتساب');const r=(S.db.claims||[]).find(x=>x.no===z.no);if(r){r.wa=iso(TODAY);persist()}toast('فُتح واتساب')})}});
+  const ta=document.getElementById('ff_text');if(ta)ta.rows=8;
+}
+function claimLog(){
+  const L=[...(S.db.claims||[])].sort((a,b)=>String(b.no).localeCompare(String(a.no)));
+  const rows=L.map(z=>{const[st,cl]=clmSt(z);return{cls:cl==='late'?'late':'',cells:[fs_(z.date),'<bdi>'+esc(z.no)+'</bdi>',esc(pname(z.pid)),esc(z.unit||'—'),esc(z.to),fm(z.total),fs_(z.deadline),`<span class="ch ${cl}">${st}</span>${z.wa?' <small>واتساب '+esc(z.wa)+'</small>':''}`,
+    `<span class="acs"><button class="btn sm" data-a="clmPrint" data-i="${z.id}">طباعة</button><button class="btn sm" data-a="clmPdf" data-i="${z.id}">PDF</button><button class="btn sm" data-a="clmWa" data-i="${z.id}">واتساب</button>${z.status==='paid'?`<button class="btn sm" data-a="clmSt" data-i="${z.id}" data-s="sent">إعادة فتح</button>`:z.status==='cancel'?'':`<button class="btn sm p" data-a="clmSt" data-i="${z.id}" data-s="paid">تم السداد</button><button class="btn sm" data-a="clmSt" data-i="${z.id}" data-s="cancel">إلغاء</button>`}</span>`]}});
+  $('#stm').innerHTML=`<div class="dh"><div><h2>سجل المطالبات المالية</h2><p>${L.length} مطالبة · المتأخرة: ${L.filter(z=>clmSt(z)[1]==='late').length}</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div><div class="db">${L.length?T([{h:'التاريخ',k:'d'},{h:'الرقم',k:'t'},{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'المخاطَب',k:'t'},{h:'المتبقي',k:'n'},{h:'آخر موعد',k:'d'},{h:'الحالة',k:'t'},{h:'إجراءات',k:'ac'}],rows):'<p class="empty">لا توجد مطالبات صادرة بعد.</p>'}</div>`;
+  try{$('#frm').close()}catch(e){}if(!$('#stm').open)$('#stm').showModal();
+}
+const clmById=id=>(S.db.claims||[]).find(x=>x.id===id);
+Object.assign(act,{claimWa:()=>claimWa(),claimLog,clmWa:b=>{const z=clmById(b.dataset.i);if(z)claimWa(z)},
+  clmPrint:b=>{const z=clmById(b.dataset.i);if(z)printArea(claimDoc(z).html,null)},clmPdf:b=>{const z=clmById(b.dataset.i);if(z){const r=claimDoc(z);printArea(r.html,'claim-'+safe(z.no)+'.pdf')}},
+  clmSt:b=>{const z=clmById(b.dataset.i);if(!z)return;z.status=b.dataset.s;persist();claimLog()}});

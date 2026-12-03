@@ -123,6 +123,7 @@ module.exports=function(app,ipcMain,safeStorage,netFetch,attFile,openPath){
   H('apprReturn',async(id,note)=>rpc('appr_return',{p_id:id,p_note:String(note||'')}));
   H('apprDecide',async(id,ok,note,all)=>rpc('appr_decide',{p_id:id,p_approve:!!ok,p_note:String(note||''),p_all:!!all}));
   H('apprApplied',async id=>{await rpc('appr_applied',{p_id:id});return true});
+  H('seqNext',async(prefix,peek)=>Number(await rpc(peek?'peek_doc_seq':'next_doc_seq',{p_prefix:prefix})));
   H('apprCancel',async id=>{await rpc('appr_cancel',{p_id:id});return true});
   H('apprClean',async paths=>{await stDel((paths||[]).filter(p=>/^u[0-9a-f-]{36}\/\d+\.\w+$/.test(p)));return true});
   H('apprOpen',async(sp,name)=>{

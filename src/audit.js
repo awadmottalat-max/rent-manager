@@ -2,7 +2,7 @@
 'use strict';
 const AU_MAX=4000,AU_BULK=120;
 const AU_L={unit:'الوحدة',owner:'المالك',tenant:'المستأجر',rent:'الإيجار',fee:'رسوم الإدارة',feeType:'نوع الرسوم',feePct:'نسبة الرسوم',feeMode:'طريقة الرسوم',feeDate:'تاريخ الرسوم',cfee:'رسوم العقد',start:'البداية',end:'النهاية',period:'الدورية',count:'عدد الأقساط',notes:'ملاحظات',prevRemaining:'متبقي سابق',oldDates:'تواريخ سابقة',extra:'إضافات',kind:'النوع',name:'الاسم',phone:'الجوال',idno:'الهوية',email:'البريد',addr:'العنوان',type:'النوع',area:'المساحة',base:'المبلغ قبل الضريبة',total:'الإجمالي',year:'السنة',party:'على',due:'الاستحقاق',payee:'الجهة',status:'الحالة',cost:'التكلفة',cat:'التصنيف',payer:'يتحمّل',pid:'المشروع',no:'الرقم',vat:'الضريبة',operator:'اسم المشغّل',mode:'طريقة الاحتساب',date:'التاريخ',amount:'المبلغ',note:'ملاحظة'};
-const AU_K={c:'عقد',u:'وحدة',p:'مشروع',sv:'رسوم وخدمات',mq:'صيانة ونظافة',fu:'وحدة رسوم فقط',ow:'مالك',tn:'مستأجر',ag:'اتفاقية',st:'إعدادات',pay:'دفعة'};
+const AU_K={c:'عقد',u:'وحدة',p:'مشروع',sv:'رسوم وخدمات',mq:'صيانة ونظافة',fu:'وحدة رسوم فقط',ow:'مالك',tn:'مستأجر',ag:'اتفاقية',an:'تحليل مالي',cl:'مطالبة مالية',st:'إعدادات',pay:'دفعة'};
 const AU_A={add:'إضافة',edit:'تعديل',del:'حذف',note:'ملاحظة'};
 const auV=v=>{if(v==null||v==='')return'—';if(typeof v==='object')v=JSON.stringify(v);v=String(v);return v.length>90?v.slice(0,90)+'…':v};
 const auWho=()=>{const c=S.cl;return c&&c.on?(c.name||c.email||'مستخدم'):'محلي'};
@@ -15,7 +15,7 @@ function auEnts(db){
     for(const c of contracts||[])put('c:'+pid+':'+(c.id||c.unit),c,{pid,k:'c'});
     for(const u of units||[])put('u:'+pid+':'+(u.id||u.no),u,{pid,k:'u'});
   }
-  const L=[['svc','sv'],['mreq','mq'],['feeUnits','fu'],['agreements','ag']];
+  const L=[['svc','sv'],['mreq','mq'],['feeUnits','fu'],['agreements','ag'],['analyses','an'],['claims','cl']];
   for(const[f,k]of L)for(const x of db[f]||[])put(k+':'+(x.id||x.no),x,{pid:x.pid,k});
   for(const x of db.parties?.owners||[])put('ow:'+x.id,x,{k:'ow'});
   for(const x of db.parties?.tenants||[])put('tn:'+x.id,x,{k:'tn'});

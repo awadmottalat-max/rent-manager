@@ -91,6 +91,12 @@ function projLogo(pid){const p=(P()||{})[pid]||{};if(p.logo)return p.logo;const 
 const COMM_RE=/معرض|محل|مكتب|تجاري|مستودع|كشك|صالة|عيادة/;
 function leaseFeeDef(pid,unit){const p=(P()||{})[pid]||{},k=normU(unit||''),u=(p.units||[]).find(u=>normU(u.no)===k),c=(p.contracts||[]).find(c=>normU(c.unit)===k);return COMM_RE.test(String((u&&u.type)||(c&&c.type)||'')+' '+String(unit||''))?200:125}
 const LFEE_MSG=(pid,unit)=>{const d=leaseFeeDef(pid,unit);return `<div class="admsg"><b>تذكير إداري:</b> يُخصم رسم عقد الإيجار من كل عقد جديد أو مجدد (سكني 125 ريال للسنة، تجاري 200 ريال للسنة)${unit?' — المقترح لهذه الوحدة <b>'+d+'</b> ريال':''}. تأكد من إدخاله أو عدّله يدويًا قبل الحفظ.</div>`};
+function leaseFeeMissing(pid,c){
+  if(!c)return false;const st=pd(c.start);if(st==null)return false;const now=+TODAY;if(st<now-90*864e5)return false;
+  if(c.kind==='ext')return !(+c.cfee>0);
+  const A=(S.db.agreements||[]).filter(a=>a.pid===pid&&(a.cid===c.id||normU(a.unit)===normU(c.unit)));if(A.some(a=>+(a.fee&&a.fee.amount)>0))return false;
+  const N=(S.db.analyses||[]).filter(a=>a.pid===pid&&(a.cid===c.id||normU(a.unit)===normU(c.unit)));if(N.some(a=>+a.contract>0))return false;
+  return true}
 const PCODE=[[/سكينة.*(مكة|مكه)/,'SMK'],[/سكينة/,'SMD'],[/بلودار.*134/,'B134'],[/بلودار.*129/,'B129'],[/أريس|اريس/,'AR132'],[/ماربيلا/,'MR'],[/حوط|لمار|لامار|بني تميم/,'HO']];
 function pcode(pid){const p=(P()||{})[pid]||{};if(p.code)return String(p.code).toUpperCase();const n=p.name||'';for(const[re,c]of PCODE)if(re.test(n))return c;return 'PR'}
 const lgPair=pid=>`<span class="lg2"><img src="assets/logo.svg" alt="كثيب"><img class="pl" src="${esc(projLogo(pid))}" alt=""></span>`;
@@ -298,12 +304,12 @@ function fillDet(){
 <div><span>المتبقي</span><b>${fm(r.rem)}</b></div><div><span>المتأخر</span><b>${fm(r.late)}</b></div><div><span>الأقساط</span><b>${r.k?r.k+' × '+fm(r.M):'—'}</b></div></div>`}
 ${c.exit?`<p class="warnbox"><button class="btn sm" style="float:left" data-a="endUndo" data-p="${esc(x.pid)}" data-c="${esc(c.id)}">تراجع عن الإنهاء</button>${r.waived?'أُنهي العقد بتسوية — أُسقط المتبقي '+fm(r.waived)+' · ':'أُنهي العقد · '}${c.exit.date>iso(TODAY)?'ينتهي بتاريخ ':'بتاريخ '}${fs_(c.exit.date)}${c.exit.reason?' — '+esc(c.exit.reason):''}</p>`:''}${r.iss.length?'<p class="warnbox">يلزم استكمال: '+r.iss.map(esc).join('، ')+'</p>':''}
 <div class="acts">${(S.cl&&S.cl.ro)?'':'<button class="btn" data-a="edit">تعديل بيانات العقد</button>'}<button class="btn" data-a="renewC">تجديد العقد</button>${(S.cl&&S.cl.ro)?'':`${r.st==='منتهي'&&endState(x.pid,c)==='pend'?`<button class="btn dng" data-a="endExit" data-p="${esc(x.pid)}" data-c="${esc(c.id)}">انتهاء الإيجار (خروج المستأجر)</button>`:''}${!c.exit&&(r.st==='ساري'||r.st==='لم يبدأ')?`<button class="btn dng" data-a="endExit" data-p="${esc(x.pid)}" data-c="${esc(c.id)}">إنهاء العقد</button>`:''}${c.exit?`<button class="btn" data-a="endUndo" data-p="${esc(x.pid)}" data-c="${esc(c.id)}">إلغاء الإنهاء</button>`:''}`}<button class="btn p" data-a="print" data-k="contract">طباعة ملف العقد</button><button class="btn" data-a="pdf" data-k="contract">حفظ PDF</button>${(S.cl&&S.cl.ro)?'':'<button class="btn dng" data-a="delC">حذف العقد</button>'}</div>
-<h3>بيانات العقد</h3>${infoGrid(x)}${c.notes?`<p style="margin:6px 0;font-size:13.5px"><b>ملاحظات:</b> ${esc(c.notes)}</p>`:''}
+${leaseFeeMissing(x.pid,c)?LFEE_MSG(x.pid,c.unit).replace('تذكير إداري:','تذكير إداري — لا توجد رسوم عقد إيجار مسجلة لهذا العقد الجديد/المجدد:'):''}<h3>بيانات العقد</h3>${infoGrid(x)}${c.notes?`<p style="margin:6px 0;font-size:13.5px"><b>ملاحظات:</b> ${esc(c.notes)}</p>`:''}
 ${(c.oldDates||[]).length?`<small>تواريخ مسجلة سابقًا: ${c.oldDates.map(d=>'<bdi>'+esc(d)+'</bdi>').join('، ')}</small>`:''}
 ${x.ext?extFeeDetail(x):''}<h3>${x.ext?'جدول أقساط الإيجار (للمتابعة فقط)':'جدول الأقساط'}</h3>${r.inst.length?(x.ext?extInstTable(x):instTable(x)):'<p class="empty">يظهر الجدول بعد استكمال القيمة والتواريخ وعدد الأقساط.</p>'}
 <h3>المرفقات</h3>${attSummary(c)}
 ${x.ext?'':`<h3>الدفعات المسجلة</h3>
-<div class="acts"><button class="btn p" data-a="addPay" data-v="${r.next?r.next.due:''}">+ تسجيل دفعة</button><button class="btn" data-a="claimRent">مطالبة مالية للمستأجر</button></div>
+<div class="acts"><button class="btn p" data-a="addPay" data-v="${r.next?r.next.due:''}">+ تسجيل دفعة</button><button class="btn" data-a="claimRent">مطالبة مالية للمستأجر</button><button class="btn" data-a="claimLog">سجل المطالبات</button></div>
 ${(c.payments||[]).length||+c.extra?payTable(c,false,true):'<div class="tw"><p class="empty">لا توجد دفعات مسجلة.</p></div>'}`}</div>`;
 }
 function openDet(pid,cid){S.cur={pid,cid};fillDet();if(!$('#det').open)$('#det').showModal()}
@@ -912,7 +918,7 @@ document.addEventListener('change',e=>{
   else if(id==='rp'){S.ren.p=v;render()}else if(id==='rw'){S.ren.win=v;render()}
   else if(id==='mode'){S.db.settings.mode=v;persist();render();toast('تم حفظ الإعداد')}
 });
-function normalize(d){d.projects=d.projects||{};delete d.maint;d.mreq=Array.isArray(d.mreq)?d.mreq:[];d.svc=Array.isArray(d.svc)?d.svc:[];d.feeUnits=Array.isArray(d.feeUnits)?d.feeUnits:[];d.settings=d.settings||{mode:'total'};d.settings.vat=d.settings.vat??15;d.settings.nextReceipt=d.settings.nextReceipt||1;d.settings.operator=d.settings.operator||'شركة كثيب للتشغيل والصيانة';d.agreements=d.agreements||[];d.contacts=Array.isArray(d.contacts)?d.contacts:[];d.parties=d.parties||{owners:[],tenants:[]};d.parties.owners=d.parties.owners||[];d.parties.tenants=d.parties.tenants||[];d.analyses=d.analyses||[];d.audit=Array.isArray(d.audit)?d.audit:[];d.v=1;
+function normalize(d){d.projects=d.projects||{};d.claims=Array.isArray(d.claims)?d.claims:[];delete d.maint;d.mreq=Array.isArray(d.mreq)?d.mreq:[];d.svc=Array.isArray(d.svc)?d.svc:[];d.feeUnits=Array.isArray(d.feeUnits)?d.feeUnits:[];d.settings=d.settings||{mode:'total'};d.settings.vat=d.settings.vat??15;d.settings.nextReceipt=d.settings.nextReceipt||1;d.settings.operator=d.settings.operator||'شركة كثيب للتشغيل والصيانة';d.agreements=d.agreements||[];d.contacts=Array.isArray(d.contacts)?d.contacts:[];d.parties=d.parties||{owners:[],tenants:[]};d.parties.owners=d.parties.owners||[];d.parties.tenants=d.parties.tenants||[];d.analyses=d.analyses||[];d.audit=Array.isArray(d.audit)?d.audit:[];d.v=1;
   for(const p of Object.values(d.projects)){p.contracts=p.contracts||[];p.units=p.units||[];for(const u of p.units){const t=String(u.type||'').trim();if(t==='شقه')u.type='شقة';else if(t==='ستديو'||t==='استديو')u.type='استديو شقة'}for(const c of p.contracts){c.payments=c.payments||[];ensureUnit(p,c)}}return d}
 native.onUpdate(d=>{
   const b=$('#upd');if(!b)return;

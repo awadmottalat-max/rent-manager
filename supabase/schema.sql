@@ -701,3 +701,8 @@ on conflict (kind, role) do nothing;
 
 -- 1.61.0: المرفقات إلزامية لكل أنواع الطلبات (إرسال وإعادة إرسال واعتماد)
 -- (انظر تعريفات appr_submit / appr_resubmit / appr_decide المحدَّثة في قاعدة البيانات: v_need أُلغي، وتُرفض الطلبات بلا مرفقات بالخطأ FILES_REQUIRED)
+
+-- ترقيم المستندات (التحاليل المالية…) من الخادم لمنع التكرار بين الأجهزة
+create table if not exists public.doc_seq(prefix text primary key, n integer not null default 0);
+alter table public.doc_seq enable row level security;
+-- next_doc_seq(p_prefix) / peek_doc_seq(p_prefix): انظر الترحيل doc_seq (security definer، للمستخدمين المسجلين فقط)

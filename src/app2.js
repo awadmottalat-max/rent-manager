@@ -142,7 +142,11 @@ function vFin(all){
 <div class="bar"><button class="btn p" data-a="finNew">+ تحليل جديد</button>${msel('fin.p',PL(),'كل المشاريع')}${msel('fin.o',owners.map(o=>[o,o]),'كل الملاك')}<select id="fn_d">${[['','كل الفترات'],['m0','هذا الشهر'],['m1','الشهر الماضي'],['q','آخر 3 أشهر'],['y','هذه السنة']].map(([a,b])=>`<option value="${a}"${a===S.fin.d?' selected':''}>${b}</option>`).join('')}</select>${msel('fin.v',[['over','الخصومات تتجاوز الدفعة']],'كل التحليلات')}<input type="search" id="fn_q" placeholder="بحث: وحدة، مالك، مستأجر" value="${esc(S.fin.q)}">${pbtn('list')}</div>
 ${rws.length?T(cols,rws,{foot}):'<div class="tw"><p class="empty">لا توجد تحليلات. اضغط «تحليل جديد» واختر العقد والدفعة.</p></div>'}`;
 }
-function anNo(o,peek){const pf=pcode(o.pid)+'-'+String(o.date||iso(TODAY)).slice(0,4)+'-';let mx=0;for(const x of N_())if(String(x.no||'').startsWith(pf))mx=Math.max(mx,parseInt(String(x.no).slice(pf.length))||0);const st=S.db.settings.anSeq=S.db.settings.anSeq||{};mx=Math.max(mx,st[pf]||0);const n=mx+1;if(!peek){st[pf]=n;persist()}return pf+String(n).padStart(2,'0')}
+function anNoLocal(pf,peek){let mx=0;for(const x of N_())if(String(x.no||'').startsWith(pf))mx=Math.max(mx,parseInt(String(x.no).slice(pf.length))||0);return mx+1}
+async function anNo(o,peek){const pf=pcode(o.pid)+'-'+String(o.date||iso(TODAY)).slice(0,4)+'-';let n=0;
+  if(S.cl&&S.cl.on){try{const r=await native.cloud('seqNext',pf,!!peek);if(r&&r.ok&&+r.v>0)n=+r.v}catch(e){}}
+  if(!n)n=anNoLocal(pf);
+  n=Math.max(n,anNoLocal(pf));return pf+String(n).padStart(2,'0')}
 function anCollect(){
   const o={id:rv('an_id'),date:rv('an_date'),pid:rv('an_pid'),cstart:rv('an_cs'),cend:rv('an_ce'),ejar:rv('an_ejar').trim(),sap:rv('an_sap').trim(),cid:rv('an_cid'),aid:rv('an_aid'),payId:rv('an_pay'),unit:rv('an_unit').trim(),owner:rv('an_owner').trim(),tenant:rv('an_tenant').trim(),
     payment:nv('an_payment')||0,annualRent:nv('an_annual')||0,mgmt:{type:rv('an_mt'),value:nv('an_mv')||0,base:rv('an_mb')},mgmtManual:rv('an_mman')==='1',ctype:rv('an_ctype'),prevNote:rv('an_pnote').trim(),no:rv('an_no'),mgmtAmt:nv('an_mamt'),vatManual:rv('an_vman')==='1',vatAmt:nv('an_vamt'),note:rv('an_note').trim(),keepBal:rv('an_kb')==='1',cfn:rv('an_cfn')==='1',bene:rv('an_bene').trim(),iban:rv('an_iban').trim(),bank:rv('an_bank').trim(),sg1:rv('an_sg1').trim(),sg2:rv('an_sg2').trim(),sg3:rv('an_sg3').trim()};
@@ -208,8 +212,8 @@ ${f('ملاحظات',inp('an_note',a.note),1)}</div>
 <div class="fg"><div class="full"><span class="fl">المرفقات<i class="rq">*</i> <small>(إلزامية عند الإرسال للاعتماد)</small></span>${attField('an',a.files)}</div></div>
 <div class="ft"><button class="btn p" id="an_save">${S.apRe&&S.apRe.an?'إعادة الإرسال للاعتماد':'حفظ التحليل'}</button><button class="btn" id="an_pv" type="button">معاينة التحليل</button><button class="btn" data-a="fclose">إلغاء</button></div>`;
   if(!$('#frm').open)$('#frm').showModal();
-  $('#an_pv').onclick=()=>{const o=anCollect();if(!o.unit)return toast('أدخل رقم الوحدة');if(!o.no)o.no=anNo(o,true)+' (مبدئي)';anPreviewDlg(o)};
-  $('#an_save').onclick=()=>{const o=anCollect();if(!o.unit)return toast('أدخل رقم الوحدة');if(!(o.payment>0))return toast('أدخل قيمة الدفعة');if(!(o.contract>0)&&!o.cfn)return toast('رسوم عقد الإيجار غير مضافة: أدخلها (125 سكني / 200 تجاري) أو أكّد عدم إضافتها');
+  $('#an_pv').onclick=async()=>{const o=anCollect();if(!o.unit)return toast('أدخل رقم الوحدة');if(!o.no)o.no=(await anNo(o,true))+' (مبدئي)';anPreviewDlg(o)};
+  $('#an_save').onclick=async()=>{const o=anCollect();if(!o.unit)return toast('أدخل رقم الوحدة');if(!(o.payment>0))return toast('أدخل قيمة الدفعة');if(!(o.contract>0)&&!o.cfn)return toast('رسوم عقد الإيجار غير مضافة: أدخلها (125 سكني / 200 تجاري) أو أكّد عدم إضافتها');
     o.files=attGet('an');attCommit();
     if(S.apRe&&S.apRe.an){ // تعديل بعد الإرجاع: إعادة إرسال نفس الطلب
       if(!(o.files||[]).length)return toast('المرفقات إلزامية لإعادة الإرسال');
@@ -218,10 +222,10 @@ ${f('ملاحظات',inp('an_note',a.note),1)}</div>
     if(S.cl&&S.cl.on&&S.cl.ro){ // حساب بلا صلاحية تعديل مباشر: يُرسل التحليل للاعتماد
       if(o.id)return toast('لا يمكن تعديل التحليل مباشرة: ينشئه صاحب الصلاحية أو يُعاد إرساله من الموافقات');if(!(o.files||[]).length)return toast('المرفقات إلزامية لإرسال التحليل للاعتماد');
       if(!apprMode('analysis'))return toast('لا توجد سلسلة اعتماد للتحليل المالي لدورك. اطلب من المالك ضبطها من الإعدادات ← الأدوار وسلاسل الاعتماد');
-      o.no=o.no||anNo(o);o.id='n'+uid();
+      o.no=o.no||await anNo(o);o.id='n'+uid();
       attCommit();$('#frm').close();
       apSubmit('analysis',o.pid,'تحليل مالي — وحدة '+o.unit+(o.tenant?' / '+o.tenant:''),o.payment,{obj:o},o.files);return}
-    if(!o.no)o.no=anNo(o);
+    if(!o.no)o.no=await anNo(o);
     if(o.id)Object.assign(N_().find(x=>x.id===o.id),o);else{o.id='n'+uid();N_().push(o)}
     persist();$('#frm').close();render();toast('تم حفظ التحليل')};
   anPreview();

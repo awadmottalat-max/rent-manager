@@ -233,7 +233,17 @@ function apDetail(r){
   }else{
     const L=apFlat(pl);if(L.length)h='<h3>تفاصيل الطلب</h3><div class="mtk">'+L.filter(x=>AP_LB[x.k]||/[\u0600-\u06FF]/.test(x.k)).map(x=>`<div><small>${esc(AP_LB[x.k]||x.k)}</small><b>${esc(String(x.v))}</b></div>`).join('')+'</div>';
   }
+  const rv_=apRcv(r);if(rv_){_rcV=rv_;h+='<p><button class="btn p" data-a="apRcView" type="button">عرض سند القبض (معاينة)</button></p>'}
   return h;
+}
+let _rcV=null;
+function apRcv(r){
+  const pl=r.payload||{},py=pl.pay;if(!py||!['rent_pay','svc_pay','mt_pay','fee_pay','other_pay'].includes(r.kind))return null;
+  try{let from='',pid=r.project_id||pl.pid||'';
+    if(r.kind==='rent_pay'||r.kind==='fee_pay'){const p=P()[pl.pid],c=p&&p.contracts.find(z=>z.id===pl.cid);from=c?(r.kind==='fee_pay'?c.owner:c.tenant)||'':'';pid=pl.pid}
+    else if(r.kind==='svc_pay'){const x=svById(pl.id);from=x?x.name||'':'';pid=x?x.pid:pid}
+    else if(r.kind==='mt_pay'){const x=mtById(pl.id);from=x?(mtCtx(x.pid,x.unit).tenant||''):'';pid=x?x.pid:pid}
+    const m=py.method||'';return rcvDoc({amount:+py.amount||0,date:py.date||iso(TODAY),rno:''},from,r.title||'',m,pid).html}catch(e){return null}
 }
 /* ---------- تعديل وإعادة الإرسال ---------- */
 function apEditDlg(id){
@@ -266,4 +276,4 @@ apTab:b=>{S.ap.tab=b.dataset.t;render()},
 document.addEventListener('input',e=>{if(e.target.id==='ap_q'){S.ap.q=e.target.value;render()}});
 setInterval(()=>{apFetch().catch(()=>0)},20000);setTimeout(()=>apFetch().catch(()=>0),5000);
 
-Object.assign(act,{apAgView:()=>{if(_agV)docPv(agrDoc(_agV),'معاينة الاتفاقية');else toast('تعذّرت المعاينة')},apAnView:()=>{if(_anView)anPreviewDlg(_anView);else toast('تعذّرت المعاينة')}});
+Object.assign(act,{apRcView:()=>{if(_rcV)docPv(_rcV,'معاينة سند القبض');else toast('تعذّرت المعاينة')},apAgView:()=>{if(_agV)docPv(agrDoc(_agV),'معاينة الاتفاقية');else toast('تعذّرت المعاينة')},apAnView:()=>{if(_anView)anPreviewDlg(_anView);else toast('تعذّرت المعاينة')}});
