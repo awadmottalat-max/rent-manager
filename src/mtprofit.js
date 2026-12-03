@@ -12,7 +12,7 @@ function mtProfit(x){
   const p=mtProf(x),L=[...mtExp(x)].sort((a,b)=>String(a.date).localeCompare(String(b.date))),ro=typeof mtRO==='function'&&mtRO();
   const cls=p.profit<0?'late':p.margin!=null&&p.margin<0.1?'warn':'ok',pc=p.margin==null?'—':(p.margin*100).toFixed(1)+'%';
   const warn=!L.length&&!x.expOk?`<div class="admsg"><span class="ai">!</span><div><b>تنبيه إداري — لا توجد مصروفات مسجلة لهذا الطلب</b><br>سجّل مشتريات الطلب ومصاريفه، أو اضغط «تأكيد: لا توجد مصروفات»، وإلا لن يُسمح بإقفاله ولن يكون الربح دقيقًا.</div></div>`:'';
-  return `<h3>المصروفات والربحية</h3>${warn}
+  return `<h3>المصروفات والربحية</h3><p class="sub">سجّل المصروفات على مدار تنفيذ الطلب (حتى بعد التسليم)، ثم قدّم طلب الإقفال عند اكتمال الطلب وتسليمه.</p>${warn}
 <div class="sum"><div><span>صافي الإيراد (قبل الضريبة)</span><b>${fm(p.rev)}</b></div><div><span>صافي المصروفات</span><b>${fm(p.exNet)}</b></div><div><span>صافي الربح</span><b><span class="ch ${cls}">${fm(p.profit)}</span></b></div><div><span>هامش الربح</span><b>${pc}</b></div></div>
 ${L.length?`<p class="sub">إجمالي فواتير المصروفات ${fm(p.exTot)} — منها ضريبة مستردة ${fm(p.exVat)} لا تدخل في المصروف.</p>`:''}
 ${ro?'':`<div class="acts"><button class="btn p" data-a="mtExAdd" data-i="${x.id}">+ إضافة مصروف / مشتريات</button>${!L.length&&!x.expOk?`<button class="btn" data-a="mtExOk" data-i="${x.id}">تأكيد: لا توجد مصروفات</button>`:''}${x.expOk&&!L.length?`<span class="ch ok">أُكِّد: لا مصروفات</span>`:''}</div>`}

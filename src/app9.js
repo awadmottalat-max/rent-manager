@@ -5,10 +5,12 @@ const MT_ST=[['new','جديد'],['prog','قيد التنفيذ'],['wait','بان
 const MT_STL=Object.fromEntries(MT_ST);
 const MT_PAYER=[['owner','المالك'],['tenant','المستأجر'],['warranty','ضمان']];
 const MT_PL={owner:'المالك',tenant:'المستأجر',warranty:'ضمان'};
-const MT_KIND=[['maint','صيانة'],['clean','نظافة']];
+const MT_KIND=[['maint','صيانة'],['mod','صيانة تعديلات'],['clean','نظافة']];
+const MT_REQ=[['tenant','المستأجر'],['owner','المالك'],['mgmt','الإدارة / جولة تفتيش']];
 const MT_CATS=['سباكة','كهرباء','تكييف','دهان','نجارة وأبواب','أجهزة وتجهيزات','عزل وتسربات','بلاط وأعمال مدنية','مصاعد','مكافحة حريق وسلامة','أمن وكاميرات','إنارة وأعمال خارجية','حدائق ومسابح','مكافحة حشرات','نظافة عامة','نظافة بعد الإخلاء','نظافة قبل التسليم','تنظيف مكيفات','تنظيف خزانات','أخرى'];
 const MT_PRIO=[['normal','عادي'],['urgent','عاجل']];
-Object.assign(S,{mt:{p:'',k:'',s:'open',y:'',r:'',q:'',c:'',v:'',d:'',o:'new'}});
+const MT_DEF=()=>({p:'',k:'',s:'open',y:'',r:'',q:'',c:'',v:'',d:'',o:'new',ow:'',tn:'',rq:'',fin:'',df:'',dt:'',u:''});
+Object.assign(S,{mt:MT_DEF()});
 const mtOpenQ=x=>['new','prog','wait'].includes(x.status);
 const mtPaid=x=>r2((x.pays||[]).reduce((a,p)=>a+(+p.amount||0),0));
 const mtCost=x=>+x.cost||0;
@@ -29,32 +31,39 @@ function mtCtx(pid,unit){
 }
 const mtLog=(x,t)=>{(x.notes=x.notes||[]).push({at:mtTime(),text:t})};
 const mtById=id=>MT().find(x=>x.id===id);
-const mtKindL=x=>x.kind==='clean'?'نظافة':'صيانة';
+const mtKindL=x=>x.kind==='clean'?'نظافة':x.kind==='mod'?'صيانة تعديلات':'صيانة';
+const MT_CATM=['سباكة','كهرباء','تكييف','دهان','نجارة وأبواب','أجهزة وتجهيزات','عزل وتسربات','بلاط وأعمال مدنية','إنارة وأعمال خارجية','حدائق ومسابح','مكافحة حشرات'],MT_CATC=['نظافة عامة','نظافة بعد الإخلاء','نظافة قبل التسليم','تنظيف مكيفات','تنظيف خزانات'],MT_CATD=['تعديلات متعددة (أعمال متنوعة)'];
+const mtCatsFor=k=>k==='clean'?MT_CATC:k==='mod'?MT_CATD:MT_CATM;
 function mtForm(id){
-  const x=id?mtById(id):null,v=x||{pid:MSV(S.mt.p)[0]||Object.keys(P())[0],kind:'maint',prio:'normal',status:'new',date:iso(TODAY),payer:'owner',vendor:''};
-  formDlg({title:x?'تعديل طلب رقم '+x.no:'طلب صيانة / نظافة جديد',save:'حفظ الطلب',vals:v,fields:[
+  const x=id?mtById(id):null,v=x||{pid:MSV(S.mt.p)[0]||Object.keys(P())[0],kind:'maint',prio:'normal',status:'new',date:iso(TODAY),payer:'owner',vendor:'',req:'tenant'};
+  formDlg({title:x?'تعديل طلب رقم '+x.no:'طلب صيانة / نظافة جديد',save:'حفظ الطلب',vals:{...v,cat:v.cat||mtCatsFor(v.kind)[0]},fields:[
     {k:'pid',l:'المشروع',t:'select',opts:Object.entries(P()).map(([k,p])=>[k,p.name])},{k:'unit',l:'رقم الوحدة (من وحدات المشروع المختار)',dl:mtUnits(v.pid)},
-    {k:'kind',l:'النوع',t:'select',opts:MT_KIND},{k:'cat',l:'التصنيف (سباكة، كهرباء، نظافة…)',dl:MT_CATS},
+    {k:'kind',l:'نوع الطلب',t:'select',opts:MT_KIND},{k:'cat',l:'التصنيف',t:'osel',list:mtCatsFor(v.kind)},
     {k:'prio',l:'الأولوية',t:'select',opts:MT_PRIO},{k:'date',l:'تاريخ الطلب',t:'date'},
-    {k:'desc',l:'وصف الطلب',t:'area',full:1},
-    {k:'payer',l:'من يتحمل التكلفة',t:'select',opts:MT_PAYER},{k:'cost',l:'التكلفة شاملة ضريبة القيمة المضافة (ريال)',t:'number'},
-    {k:'due',l:'تاريخ استحقاق المبلغ على المستأجر (إن كان هو المتحمل)',t:'date'},{k:'status',l:'الحالة',t:'select',opts:MT_ST},
+    {k:'req',l:'مصدر الطلب (من طلبه؟)',t:'select',opts:MT_REQ},{k:'sched',l:'الموعد المتوقع للإنجاز',t:'date'},
+    {k:'desc',l:'وصف الطلب / بنود الأعمال',t:'area',full:1},
+    {k:'payer',l:'من يتحمل التكلفة',t:'select',opts:MT_PAYER},{k:'cost',l:'التكلفة المتوقعة / المعتمدة شاملة الضريبة (ريال) — تُعدَّل لاحقًا',t:'number'},
+    {k:'due',l:'تاريخ استحقاق المبلغ على المستأجر',t:'date'},
+    ...(x?[{k:'status',l:'الحالة',t:'select',opts:MT_ST}]:[]),
     {k:'vendor',l:'الجهة / الفني المنفذ',ph:'اسم الموظف أو الشركة أو المقاول',dl:[...new Set(MT().map(r=>r.vendor).filter(Boolean))]},{k:'vphone',l:'جوال الفني (واتساب)'},
     {k:'owner',l:'المالك'},{k:'tenant',l:'المستأجر',dl:[]},
     {k:'files',l:'المرفقات (صور قبل / بعد، عرض سعر، فاتورة…)',t:'files'}],
     onSave:o=>{
-      if(!o.pid||!P()[o.pid])return 'اختر المشروع';if(!o.unit)return 'أدخل رقم الوحدة';if(!mtUnits(o.pid).some(u=>normU(u)===normU(o.unit)))return 'رقم الوحدة غير موجود في المشروع المختار';if(!o.desc)return 'اكتب وصف الطلب';
+      if(!o.pid||!P()[o.pid])return 'اختر المشروع';if(!o.unit)return 'أدخل رقم الوحدة';if(!mtUnits(o.pid).some(u=>normU(u)===normU(o.unit)))return 'رقم الوحدة غير موجود في المشروع المختار';if(!o.desc)return 'اكتب وصف الطلب';if(!nm(o.cat))return 'اختر التصنيف أو اكتبه يدويًا (أخرى)';
+      if(o.payer==='tenant'&&!nm(o.tenant))return 'المتحمل مستأجر ولكن لا يوجد اسم مستأجر لهذه الوحدة — اكتب اسم المستأجر أو غيّر من يتحمل التكلفة';
+      if(o.payer==='owner'&&!nm(o.owner))return 'المتحمل مالك ولكن لا يوجد اسم مالك لهذه الوحدة — اكتب اسم المالك';
+      if(!o.status)o.status='new';
       if(x&&o.status==='done'&&x.status!=='done'&&mtExpGate(x))return mtExpGate(x);
       if(!numOk(o.cost))return 'التكلفة غير صحيحة';if(o.payer==='tenant'&&Number(o.cost)>0&&!o.due)o.due=iso(TODAY);
       if(apprMode('mt_quote')){
         if(x)return 'لا يمكن تعديل الطلب مباشرة. استخدم «طلب إقفال» أو راجع مدير المشروع';
         const cx0=mtCtx(o.pid,o.unit);
-        apSubmit('mt_quote',o.pid,'عرض سعر '+(o.cat||mtKindL({kind:o.kind}))+' — وحدة '+o.unit,Number(o.cost)||0,{req:{id:'m'+uid(),pid:o.pid,unit:o.unit,kind:o.kind,cat:o.cat,prio:o.prio,date:o.date||iso(TODAY),desc:o.desc,payer:o.payer,cost:Number(o.cost)||0,due:o.payer==='tenant'?o.due:'',vendor:o.vendor,vphone:o.vphone,owner:o.owner||cx0.owner||'',tenant:o.tenant||cx0.tenant||''}},o.files);return}
+        apSubmit('mt_quote',o.pid,'عرض سعر '+(o.cat||mtKindL({kind:o.kind}))+' — وحدة '+o.unit,Number(o.cost)||0,{req:{id:'m'+uid(),pid:o.pid,unit:o.unit,kind:o.kind,cat:o.cat,prio:o.prio,req:o.req,sched:o.sched,date:o.date||iso(TODAY),desc:o.desc,payer:o.payer,cost:Number(o.cost)||0,due:o.payer==='tenant'?o.due:'',vendor:o.vendor,vphone:o.vphone,owner:o.owner||cx0.owner||'',tenant:o.tenant||cx0.tenant||''}},o.files);return}
       const cx=mtCtx(o.pid,o.unit),r=x||{id:'m'+uid(),no:(S.db.settings.nextMaint||1),notes:[],pays:[],created:iso(TODAY)};
       if(!x){S.db.settings.nextMaint=r.no+1}
-      const old=x?x.status:null;
-      Object.assign(r,{pid:o.pid,unit:o.unit,kind:o.kind,cat:o.cat,prio:o.prio,date:o.date||iso(TODAY),desc:o.desc,payer:o.payer,cost:Number(o.cost)||0,due:o.payer==='tenant'?o.due:'',status:o.status,vendor:o.vendor,vphone:o.vphone,owner:o.owner||cx.owner||'',tenant:o.tenant||cx.tenant||'',files:o.files});
-      if(o.status==='done'&&!r.done)r.done=iso(TODAY);if(o.status!=='done')r.done='';
+      const old=x?x.status:null;o.status=o.status||'new';
+      Object.assign(r,{pid:o.pid,unit:o.unit,kind:o.kind,cat:o.cat,prio:o.prio,req:o.req,sched:o.sched,date:o.date||iso(TODAY),desc:o.desc,payer:o.payer,cost:Number(o.cost)||0,due:o.payer==='tenant'?o.due:'',status:o.status||(x?x.status:'new'),vendor:o.vendor,vphone:o.vphone,owner:o.owner||cx.owner||'',tenant:o.tenant||cx.tenant||'',files:o.files});
+      if(r.status==='done'&&!r.done)r.done=iso(TODAY);if(r.status!=='done')r.done='';
       if(!x){MT().unshift(r);mtLog(r,'تم إنشاء الطلب')}else if(old!==r.status)mtLog(r,'الحالة: '+MT_STL[r.status]);
       persist();toast(x?'تم حفظ الطلب':'تم إنشاء الطلب رقم '+r.no);S.mtId=r.id;render();if($('#stm').open||!x)mtDlg(r.id)}});
   mtFormWire();
@@ -64,13 +73,21 @@ function mtFormWire(isNew){
   const dl=(id,a)=>{const d=document.getElementById('dl_'+id);if(d)d.innerHTML=a.map(o=>`<option value="${esc(o)}">`).join('')};
   let hint=document.getElementById('mt_hint');if(!hint){hint=document.createElement('div');hint.id='mt_hint';hint.className='full sub';tEl.closest('label').after(hint)}
   const fill=force=>{const c=mtCtx(pidEl.value,uEl.value.trim());dl('tenant',c.tenants);
-    if(force){oEl.value=c.owner;tEl.value=c.tenant}
+    if(force){oEl.value=c.owner;tEl.value=c.tenant;setTimeout(()=>{try{show()}catch(e){}},0)}
     hint.textContent=uEl.value.trim()?(c.hasAct?'':(c.tenants.length?'لا يوجد عقد ساري لهذه الوحدة — اختر المستأجر يدويًا من القائمة إن لزم.':'لا توجد عقود لهذه الوحدة (وحدة شاغرة).')):'';};
   pidEl.addEventListener('change',()=>{dl('unit',mtUnits(pidEl.value));uEl.value='';oEl.value='';tEl.value='';fill(false)});
   const onU=()=>{const k=uEl.value.trim();if(mtUnits(pidEl.value).some(u=>normU(u)===normU(k)))fill(true)};
   uEl.addEventListener('change',onU);uEl.addEventListener('input',onU);
-  const show=()=>{const y=g('payer').value;oEl.closest('label').style.display=y==='owner'?'':'none';tEl.closest('label').style.display=y==='tenant'?'':'none';hint.style.display=y==='tenant'?'':'none'};
-  g('payer').addEventListener('change',show);show();
+  let pyh=document.getElementById('mt_pyh');if(!pyh){pyh=document.createElement('div');pyh.id='mt_pyh';pyh.className='full';g('payer').closest('label').after(pyh)}
+  const show=()=>{const y=g('payer').value;oEl.closest('label').style.display=y==='owner'?'':'none';tEl.closest('label').style.display=y==='tenant'?'':'none';hint.style.display=y==='tenant'?'':'none';
+    const dl_=g('due');if(dl_)(dl_.closest('label')||dl_.closest('.dtf')?.parentElement||dl_).style.display=y==='tenant'?'':'none';
+    const nmv=y==='tenant'?tEl.value.trim():y==='owner'?oEl.value.trim():'';
+    pyh.innerHTML=y==='warranty'?'<div class="mtp ok">المتحمل: <b>ضمان</b> — تتحمله الشركة المالكة للمشروع ولا يُخصم من المالك أو المستأجر.</div>'
+      :nmv?`<div class="mtp ok">${y==='tenant'?'المستأجر':'المالك'} المتحمل للتكلفة: <b>${esc(nmv)}</b></div>`
+      :`<div class="admsg"><span class="ai">!</span><div><b>تنبيه — ${uEl.value.trim()?'لا يوجد '+(y==='tenant'?'مستأجر ساري':'مالك مسجّل')+' لهذه الوحدة':'اختر الوحدة أولًا ليظهر اسم '+(y==='tenant'?'المستأجر':'المالك')}</b><br>${uEl.value.trim()?'اكتب الاسم يدويًا في خانة '+(y==='tenant'?'المستأجر':'المالك')+' أسفل النموذج، أو غيّر «من يتحمل التكلفة».':''}</div></div>`};
+  g('payer').addEventListener('change',show);oEl.addEventListener('input',show);tEl.addEventListener('input',show);uEl.addEventListener('change',()=>setTimeout(show,0));uEl.addEventListener('input',()=>setTimeout(show,0));pidEl.addEventListener('change',()=>setTimeout(show,0));
+  const kEl=g('kind');if(kEl)kEl.addEventListener('change',()=>{const sel=document.querySelector('#frm select[data-ts="cat"]'),ci=g('cat');if(!sel)return;const L=mtCatsFor(kEl.value);sel.innerHTML=L.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('')+'<option value="__o">أخرى (اكتب يدويًا)</option>';sel.value=L[0];ci.value=L[0];ci.style.display='none'});
+  show();
   fill(false);
 }
 function mtDlg(id){
@@ -82,7 +99,7 @@ function mtDlg(id){
   const chip=x.status==='done'?'ok':x.status==='cancel'?'':x.prio==='urgent'?'late':'warn';
   $('#stm').innerHTML=`<div class="dh"><div><h2>طلب ${mtKindL(x)} رقم ${x.no} — وحدة ${esc(x.unit)}</h2><p>${esc(p.name)} · ${esc(x.cat||mtKindL(x))} · <span class="ch ${chip}">${MT_STL[x.status]}</span>${x.prio==='urgent'?' <span class="ch late">عاجل</span>':''}</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div>
 <div class="db"><div class="acts"><button class="btn p" data-a="mtEdit" data-i="${x.id}">تعديل الطلب</button>${apprMode('mt_close')&&!['done','cancel'].includes(x.status)?`<button class="btn p" data-a="mtClose" data-i="${x.id}">طلب إقفال</button>`:''}<button class="btn" data-a="mtWa" data-i="${x.id}">إرسال للفني عبر واتساب</button><button class="btn" data-a="mtAtt" data-i="${x.id}">المرفقات${(x.files||[]).length?' ('+x.files.length+')':''}</button><button class="btn dng" data-a="mtDel" data-i="${x.id}">حذف</button></div>
-<h3>الحالة</h3><div class="acts">${MT_ST.map(([s,l])=>`<button class="btn sm${x.status===s?' p':''}" data-a="mtSt" data-i="${x.id}" data-s="${s}">${l}</button>`).join('')}</div>
+<h3>الحالة</h3>${x.delivered?`<div class="mtp ok">تم التسليم بتاريخ <b>${esc(x.delivered)}</b>${x.recv?' — المستلم: <b>'+esc(x.recv)+'</b>':''}${x.dnote?' — '+esc(x.dnote):''}</div>`:''}<div class="acts">${mtRO()?'':`<button class="btn" data-a="mtDeliver" data-i="${x.id}">${x.delivered?'تعديل بيانات التسليم':'تسجيل التسليم للمالك / المستأجر'}</button>`}</div><div class="acts">${MT_ST.map(([s,l])=>`<button class="btn sm${x.status===s?' p':''}" data-a="mtSt" data-i="${x.id}" data-s="${s}">${l}</button>`).join('')}</div>
 <h3>بيانات الطلب</h3><div class="mtk">${k('المشروع',esc(p.name))}${k('الوحدة',esc(x.unit))}${k('المالك',esc(x.owner))}${k('المستأجر',esc(x.tenant))}${k('النوع / التصنيف',esc(mtKindL(x)+(x.cat?' — '+x.cat:'')))}${k('الأولوية',x.prio==='urgent'?'عاجل':'عادي')}${k('تاريخ الطلب',fs_(x.date))}${k('تاريخ الإنجاز',x.done?fs_(x.done):'')}${k('الجهة المنفذة',esc(x.vendor))}${k('جوال الفني',esc(x.vphone))}</div>
 <p style="margin:10px 0;white-space:pre-wrap">${esc(x.desc)}</p>
 <h3>التكلفة ومن يتحملها</h3><div class="sum"><div><span>الإيراد قبل الضريبة</span><b>${fm(mtProf(x).rev)}</b></div><div><span>الضريبة (${mtVr()*100}%)</span><b>${fm(mtProf(x).vat)}</b></div><div><span>الإجمالي (شامل الضريبة)</span><b>${fm(mtCost(x))}</b></div><div><span>يتحملها</span><b>${esc(MT_PL[x.payer])}</b></div>${x.payer==='tenant'?`<div><span>المسدد</span><b>${fm(mtPaid(x))}</b></div><div><span>المتبقي على المستأجر</span><b>${fm(mtRem(x))}</b></div><div><span>الاستحقاق</span><b>${fs_(x.due)}</b></div>`:''}</div>
@@ -113,9 +130,10 @@ function mtWaForm(id){
 }
 function vMaint(){
   const E=S.mt,all=MT().filter(x=>{const s=scopeSet();return !s||s.has(x.pid)}),pn=id=>P()[id]?.name||'—';
-  const pmS=null,q=E.q.toLowerCase(),L=all.filter(x=>(!pmS||pmS.includes(x.pid))&&(MS(E.p,x.pid))&&AO(E.k,z=>x.kind===z)&&AO(E.y,z=>x.payer===z)&&AO(E.r,z=>x.prio===z)&&AO(E.c,z=>x.cat===z)&&AO(E.v,z=>x.vendor===z)&&mtPer(x,E.d)&&AO(E.s,z=>z==='open'?mtOpenQ(x):z==='closed'?['done','cancel'].includes(x.status):z==='late'?mtLate(x):x.status===z)&&(!q||txt(x.unit,x.tenant,x.owner,x.desc,x.vendor,pn(x.pid),x.no).includes(q)));
+  const pmS=null,q=E.q.toLowerCase(),L=all.filter(x=>(!pmS||pmS.includes(x.pid))&&(MS(E.p,x.pid))&&AO(E.k,z=>x.kind===z)&&AO(E.y,z=>x.payer===z)&&AO(E.r,z=>x.prio===z)&&AO(E.c,z=>x.cat===z)&&AO(E.v,z=>x.vendor===z)&&mtPer(x,E.d)&&AO(E.ow,z=>x.owner===z)&&AO(E.tn,z=>x.tenant===z)&&AO(E.rq,z=>x.req===z)&&AO(E.u,z=>x.unit===z)&&AO(E.fin,z=>{const p=mtProf(x),n=p.n;return z==='noexp'?!n&&!x.expOk:z==='loss'?n>0&&p.profit<0:z==='low'?n>0&&p.margin!=null&&p.margin>=0&&p.margin<0.1:z==='profit'?n>0&&p.profit>0:true})&&(!E.df||String(x.date)>=E.df)&&(!E.dt||String(x.date)<=E.dt)&&AO(E.s,z=>z==='open'?mtOpenQ(x):z==='closed'?['done','cancel'].includes(x.status):z==='late'?mtLate(x):x.status===z)&&(!q||txt(x.unit,x.tenant,x.owner,x.desc,x.vendor,pn(x.pid),x.no).includes(q)));
   const SO={new:(a,b)=>String(b.date).localeCompare(String(a.date))||b.no-a.no,old:(a,b)=>String(a.date).localeCompare(String(b.date))||a.no-b.no,cost:(a,b)=>mtCost(b)-mtCost(a),urg:(a,b)=>(b.prio==='urgent')-(a.prio==='urgent')||String(a.date).localeCompare(String(b.date))};L.sort(SO[E.o]||SO.new);
-  const cats=[...new Set(all.map(x=>x.cat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')),vens=[...new Set(all.map(x=>x.vendor).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
+  const cats=[...new Set(all.map(x=>x.cat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')),vens=[...new Set(all.map(x=>x.vendor).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')),srt=f=>[...new Set(all.map(f).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'ar',{numeric:true})),owns=srt(x=>x.owner),tens=srt(x=>x.tenant),unts=srt(x=>x.unit);
+  const nFil=['p','k','y','r','c','v','ow','tn','rq','fin','u'].filter(k=>MSV(E[k]).length).length+(E.d?1:0)+(E.df||E.dt?1:0)+(E.q?1:0)+(E.s&&E.s!=='open'?1:0);
   const open=all.filter(mtOpenQ),sm=(f,g)=>sum(all.filter(f),g);
   const kp=(l,v,i,c,val)=>val==null?`<div class="kp static ${c||''}"><span>${l}</span><b>${v}</b><i>${i||''}</i></div>`:kpf(l,v,'mt.s',val,{i,cls:c==='lt'?'l':c});
   const cols=[{h:'الرقم',k:'d'},{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'النوع',k:'t'},{h:'الوصف',k:'t'},{h:'الأولوية',k:'d'},{h:'الحالة',k:'d'},{h:'يتحملها',k:'d'},{h:'التكلفة',k:'n'},{h:'المتبقي على المستأجر',k:'n'},{h:'تاريخ الطلب',k:'d'},{h:'الجهة المنفذة',k:'t'}];
@@ -128,10 +146,10 @@ function vMaint(){
   const smry=L.length?`<div class="mtsm"><div><h3>التكلفة حسب من يتحملها</h3>${T([{h:'الجهة',k:'t'},{h:'الطلبات',k:'n'},{h:'التكلفة',k:'n'}],byY.map(o=>({cells:[o.l,o.n,fm(o.c)]})),{foot:['الإجمالي',sum(byY,o=>o.n),fm(sum(byY,o=>o.c))],footSpan:0})}</div>${byP.length>1?`<div><h3>التكلفة حسب المشروع</h3>${T([{h:'المشروع',k:'t'},{h:'الطلبات',k:'n'},{h:'التكلفة',k:'n'}],byP.map(([id,o])=>({cells:[esc(pn(id)),o.n,fm(o.c)]})),{foot:['الإجمالي',sum(byP,([,o])=>o.n),fm(sum(byP,([,o])=>o.c))],footSpan:0})}</div>`:''}</div>`:'';
   const sel=(id,v,opts)=>`<select id="${id}">${opts.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
   return `<h1>الصيانة والنظافة</h1><p class="sub">طلبات الصيانة والنظافة التي تنفذها شركة كثيب للتشغيل والصيانة. التكلفة يتحملها المالك (تُخصم من كشفه) أو المستأجر (مبلغ مستحق عليه) أو الضمان (على الشركة المالكة للمشروع). اضغط الطلب لعرض تفاصيله ومتابعته.</p>
-<div class="bar">${msel('mt.p',PL(),'كل المشاريع')}${msel('mt.k',MT_KIND,'صيانة ونظافة')}${msel('mt.s',[['open','المفتوحة'],['closed','المقفلة (مكتمل / ملغي)'],...MT_ST,['late','مستحق متأخر على مستأجر']],'كل الحالات')}${msel('mt.y',MT_PAYER.map(([a,b])=>[a,a==='warranty'?'ضمان':b]),'كل من يتحمل')}${msel('mt.r',MT_PRIO,'كل الأولويات')}${msel('mt.c',cats.map(c=>[c,c]),'كل التصنيفات')}${msel('mt.v',vens.map(c=>[c,c]),'كل الجهات المنفذة')}${sel('mt_d',E.d,[['','كل الفترات'],['m0','هذا الشهر'],['m1','الشهر الماضي'],['q','آخر 3 أشهر'],['y','هذه السنة']])}${sel('mt_o',E.o,[['new','الأحدث أولًا'],['old','الأقدم أولًا'],['cost','الأعلى تكلفة'],['urg','العاجل أولًا']])}
+<div class="bar">${msel('mt.p',PL(),'كل المشاريع')}${msel('mt.k',MT_KIND,'صيانة ونظافة')}${msel('mt.s',[['open','المفتوحة'],['closed','المقفلة (مكتمل / ملغي)'],...MT_ST,['late','مستحق متأخر على مستأجر']],'كل الحالات')}${msel('mt.y',MT_PAYER.map(([a,b])=>[a,a==='warranty'?'ضمان':b]),'كل من يتحمل')}${msel('mt.r',MT_PRIO,'كل الأولويات')}${msel('mt.c',cats.map(c=>[c,c]),'كل التصنيفات')}${msel('mt.v',vens.map(c=>[c,c]),'كل الجهات المنفذة')}${msel('mt.u',unts.map(c=>[c,c]),'كل الوحدات')}${msel('mt.ow',owns.map(c=>[c,c]),'كل الملّاك')}${msel('mt.tn',tens.map(c=>[c,c]),'كل المستأجرين')}${msel('mt.rq',MT_REQ,'كل مصادر الطلب')}${msel('mt.fin',[['noexp','بلا مصروفات مسجلة'],['profit','رابحة'],['low','هامش أقل من 10%'],['loss','خاسرة']],'كل الحالات المالية')}<label class="mtdr">من <input type="date" id="mt_df" value="${esc(E.df)}"></label><label class="mtdr">إلى <input type="date" id="mt_dt" value="${esc(E.dt)}"></label>${nFil?`<button class="btn" data-a="mtClr">مسح الفلاتر (${nFil})</button>`:''}${sel('mt_d',E.d,[['','كل الفترات'],['m0','هذا الشهر'],['m1','الشهر الماضي'],['q','آخر 3 أشهر'],['y','هذه السنة']])}${sel('mt_o',E.o,[['new','الأحدث أولًا'],['old','الأقدم أولًا'],['cost','الأعلى تكلفة'],['urg','العاجل أولًا']])}
 <input type="search" id="mt_q" placeholder="بحث: وحدة، مستأجر، وصف، فني" value="${esc(E.q)}"><button class="btn p" data-a="mtNew">+ طلب جديد</button>${pbtn('list')}</div>
 <div class="kpis sm">${kp('طلبات مفتوحة',open.length,'جديد وقيد التنفيذ وبانتظار الموافقة','','open')}${kp('عاجلة مفتوحة',open.filter(x=>x.prio==='urgent').length,'','lt')}${kp('بانتظار موافقة',all.filter(x=>x.status==='wait').length,'','','wait')}${kp('طلبات مقفلة',all.filter(x=>['done','cancel'].includes(x.status)).length,'مكتملة وملغاة','','closed')}${kp('مكتملة هذا الشهر',all.filter(x=>x.status==='done'&&String(x.done).slice(0,7)===iso(TODAY).slice(0,7)).length,'','','done')}${kp('مستحق على مستأجرين',fm(sum(all,mtRem)),all.filter(mtLate).length?all.filter(mtLate).length+' متأخر':'','lt','late')}${kp('تكلفة الضمان',fm(sm(x=>x.payer==='warranty'&&x.status!=='cancel',mtCost)),'على الشركة المالكة للمشروع')}</div>
-${L.length?T(cols,rws,{foot:S.pm.foot}):'<p class="empty">لا توجد طلبات مطابقة. اضغط «+ طلب جديد» لتسجيل طلب صيانة أو نظافة.</p>'}${smry}`;
+${L.length?`<p class="sub">النتائج: <b>${L.length}</b> من ${all.length} طلب${nFil?' — الفلاتر المفعّلة: '+nFil:''}</p>`+T(cols,rws,{foot:S.pm.foot}):'<p class="empty">لا توجد طلبات مطابقة. اضغط «+ طلب جديد» لتسجيل طلب صيانة أو نظافة.</p>'}${smry}`;
 }
 VF.maint=vMaint;
 /* قسم في كشف حساب المالك */
@@ -144,11 +162,13 @@ function mtOwnerSec(name,print){
 Object.assign(act,{mtNew:()=>mtForm(),mtOpen:b=>mtDlg(b.dataset.i),mtEdit:b=>mtForm(b.dataset.i),mtPay:b=>mtPayForm(b.dataset.i),mtWa:b=>mtWaForm(b.dataset.i),
   mtAtt:b=>{const x=mtById(b.dataset.i);if(x)attDlg('طلب '+x.no,()=>mtById(b.dataset.i))},
   mtSt:b=>{const x=mtById(b.dataset.i);if(!x||x.status===b.dataset.s)return;if(b.dataset.s==='done'&&mtExpGate(x))return toast(mtExpGate(x));x.status=b.dataset.s;x.done=x.status==='done'?(x.done||iso(TODAY)):'';mtLog(x,'الحالة: '+MT_STL[x.status]);mtRefresh()},
+  mtDeliver:b=>{const x=mtById(b.dataset.i);if(!x)return;const ctx=mtCtx(x.pid,x.unit);formDlg({title:'تسجيل التسليم — طلب '+x.no,save:'حفظ التسليم',vals:{delivered:x.delivered||iso(TODAY),recv:x.recv||(x.payer==='tenant'?x.tenant:x.owner)||ctx.tenant||ctx.owner||'',dnote:x.dnote||''},fields:[{t:'info',html:'سجّل تاريخ تسليم العمل للمالك أو المستأجر. يمكنك الاستمرار في إضافة المصروفات بعد التسليم، ويُرسَل طلب الإقفال بعد اكتمال الطلب وتسليمه.'},{k:'delivered',l:'تاريخ التسليم *',t:'date'},{k:'recv',l:'اسم المستلم'},{k:'dnote',l:'ملاحظات التسليم',t:'area',full:1}],onSave:o=>{if(!o.delivered)return 'أدخل تاريخ التسليم';x.delivered=o.delivered;x.recv=o.recv;x.dnote=o.dnote;mtLog(x,'تم التسليم بتاريخ '+o.delivered+(o.recv?' إلى '+o.recv:''));mtRefresh();toast('تم تسجيل التسليم')}})},
+  mtClr:()=>{S.mt=MT_DEF();S.mt.s='';render()},
   mtNote:b=>{const x=mtById(b.dataset.i),el=document.getElementById('mt_note');if(!x||!el||!el.value.trim())return;mtLog(x,el.value.trim());mtRefresh()},
   mtPayDel:b=>arm(b,()=>{const x=mtById(b.dataset.i);if(!x)return;x.pays=(x.pays||[]).filter(q=>q.id!==b.dataset.q);mtLog(x,'حُذفت دفعة مسجلة');mtRefresh()}),
   mtDel:b=>arm(b,()=>{S.db.mreq=MT().filter(x=>x.id!==b.dataset.i);$('#stm').close();persist();render();toast('تم حذف الطلب')})});
 document.addEventListener('input',e=>{if(e.target.id==='mt_q'){S.mt.q=e.target.value.trim();render()}});
-document.addEventListener('change',e=>{const m={mt_p:'p',mt_k:'k',mt_s:'s',mt_y:'y',mt_r:'r',mt_c:'c',mt_v:'v',mt_d:'d',mt_o:'o'}[e.target.id];if(m){S.mt[m]=e.target.value;render()}});
+document.addEventListener('change',e=>{if(e.target.id==='mt_df'||e.target.id==='mt_dt'){S.mt[e.target.id==='mt_df'?'df':'dt']=e.target.value;render();return}const m={mt_p:'p',mt_k:'k',mt_s:'s',mt_y:'y',mt_r:'r',mt_c:'c',mt_v:'v',mt_d:'d',mt_o:'o'}[e.target.id];if(m){S.mt[m]=e.target.value;render()}});
 
 /* تنظيف وحدات المشروع: وحدات بلا عقود في هذا المشروع (مثل وحدة أُضيفت بالخطأ ثم نُقل عقدها) */
 function unitCleanDlg(pid){
