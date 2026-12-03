@@ -22,8 +22,8 @@ function svPrevDlg(dom,v){
 function svGroups(dom,E){
   const cur=svCur(),q=(E.q||'').toLowerCase(),m=new Map();
   for(const x of SV().filter(x=>svIn(x,dom))){
-    if(!MS(E.p,x.pid))continue;const s=scopeSet();if(s&&!s.has(x.pid))continue;
-    if(q&&!txt(x.unit,x.name,P()[x.pid]?.name,x.type).includes(q))continue;
+    const s=scopeSet();if(s&&!s.has(x.pid))continue;
+    if(!svPass(x,E))continue;
     const k=x.pid+'|'+normU(x.unit),o=m.get(k)||{pid:x.pid,unit:x.unit,name:x.name,pt:0,pp:0,pr:0,ct:0,cp:0,cr:0,old:'',n:0};
     o.n++;if(x.name)o.name=x.name;const prev=+x.year<cur;
     if(prev){o.pt+=+x.total||0;o.pp+=svPaid(x);o.pr+=svRem(x);if(svRem(x)>0.005&&(!o.old||+x.year<+o.old))o.old=String(x.year)}
@@ -33,25 +33,28 @@ function svGroups(dom,E){
 }
 function vSvSum(dom){
   const DM=SV_DOM[dom],E=S[DM.pf],cur=svCur(),G=svGroups(dom,E),pn=id=>P()[id]?.name||'—',f=fm;
-  const cols=[{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'المالك',k:'t'},{h:'سنوات سابقة — المستحق',k:'n'},{h:'سنوات سابقة — المسدد',k:'n'},{h:'سنوات سابقة — المتبقي',k:'n'},{h:'أقدم عام متأخر',k:'d'},{h:cur+' — المستحق',k:'n'},{h:cur+' — المسدد',k:'n'},{h:cur+' — المتبقي',k:'n'},{h:'إجمالي المتبقي',k:'n'}];
-  const cell=o=>[pn(o.pid),o.unit,o.name||'—',f(o.pt),f(o.pp),f(o.pr),o.old||'—',f(o.ct),f(o.cp),f(o.cr),f(o.pr+o.cr)];
-  const S_=k=>sum(G,o=>o[k]),foot=['الإجمالي ('+G.length+' وحدة)','','',f(S_('pt')),f(S_('pp')),f(S_('pr')),'',f(S_('ct')),f(S_('cp')),f(S_('cr')),f(S_('pr')+S_('cr'))];
+  const cols=[{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'المالك',k:'t'},{h:'الحالة',k:'d'},{h:'سابق — المستحق',k:'n'},{h:'سابق — المسدد',k:'n'},{h:'سابق — المتبقي',k:'n'},{h:'أقدم عام متأخر',k:'d'},{h:cur+' — المستحق',k:'n'},{h:cur+' — المسدد',k:'n'},{h:cur+' — المتبقي',k:'n'},{h:'إجمالي المتبقي',k:'n'}];
+  const stT=o=>o.pr+o.cr<=0.005?'مسدد بالكامل':o.pr>0.005?'متأخر':'متبقي',stC=o=>o.pr+o.cr<=0.005?'ok':o.pr>0.005?'late':'warn';
+  const cell=o=>[pn(o.pid),o.unit,o.name||'—',stT(o),f(o.pt),f(o.pp),f(o.pr),o.old||'—',f(o.ct),f(o.cp),f(o.cr),f(o.pr+o.cr)];
+  const S_=k=>sum(G,o=>o[k]),foot=['الإجمالي ('+G.length+' وحدة)','','','',f(S_('pt')),f(S_('pp')),f(S_('pr')),'',f(S_('ct')),f(S_('cp')),f(S_('cr')),f(S_('pr')+S_('cr'))];
   S.pm={title:DM.l+' — ملخص حسب الوحدة',sub:'سنوات سابقة وعام '+cur+(E.p?' — المشروع: '+esc(pname(E.p)):''),cols,rows:G.map(o=>({cells:cell(o)})),foot,footSpan:0};
-  const rws=G.map(o=>({attrs:` data-a="svUnit" data-p="${esc(o.pid)}" data-u="${esc(o.unit)}" data-d="${dom}"`,cells:[esc(pn(o.pid)),'<b>'+esc(o.unit)+'</b>',esc(o.name)||'—',f(o.pt),f(o.pp),o.pr>0.005?`<b style="color:var(--late)">${f(o.pr)}</b>`:f(o.pr),o.old||'—',f(o.ct),f(o.cp),f(o.cr),'<b>'+f(o.pr+o.cr)+'</b>']}));
+  const rws=G.map(o=>({attrs:` data-a="svUnit" data-p="${esc(o.pid)}" data-u="${esc(o.unit)}" data-d="${dom}"`,cells:[esc(pn(o.pid)),'<b>'+esc(o.unit)+'</b>',esc(o.name)||'—',`<span class="ch ${stC(o)}">${stT(o)}</span>`,f(o.pt),f(o.pp),o.pr>0.005?`<b style="color:var(--late)">${f(o.pr)}</b>`:f(o.pr),o.old||'—',f(o.ct),f(o.cp),f(o.cr),'<b>'+f(o.pr+o.cr)+'</b>']}));
   return `<h1>${DM.l}</h1><p class="sub">ملخص كل وحدة: ما تبقى من السنوات السابقة وما استُحق في ${cur}. اضغط الوحدة لتفاصيل كل عام وتواريخ السداد.</p>
-<div class="bar">${msel(DM.pf+'.p',PL(),'كل المشاريع')}<input type="search" id="${DM.pf}_q" placeholder="بحث: وحدة، مالك، مشروع" value="${esc(E.q)}">${svVwBar(dom)}${pbtn('list')}</div>
+<div class="bar">${svFilt(dom,SV().filter(x=>svIn(x,dom)))}<input type="search" id="${DM.pf}_q" placeholder="بحث: وحدة، مالك، مشروع، نوع الرسم، سنة…" value="${esc(E.q)}">${svVwBar(dom)}${pbtn('list')}</div>
 <div class="kpis sm"><div class="kp static"><span>متبقٍ من سنوات سابقة</span><b>${f(S_('pr'))}</b></div><div class="kp static"><span>مستحق ${cur}</span><b>${f(S_('ct'))}</b></div><div class="kp static"><span>متبقٍ ${cur}</span><b>${f(S_('cr'))}</b></div><div class="kp static lt"><span>إجمالي المتبقي</span><b>${f(S_('pr')+S_('cr'))}</b></div></div>
-${G.length?T(cols,rws,{foot}):'<p class="empty">لا توجد بيانات.</p>'}`;
+${G.length?T(cols,rws,{foot}):`<div class="card empty"><p>لا توجد وحدات بهذه الفلاتر.</p><button class="btn p" data-a="svClr" data-pf="${DM.pf}">مسح كل الفلاتر وعرض الكل</button></div>`}`;
 }
-function svVwBar(dom){const E=S[SV_DOM[dom].pf],s=E.vw==='sum';return `<span class="seg"><button class="btn sm${s?'':' p'}" data-a="svVw" data-d="${dom}" data-v="">تفصيلي</button><button class="btn sm${s?' p':''}" data-a="svVw" data-d="${dom}" data-v="sum">ملخص الوحدات</button></span><button class="btn" data-a="svPrev" data-d="${dom}">+ مديونية سابقة</button>`}
+function svVwBar(dom){const E=S[SV_DOM[dom].pf],s=E.vw==='sum';return `<span class="seg"><button class="btn sm${s?' p':''}" data-a="svVw" data-d="${dom}" data-v="sum">ملخص الوحدات</button><button class="btn sm${s?'':' p'}" data-a="svVw" data-d="${dom}" data-v="det">تفصيلي</button></span><button class="btn" data-a="svPrev" data-d="${dom}">+ مديونية سابقة</button>`}
 function svUnitDlg(pid,unit,dom){
   const DM=SV_DOM[dom],L=SV().filter(x=>svIn(x,dom)&&x.pid===pid&&normU(x.unit)===normU(unit)).sort((a,b)=>+a.year-+b.year||(a.no-b.no));
   const tot=sum(L,x=>+x.total||0),pd_=sum(L,svPaid),rem=sum(L,svRem);
-  const rws=L.map(x=>({attrs:` data-a="svOpen" data-i="${esc(x.id)}"`,cls:svLate(x)?'late':'',cells:[x.year+(svCarry(x)||+x.year<svCur()&&svRem(x)>0.005?' <small>سابق</small>':''),esc(svLab(x)),fm(x.total),fm(svPaid(x)),fm(svRem(x)),fs_(x.due),(x.pays||[]).map(q=>fs_(q.date)+': '+fm(q.amount)).join('<br>')||'—',`<span class="ch ${svCls(x)}">${svSt(x)}</span>`]}));
+  const rws=L.map(x=>{const r_=svRem(x),pays=[...(x.pays||[])].sort((a,b)=>String(a.date).localeCompare(String(b.date))),rc=pays.filter(q=>!(q.via==='union'&&!q.conf));
+    return{attrs:` data-a="svOpen" data-i="${esc(x.id)}"`,cls:svLate(x)?'late':'',cells:[x.year+(svCarry(x)||+x.year<svCur()&&r_>0.005?' <small>سابق</small>':''),esc(svLab(x)),fm(x.total),fm(svPaid(x)),fm(r_),fs_(x.due),pays.map(q=>fs_(q.date)+': '+fm(q.amount)).join('<br>')||'—',`<span class="ch ${svCls(x)}">${r_<=0.005?'مسدد بالكامل':svSt(x)}</span>`,
+      `<span class="acs">${r_>0.005?`<button class="btn sm p" data-a="svPayQ" data-i="${esc(x.id)}" data-p="${esc(pid)}" data-u="${esc(unit)}" data-d="${dom}">سداد</button><button class="btn sm" data-a="svWa" data-i="${esc(x.id)}">تذكير</button>`:''}${rc.map(q=>`<button class="btn sm" data-a="svRc" data-i="${esc(x.id)}" data-q="${esc(q.id)}" title="سند قبض ${fs_(q.date)}">سند قبض${rc.length>1?' '+fs_(q.date):''}</button>`).join('')}</span>`]}});
   $('#stm').innerHTML=`<div class="dh"><div><h2>${DM.l} — وحدة ${esc(unit)}</h2><p>${esc(P()[pid]?.name||'')} · ${esc((L.find(x=>x.name)||{}).name||'')}</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div>
 <div class="db"><div class="mtk"><div><span>الإجمالي</span><b>${fm(tot)}</b></div><div><span>المسدد</span><b>${fm(pd_)}</b></div><div><span>المتبقي</span><b>${fm(rem)}</b></div></div>
-${L.length?T([{h:'العام',k:'d'},{h:'الرسم',k:'t'},{h:'الإجمالي',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'},{h:'الاستحقاق',k:'d'},{h:'تواريخ السداد',k:'t'},{h:'الحالة',k:'d'}],rws):'<p class="empty">لا توجد رسوم.</p>'}</div>`;
+${L.length?T([{h:'العام',k:'d'},{h:'الرسم',k:'t'},{h:'الإجمالي',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'},{h:'الاستحقاق',k:'d'},{h:'تواريخ السداد',k:'t'},{h:'الحالة',k:'d'},{h:'إجراءات',k:'ac'}],rws):'<p class="empty">لا توجد رسوم.</p>'}</div>`;
   $('#stm').dataset.ou='';if(!$('#stm').open)$('#stm').showModal();
 }
 ['svc','wat'].forEach(d=>{VF[d]=()=>{const E=S[SV_DOM[d].pf];if(E.vw==='sum')return vSvSum(d);const h=vSvc(d);return h.replace('<div class="kpis sm">','<div class="bar">'+svVwBar(d)+'</div><div class="kpis sm">')}});
-Object.assign(act,{svVw:b=>{S[SV_DOM[b.dataset.d].pf].vw=b.dataset.v;render()},svPrev:b=>svPrevDlg(b.dataset.d),svUnit:b=>svUnitDlg(b.dataset.p,b.dataset.u,b.dataset.d)});
+Object.assign(act,{svVw:b=>{S[SV_DOM[b.dataset.d].pf].vw=b.dataset.v==='sum'?'sum':'det';render()},svPrev:b=>svPrevDlg(b.dataset.d),svUnit:b=>svUnitDlg(b.dataset.p,b.dataset.u,b.dataset.d),svPayQ:b=>{S._svBack={pid:b.dataset.p,unit:b.dataset.u,dom:b.dataset.d};svPayForm(b.dataset.i)}});

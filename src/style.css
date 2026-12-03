@@ -746,3 +746,41 @@ td b.lt{color:#14234b;background:#e4eeff;padding:1px 8px;border-radius:7px;displ
 .app.nosb .sbtg{background:#14234b;color:#fff;border-color:#c8a45a}
 .topbar{align-items:center}
 @media print{.sbtg{display:none!important}}
+
+/* ===== 1.65 — لمسات جمالية عامة ===== */
+::selection{background:#c8a45a55;color:#14234b}
+html{scrollbar-width:thin;scrollbar-color:#9db0d0 transparent}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:linear-gradient(#b7c6e0,#8fa5cc);border-radius:10px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(#8fa5cc,#6f89ba);background-clip:padding-box;border:2px solid transparent}
+:focus-visible{outline:2px solid #c8a45a;outline-offset:2px;border-radius:8px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#c8a45a!important;box-shadow:0 0 0 3px #c8a45a2e}
+.btn{transition:background .15s,border-color .15s,box-shadow .15s,transform .12s}
+.btn:hover{box-shadow:0 4px 14px #14234b1f;transform:translateY(-1px)}
+.btn:active{transform:translateY(0) scale(.985);box-shadow:none}
+.btn.p{background-image:linear-gradient(180deg,#223a73,#14234b);box-shadow:0 3px 10px #14234b33}
+.btn.p:hover{background-image:linear-gradient(180deg,#2a4585,#192c5c);box-shadow:0 6px 18px #14234b40}
+.kp{transition:transform .18s,box-shadow .18s,border-color .18s}
+.kp:not(.static):hover{transform:translateY(-3px);box-shadow:0 12px 28px #14234b1f;border-color:#d9c9a3}
+.kp b,td.n,td b,.mtk b,.sum b{font-variant-numeric:tabular-nums}
+table tbody tr{transition:background .12s,box-shadow .12s}
+table tbody tr[data-a]:hover{background:#eaf1fb!important;box-shadow:inset -3px 0 0 #c8a45a}
+table tbody tr[data-a]{cursor:pointer}
+.tw{border-radius:16px;box-shadow:0 6px 22px #14234b12}
+thead th{letter-spacing:.1px}
+.ch{transition:transform .12s}.ch:hover{transform:scale(1.04)}
+.card.empty,p.empty{text-align:center;padding:34px 18px;border:1.5px dashed #d9c9a3;border-radius:16px;background:linear-gradient(180deg,#fff,#f7f9fd);color:#5a6a8c}
+.card.empty p{margin:0 0 12px}
+h1{position:relative}
+h1::after{content:"";display:block;width:54px;height:3px;border-radius:3px;margin-top:6px;background:linear-gradient(90deg,#c8a45a,#e6d3a3)}
+#toast{border:1px solid #c8a45a;box-shadow:0 14px 40px #14234b55;border-radius:14px;backdrop-filter:blur(6px)}
+.side a,.side button{transition:background .15s,transform .15s,padding .15s}
+.side a:hover,.side button:hover{transform:translateX(-3px)}
+dialog .dh{background:linear-gradient(180deg,#fbfcff,#fff)}
+dialog .x{transition:transform .2s,background .15s}dialog .x:hover{transform:rotate(90deg);background:#eef2f9}
+.seg .btn.sm{min-width:92px}
+.acs{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start}
+.topbar,.hero{transition:box-shadow .2s}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{.kp,.btn,table tbody tr{transition:none!important;transform:none!important;box-shadow:none!important}h1::after{display:none}}
+tfoot td:first-child{white-space:nowrap}

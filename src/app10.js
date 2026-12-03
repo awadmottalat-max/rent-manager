@@ -8,7 +8,7 @@ const SV_CO_UNIT='كامل المشروع';
 function svCoMap(){const st=S.db.settings;if(!st.svcCo){st.svcCo={};if(!st.svcCoSeen){for(const[pid,p]of Object.entries(P()))if(/(129|132|134)/.test(p.name))st.svcCo[pid]={on:true,co:'شركة السليمان العقارية'};if(Object.keys(st.svcCo).length)st.svcCoSeen=1}}return st.svcCo}
 function svCoOf(pid){const m=svCoMap()[pid];return m&&m.on?(m.co||'الشركة المالكة'):null}
 const SV_PL=Object.fromEntries(SV_PARTY),SV_YL=Object.fromEntries(SV_PAYEE);
-Object.assign(S,{sv:{p:'',t:'',s:'open',y:'',w:'',e:'',q:'',k:''},wt:{p:'',t:'',s:'open',y:'',w:'',e:'',q:'',k:''}});
+Object.assign(S,{sv:{p:'',t:'',s:'',y:'',w:'',e:'',q:'',k:'',vw:'sum'},wt:{p:'',t:'',s:'',y:'',w:'',e:'',q:'',k:'',vw:'sum'}});
 /* قسمان منفصلان: رسوم الخدمات ورسوم المياه — لكلٍّ فلاتره وإدخاله وتقاريره */
 const SV_DOM={svc:{k:'svc',pf:'sv',l:'رسوم الخدمات',one:'رسم خدمات',type:'رسوم خدمات',view:'svc'},wat:{k:'wat',pf:'wt',l:'رسوم المياه',one:'رسم مياه',type:'رسوم مياه',view:'wat'}};
 const svDom=x=>/مياه|ماء/.test(x.type||'')?'wat':'svc';
@@ -159,13 +159,14 @@ function svDlg(id){
   if(!$('#stm').open)$('#stm').showModal();
 }
 const svRefresh=()=>{persist();render();if($('#stm').open&&S.svId&&svById(S.svId))svDlg(S.svId)};
+function svAfter(id){const b=S._svBack;S._svBack=null;if(b)svUnitDlg(b.pid,b.unit,b.dom);else svDlg(id)}
 function svPayForm(id){
   const x=svById(id);if(!x)return;
   formDlg({title:'تسجيل سداد — '+svLab(x)+' '+x.year+' وحدة '+x.unit,save:'تسجيل',vals:{date:iso(TODAY),amount:svRem(x)||'',by:'owner',via:'direct',method:'حوالة'},fields:[{k:'date',l:'تاريخ السداد',t:'date'},{k:'via',l:'جهة السداد',t:'select',opts:[['direct','مستلم لدى كثيب (تحليل / شبكة / حوالة لكثيب)'],['union','حُوِّل لحساب اتحاد الملاك — لم يُستلم بعد']]},{k:'by',l:'سُدِّد بواسطة (يُحتسب على المالك)',t:'select',opts:[['owner','المالك'],['tenant','المستأجر نيابةً عن المالك']]},{k:'amount',l:'المبلغ (شامل الضريبة)',t:'number'},{k:'method',l:'نوع السداد',t:'select',opts:[['حوالة','حوالة'],['نقدًا','نقدًا'],['شبكة','شبكة'],['شيك','شيك']]},SAPF,{k:'note',l:'ملاحظة / رقم الحوالة',full:1},attF()],
     onSave:o=>{const a=+o.amount;if(!(a>0))return 'أدخل مبلغًا صحيحًا';if(!o.date)return 'أدخل تاريخ السداد';if(a>svRem(x)+0.005)return 'المبلغ أكبر من المتبقي ('+fm(svRem(x))+')';
       if(apprMode('svc_pay')||attReq()){if(!(o.files||[]).length)return 'المرفقات إلزامية (إيصال السداد)'}
       if(apprMode('svc_pay')){apSubmit('svc_pay',x.pid,'سداد '+svLab(x)+' '+x.year+' — وحدة '+x.unit,a,{id:x.id,pay:{id:'q'+uid(),date:o.date,amount:a,note:o.note,method:o.method,sap:o.sap||'',by:o.by,...(o.via==='union'?{via:'union',conf:false}:{})}},o.files);return}
-      const nq='q'+uid();(x.pays=x.pays||[]).push({id:nq,rno:nextRno(),date:o.date,amount:a,note:o.note,method:o.method,sap:o.sap||'',files:(o.files||[]).length?o.files:undefined,by:o.by,...(o.via==='union'?{via:'union',conf:false}:{})});svLog(x,'سداد: '+fm(a)+(o.via==='union'?' (عبر اتحاد الملاك — لم يُستلم)':'')+(o.by==='tenant'?' (دفعه المستأجر نيابةً عن المالك)':''));svRefresh();toast('تم تسجيل السداد');setTimeout(()=>svDlg(id),60);if(o.via!=='union')setTimeout(()=>askReceipt(0,0,0,()=>svReceipt(id,nq)),160)}});
+      const nq='q'+uid();(x.pays=x.pays||[]).push({id:nq,rno:nextRno(),date:o.date,amount:a,note:o.note,method:o.method,sap:o.sap||'',files:(o.files||[]).length?o.files:undefined,by:o.by,...(o.via==='union'?{via:'union',conf:false}:{})});svLog(x,'سداد: '+fm(a)+(o.via==='union'?' (عبر اتحاد الملاك — لم يُستلم)':'')+(o.by==='tenant'?' (دفعه المستأجر نيابةً عن المالك)':''));svRefresh();toast('تم تسجيل السداد');setTimeout(()=>svAfter(id),60);if(o.via!=='union')setTimeout(()=>askReceipt(0,0,0,()=>svReceipt(id,nq)),160)}});
   setTimeout(()=>document.getElementById('ff_amount')?.focus(),90);
 }
 function svWaForm(id){
@@ -178,9 +179,17 @@ function svWaForm(id){
       native.openExt('https://wa.me/'+n+'?text='+encodeURIComponent(v.text)).then(ok=>{if(!ok){toast('تعذّر فتح واتساب');return}svLog(x,'أُرسل تذكير عبر واتساب');svRefresh();toast('فُتح واتساب وسُجِّل التذكير');setTimeout(()=>svDlg(id),60)})}});
   const ta=document.getElementById('ff_text');if(ta)ta.rows=8;
 }
+function svPass(x,E){
+  const q=(E.q||'').toLowerCase(),pn=P()[x.pid]?.name||'';
+  return MS(E.p,x.pid)&&AO(E.t,z=>x.type===z)&&AO(E.w,z=>x.party===z)&&AO(E.k,z=>(x.unit===SV_CO_UNIT?'co':'unit')===z)&&AO(E.e,z=>x.payee===z)&&AO(E.y,z=>String(x.year)===String(z))&&AO(E.s,z=>z==='union'?svUnion(x)>0.005:z==='open'?svRem(x)>0.005:z==='late'?svLate(x):z==='carry'?svCarry(x):svRem(x)<=0.005)&&(!q||txt(x.unit,x.name,pn,x.type,x.no,SV_PL[x.party],svLab(x),x.year,svRem(x)<=0.005?'مسدد بالكامل':'غير مسدد').includes(q));
+}
+function svFilt(dom,all){
+  const PF=SV_DOM[dom].pf,types=svTypesOf(dom),years=[...new Set(all.map(x=>String(x.year)))].sort().reverse();
+  return `${msel(PF+'.p',PL(),'كل المشاريع')}${msel(PF+'.t',types.map(t=>[t,t]),'كل الأنواع')}${msel(PF+'.s',[['open','غير المسددة'],['late','المتأخرة'],['carry','المرحّلة من سنوات سابقة'],['union','المحصَّل عبر اتحاد الملاك (لم يُحوَّل بعد)'],['paid','المسددة بالكامل']],'كل الحالات')}${msel(PF+'.w',SV_PARTY,'المالك والمستأجر')}${dom==='svc'?msel(PF+'.k',[['co','على الشركة المالكة (للمشروع كله)'],['unit','على الوحدات']],'كل أنظمة الرسم'):''}${msel(PF+'.y',years.map(y=>[y,y]),'كل السنوات')}${msel(PF+'.e',SV_PAYEE,'كل جهات السداد')}`;
+}
 function vSvc(dom){
   dom=dom||'svc';const DM=SV_DOM[dom],PF=DM.pf,E=S[PF],all=SV().filter(x=>svIn(x,dom)).filter(x=>{const s=scopeSet();return !s||s.has(x.pid)}),pn=id=>P()[id]?.name||'—',q=E.q.toLowerCase();
-  const L=all.filter(x=>(MS(E.p,x.pid))&&AO(E.t,z=>x.type===z)&&AO(E.w,z=>x.party===z)&&AO(E.k,z=>(x.unit===SV_CO_UNIT?'co':'unit')===z)&&AO(E.e,z=>x.payee===z)&&AO(E.y,z=>String(x.year)===String(z))&&AO(E.s,z=>z==='union'?svUnion(x)>0.005:z==='open'?svRem(x)>0.005:z==='late'?svLate(x):z==='carry'?svCarry(x):svRem(x)<=0.005)&&(!q||txt(x.unit,x.name,pn(x.pid),x.type,x.no).includes(q))).sort(E.g==='flat'?((a,b)=>(+b.year-+a.year)||String(a.unit).localeCompare(String(b.unit),'ar',{numeric:true})):((a,b)=>pn(a.pid).localeCompare(pn(b.pid),'ar')||String(a.unit).localeCompare(String(b.unit),'ar',{numeric:true})||(+a.year-+b.year)||(+a.pno||0)-(+b.pno||0)));
+  const L=all.filter(x=>svPass(x,E)).sort(E.g==='flat'?((a,b)=>(+b.year-+a.year)||String(a.unit).localeCompare(String(b.unit),'ar',{numeric:true})):((a,b)=>pn(a.pid).localeCompare(pn(b.pid),'ar')||String(a.unit).localeCompare(String(b.unit),'ar',{numeric:true})||(+a.year-+b.year)||(+a.pno||0)-(+b.pno||0)));
   const kp=(l,v,i,c,val)=>val==null?`<div class="kp static ${c||''}"><span>${l}</span><b>${v}</b><i>${i||''}</i></div>`:kpf(l,v,PF+'.s',val,{i,cls:c==='lt'?'l':c});
   const cols=[{h:'الرقم',k:'d'},{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'النوع',k:'t'},{h:'السنة',k:'d'},{h:'على',k:'t'},{h:'الاسم',k:'t'},{h:'تُدفع إلى',k:'t'},{h:'الإجمالي',k:'n'},{h:'المحصَّل عبر الشركة',k:'n'},{h:'المحصَّل عبر اتحاد الملاك',k:'n'},{h:'المتبقي',k:'n'},{h:'الاستحقاق',k:'d'},{h:'الحالة',k:'d'}];
   const cell=x=>[x.no,esc(pn(x.pid)),'<b>'+esc(x.unit)+'</b>',esc(svLab(x)),x.year+(svCarry(x)?' <small>مرحّل</small>':''),SV_PL[x.party],esc(x.name)||'—',SV_YL[x.payee],fm(x.total),fm(svRecv(x)),svUnion(x)>0.005?fm(svUnion(x)):'—',fm(svRem(x)),fs_(x.due),`<span class="ch ${svCls(x)}">${svSt(x)}</span>`];
@@ -228,7 +237,7 @@ function svOwnerSec(name,print){
   return `<h3>رسوم الخدمات والمياه على المالك</h3>${T([{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'النوع',k:'t'},{h:'السنة',k:'d'},{h:'الإجمالي',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'},{h:'الاستحقاق',k:'d'},{h:'الحالة',k:'d'}],L.map(x=>({cells:[esc(P()[x.pid]?.name||''),'<b>'+esc(x.unit)+'</b>',esc(x.type),x.year,fm(x.total),fm(svPaid(x)),fm(svRem(x)),fs_(x.due),svSt(x)]})),{print,foot:['الإجمالي','','','',fm(t),fm(pd_),fm(r),'',''],footSpan:0})}`;
 }
 const svBadge=()=>SV().filter(svLate).length;
-Object.assign(act,{svPayConf:b=>{const x=svById(b.dataset.i);const q=x&&(x.pays||[]).find(z=>z.id===b.dataset.q);if(!q)return;q.conf=true;q.confDate=iso(TODAY);svLog(x,'تأكيد استلام دفعة الاتحاد: '+fm(q.amount));svRefresh();toast('تم تأكيد الاستلام')},svUniRecv:()=>svUniDlg(),svGrp:b=>{const E=S[SV_DOM[b.dataset.d].pf];E.g=E.g==='flat'?'':'flat';render()},svNew:b=>svForm(null,b&&b.dataset&&b.dataset.d),svIssue:b=>{const d=b&&b.dataset&&b.dataset.d;d==='wat'?watIssueDlg():svIssueDlg(d)},watSetup:()=>watSetupDlg(),svOpen:b=>svDlg(b.dataset.i),svEdit:b=>svForm(b.dataset.i),svPay:b=>svPayForm(b.dataset.i),svWa:b=>svWaForm(b.dataset.i),
+Object.assign(act,{svPayConf:b=>{const x=svById(b.dataset.i);const q=x&&(x.pays||[]).find(z=>z.id===b.dataset.q);if(!q)return;q.conf=true;q.confDate=iso(TODAY);svLog(x,'تأكيد استلام دفعة الاتحاد: '+fm(q.amount));svRefresh();toast('تم تأكيد الاستلام')},svUniRecv:()=>svUniDlg(),svGrp:b=>{const E=S[SV_DOM[b.dataset.d].pf];E.g=E.g==='flat'?'':'flat';render()},svNew:b=>svForm(null,b&&b.dataset&&b.dataset.d),svIssue:b=>{const d=b&&b.dataset&&b.dataset.d;d==='wat'?watIssueDlg():svIssueDlg(d)},watSetup:()=>watSetupDlg(),svOpen:b=>{S._svBack=null;svDlg(b.dataset.i)},svEdit:b=>svForm(b.dataset.i),svPay:b=>svPayForm(b.dataset.i),svWa:b=>svWaForm(b.dataset.i),
   svPayDel:b=>arm(b,()=>{const x=svById(b.dataset.i);if(!x)return;x.pays=(x.pays||[]).filter(q=>q.id!==b.dataset.q);svLog(x,'حُذفت دفعة مسجلة');svRefresh()}),
   svDel:b=>arm(b,()=>{S.db.svc=SV().filter(x=>x.id!==b.dataset.i);$('#stm').close();persist();render();toast('تم حذف الرسم')})});
 document.addEventListener('input',e=>{if(e.target.id==='sv_q'||e.target.id==='wt_q'){S[e.target.id.slice(0,2)==='wt'?'wt':'sv'].q=e.target.value.trim();render()}});

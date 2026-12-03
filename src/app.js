@@ -369,6 +369,7 @@ function hijriStr(isoD){
 const nextRno=()=>{const n=S.db.settings.nextReceipt||1;S.db.settings.nextReceipt=n+1;return n};
 const ensureRno=pm=>{if(!pm.rno&&!(S.cl&&S.cl.ro)){pm.rno=nextRno();persist()}};
 function rcvDoc(pm,from,forTxt,how){
+  from=String(from||'').trim();if(from&&!/^(السيد|السادة|السيدة|شركة|مؤسسة|المؤسسة|الشركة|مستشفى|المستشفى|مجموعة|بنك|هيئة|وزارة|جمعية|مكتب|معهد|مصنع|مركز|مدارس|مدرسة)/.test(from))from='السيد / '+from;
   const rno=pm.rno?String(pm.rno).padStart(5,'0'):'',g=String(pm.date||'').split('-'),gd=g.length===3?[g[2],g[1],g[0]]:['','',''];
   const hj=hijriStr(pm.date).split(' / ');
   const html=`<div class="rcv"><div class="rcv-in">
