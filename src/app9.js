@@ -34,8 +34,8 @@ const mtById=id=>MT().find(x=>x.id===id);
 const mtKindL=x=>x.kind==='clean'?'نظافة':x.kind==='mod'?'صيانة تعديلات':'صيانة';
 const MT_CATM=['سباكة','كهرباء','تكييف','دهان','نجارة وأبواب','أجهزة وتجهيزات','عزل وتسربات','بلاط وأعمال مدنية','إنارة وأعمال خارجية','حدائق ومسابح','مكافحة حشرات'],MT_CATC=['نظافة عامة','نظافة بعد الإخلاء','نظافة قبل التسليم','تنظيف مكيفات','تنظيف خزانات'],MT_CATD=['تعديلات متعددة (أعمال متنوعة)'];
 const mtCatsFor=k=>k==='clean'?MT_CATC:k==='mod'?MT_CATD:MT_CATM;
-function mtForm(id){
-  const x=id?mtById(id):null,v=x||{pid:MSV(S.mt.p)[0]||Object.keys(P())[0],kind:'maint',prio:'normal',status:'new',date:iso(TODAY),payer:'owner',vendor:'',req:'tenant'};
+function mtForm(id,pre){
+  const x=id?mtById(id):null,qid=pre&&pre.qid,v=x||{pid:MSV(S.mt.p)[0]||Object.keys(P())[0],kind:'maint',prio:'normal',status:'new',date:iso(TODAY),payer:'owner',vendor:'',req:'tenant',...(pre||{})};
   formDlg({title:x?'تعديل طلب رقم '+x.no:'طلب صيانة / نظافة جديد',save:'حفظ الطلب',vals:{...v,cat:v.cat||mtCatsFor(v.kind)[0]},fields:[
     {k:'pid',l:'المشروع',t:'select',opts:Object.entries(P()).map(([k,p])=>[k,p.name])},{k:'unit',l:'رقم الوحدة (من وحدات المشروع المختار)',dl:mtUnits(v.pid)},
     {k:'kind',l:'نوع الطلب',t:'select',opts:MT_KIND},{k:'cat',l:'التصنيف',t:'osel',list:mtCatsFor(v.kind)},
@@ -64,7 +64,7 @@ function mtForm(id){
       const old=x?x.status:null;o.status=o.status||'new';
       Object.assign(r,{pid:o.pid,unit:o.unit,kind:o.kind,cat:o.cat,prio:o.prio,req:o.req,sched:o.sched,date:o.date||iso(TODAY),desc:o.desc,payer:o.payer,cost:Number(o.cost)||0,due:o.payer==='tenant'?o.due:'',status:o.status||(x?x.status:'new'),vendor:o.vendor,vphone:o.vphone,owner:o.owner||cx.owner||'',tenant:o.tenant||cx.tenant||'',files:o.files});
       if(r.status==='done'&&!r.done)r.done=iso(TODAY);if(r.status!=='done')r.done='';
-      if(!x){MT().unshift(r);mtLog(r,'تم إنشاء الطلب')}else if(old!==r.status)mtLog(r,'الحالة: '+MT_STL[r.status]);
+      if(!x){MT().unshift(r);mtLog(r,'تم إنشاء الطلب'+(qid?' من عرض السعر':''));if(qid){const qq=(S.db.quotes||[]).find(z=>z.id===qid);if(qq){qq.mtId=r.id;qq.mtNo=r.no}}}else if(old!==r.status)mtLog(r,'الحالة: '+MT_STL[r.status]);
       persist();toast(x?'تم حفظ الطلب':'تم إنشاء الطلب رقم '+r.no);S.mtId=r.id;render();if($('#stm').open||!x)mtDlg(r.id)}});
   mtFormWire();
 }

@@ -148,7 +148,7 @@ const docYr=o=>String(o.date||iso(TODAY)).slice(0,4);
 const docSerial=(list,yr)=>{let mx=0;for(const x of list||[]){const m=DOC_NEW.test(String(x.no||''))&&String(x.no).match(/-(\d{4})-(\d{2,})$/);if(m&&m[1]===yr)mx=Math.max(mx,+m[2])}return mx+1};
 const docFmt=(o,n)=>pcode(o.pid)+'-'+docYr(o)+'-'+String(n).padStart(2,'0');
 /* رقم المستند: رمز المشروع - العام - تسلسل على مستوى الشركة لكل نوع (AN تحليل / AG اتفاقية) يبدأ 01 كل عام */
-async function docNo(kind,o,peek){const yr=docYr(o),list=kind==='AN'?N_():A_();let n=0;
+async function docNo(kind,o,peek){const yr=docYr(o),list=kind==='AN'?N_():kind==='QT'?Q_():A_();let n=0;
   if(S.cl&&S.cl.on){try{const r=await native.cloud('seqNext',kind+'-'+yr,!!peek);if(r&&r.ok&&+r.v>0)n=+r.v}catch(e){}}
   return docFmt(o,Math.max(n,docSerial(list,yr)))}
 const anNo=(o,peek)=>docNo('AN',o,peek),agNo=(o,peek)=>docNo('AG',o,peek);
