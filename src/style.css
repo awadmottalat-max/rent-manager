@@ -815,3 +815,8 @@ tfoot td:first-child{white-space:nowrap}
 .rq{color:#e02424!important;font-weight:800;font-size:1.15em;line-height:1;margin-inline-start:4px}
 .rc-lgs h2{margin:0;font-size:15px;color:#5e2132;white-space:nowrap;text-align:center}.rc-lgs h2 small{display:block;font-size:12.5px;font-weight:700;font-family:Arial;color:#3a4a6b}.rc-lgs img{height:13mm}
 .doc .an-tb td{padding-top:2px;padding-bottom:2px;height:18px}.an-sign{margin-top:14px}.an-sign>div{gap:8px}.an-bk{margin-top:6px}.an-tf{margin-top:5px}.doc .an-tb{font-size:11px}
+/* 1.70 — زر القائمة الجانبية ثابت دائمًا (لا يختفي عند التمرير) */
+.sbtg{position:fixed;top:12px;right:calc(236px + 12px);z-index:40;margin:0;transition:right .25s ease,background .2s}
+.app.nosb .sbtg{right:12px}
+.topbar{padding-inline-start:54px}
+.admsg{display:flex;gap:12px;align-items:flex-start;position:sticky;top:0;z-index:5;box-shadow:0 4px 12px #b8860b22;font-size:13.5px}.admsg .ai{flex:none;width:26px;height:26px;border-radius:50%;background:#e0a800;color:#fff;font-weight:800;display:inline-flex;align-items:center;justify-content:center;margin-top:2px}

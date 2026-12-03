@@ -100,6 +100,7 @@ function apDo(r){
   if(r.kind==='analysis'){
     const o=pl.obj;if(!o)return false;if(N_().some(x=>x.id===o.id))return true;
     const g={...o,ap:r.no,apBy:(r.log||[]).filter(l=>l.act==='approve').map(l=>l.name||apRoleL(l.role)||'').filter(Boolean).join('، '),apFiles:(r.files||[]).map(f=>f.name)};
+    if(!/^[A-Z0-9]+-\d{4}-\d{2}$/.test(String(g.no||''))){const pf=pcode(g.pid)+'-'+String(g.date||iso(TODAY)).slice(0,4)+'-';g.oldNo=g.no;g.no=pf+String(anNoLocal(pf)).padStart(2,'0')}
     N_().push(g);persist();render();return true;
   }
   if(r.kind==='agreement'){
