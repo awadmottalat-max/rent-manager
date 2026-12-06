@@ -38,7 +38,7 @@ function mtForm(id,pre){
   const x=id?mtById(id):null,qid=pre&&pre.qid,v=x||{pid:MSV(S.mt.p)[0]||Object.keys(P())[0],kind:'maint',prio:'normal',status:'new',date:iso(TODAY),payer:'owner',vendor:'',req:'tenant',...(pre||{})};
   formDlg({title:x?'تعديل طلب رقم '+x.no:'طلب صيانة / نظافة جديد',save:'حفظ الطلب',vals:{...v,cat:v.cat||mtCatsFor(v.kind)[0]},fields:[
     {k:'pid',l:'المشروع',t:'select',opts:Object.entries(P()).map(([k,p])=>[k,p.name])},{k:'unit',l:'رقم الوحدة (من وحدات المشروع المختار)',dl:mtUnits(v.pid)},
-    {k:'kind',l:'نوع الطلب',t:'select',opts:MT_KIND},{k:'cat',l:'التصنيف',t:'osel',list:mtCatsFor(v.kind)},
+    {k:'kind',l:'نوع الطلب',t:'select',opts:MT_KIND},{k:'pmId',l:'بند الصيانة الدورية (للصيانة المجانية)',t:'select',opts:[['','— بدون (طلب عادي) —'],...(S.db.pmp||[]).filter(z=>!z.off).map(z=>[z.id,pname(z.pid)+' — '+z.name])]},{k:'cat',l:'التصنيف',t:'osel',list:mtCatsFor(v.kind)},
     {k:'prio',l:'الأولوية',t:'select',opts:MT_PRIO},{k:'date',l:'تاريخ الطلب',t:'date'},
     {k:'req',l:'مصدر الطلب (من طلبه؟)',t:'select',opts:MT_REQ},{k:'sched',l:'الموعد المتوقع للإنجاز',t:'date'},
     {k:'desc',l:'وصف الطلب / بنود الأعمال',t:'area',full:1},
@@ -49,7 +49,7 @@ function mtForm(id,pre){
     {k:'owner',l:'المالك'},{k:'tenant',l:'المستأجر',dl:[]},
     {k:'files',l:'المرفقات (صور قبل / بعد، عرض سعر، فاتورة…)',t:'files'}],
     onSave:o=>{
-      if(!o.pid||!P()[o.pid])return 'اختر المشروع';if(!o.unit)return 'أدخل رقم الوحدة';if(!mtUnits(o.pid).some(u=>normU(u)===normU(o.unit)))return 'رقم الوحدة غير موجود في المشروع المختار';if(o.kind==='free'){o.payer='free';o.cost=0;o.due=''}else if(o.payer==='free')o.payer='owner';
+      if(!o.pid||!P()[o.pid])return 'اختر المشروع';if(o.kind==='free'&&!o.unit)o.unit='منطقة الخدمات';if(!o.unit)return 'أدخل رقم الوحدة';if(o.kind!=='free'&&!mtUnits(o.pid).some(u=>normU(u)===normU(o.unit)))return 'رقم الوحدة غير موجود في المشروع المختار';if(o.kind==='free'){o.payer='free';o.cost=0;o.due=''}else if(o.payer==='free')o.payer='owner';
       if(!o.desc)return 'اكتب وصف الطلب';if(!nm(o.cat))return 'اختر التصنيف أو اكتبه يدويًا (أخرى)';
       if(o.payer==='tenant'&&!nm(o.tenant))return 'المتحمل مستأجر ولكن لا يوجد اسم مستأجر لهذه الوحدة — اكتب اسم المستأجر أو غيّر من يتحمل التكلفة';
       if(o.payer==='owner'&&!nm(o.owner))return 'المتحمل مالك ولكن لا يوجد اسم مالك لهذه الوحدة — اكتب اسم المالك';
@@ -63,8 +63,9 @@ function mtForm(id,pre){
       const cx=mtCtx(o.pid,o.unit),r=x||{id:'m'+uid(),no:(S.db.settings.nextMaint||1),notes:[],pays:[],created:iso(TODAY)};
       if(!x){S.db.settings.nextMaint=r.no+1}
       const old=x?x.status:null;o.status=o.status||'new';
-      Object.assign(r,{pid:o.pid,unit:o.unit,kind:o.kind,cat:o.cat,prio:o.prio,req:o.req,sched:o.sched,date:o.date||iso(TODAY),desc:o.desc,payer:o.payer,cost:Number(o.cost)||0,due:o.payer==='tenant'?o.due:'',status:o.status||(x?x.status:'new'),vendor:o.vendor,vphone:o.vphone,owner:o.owner||cx.owner||'',tenant:o.tenant||cx.tenant||'',files:o.files});
+      Object.assign(r,{pid:o.pid,unit:o.unit,kind:o.kind,cat:o.cat,prio:o.prio,req:o.req,sched:o.sched,pmId:o.pmId||'',date:o.date||iso(TODAY),desc:o.desc,payer:o.payer,cost:Number(o.cost)||0,due:o.payer==='tenant'?o.due:'',status:o.status||(x?x.status:'new'),vendor:o.vendor,vphone:o.vphone,owner:o.owner||cx.owner||'',tenant:o.tenant||cx.tenant||'',files:o.files});
       if(r.status==='done'&&!r.done)r.done=iso(TODAY);if(r.status!=='done')r.done='';
+      if(!x&&r.pmId&&!(r.chk||[]).length){const it=(S.db.pmp||[]).find(z=>z.id===r.pmId);if(it)r.chk=(it.chk||[]).map(t=>({t,done:false}))}
       if(!x){MT().unshift(r);mtLog(r,'تم إنشاء الطلب'+(qid?' من عرض السعر':''));if(qid){const qq=(S.db.quotes||[]).find(z=>z.id===qid);if(qq){qq.mtId=r.id;qq.mtNo=r.no}}}else if(old!==r.status)mtLog(r,'الحالة: '+MT_STL[r.status]);
       persist();toast(x?'تم حفظ الطلب':'تم إنشاء الطلب رقم '+r.no);S.mtId=r.id;render();if($('#stm').open||!x)mtDlg(r.id)}});
   mtFormWire();
@@ -89,6 +90,8 @@ function mtFormWire(isNew){
   g('payer').addEventListener('change',show);oEl.addEventListener('input',show);tEl.addEventListener('input',show);uEl.addEventListener('change',()=>setTimeout(show,0));uEl.addEventListener('input',()=>setTimeout(show,0));pidEl.addEventListener('change',()=>setTimeout(show,0));
   const frFx=()=>{const fr=g('kind').value==='free',py=g('payer'),op=[...py.options].find(o=>o.value==='free');if(op)op.hidden=!fr;if(fr)py.value='free';else if(py.value==='free')py.value='owner';['payer','cost','due'].forEach(i=>{const e=g(i);const l=e&&(e.closest('label')||e.closest('.dtf')?.parentElement);if(l)l.style.display=fr?'none':''});if(fr){oEl.closest('label').style.display='none';tEl.closest('label').style.display='none';hint.style.display='none';pyh.innerHTML='<div class="mtp ok">صيانة مجانية — لا تُحمَّل على المالك أو المستأجر ولا إيراد لها، وتُسجَّل مصروفاتها تكلفةً على كثيب. ما زال بإمكانك تسجيل اسم المستفيد أدناه.</div>';tEl.closest('label').style.display='';}else show()};
   const kEl=g('kind');if(kEl)kEl.addEventListener('change',()=>{frFx();const sel=document.querySelector('#frm select[data-ts="cat"]'),ci=g('cat');if(!sel)return;const L=mtCatsFor(kEl.value);sel.innerHTML=L.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('')+'<option value="__o">أخرى (اكتب يدويًا)</option>';sel.value=L[0];ci.value=L[0];ci.style.display='none'});
+  const pmEl=g('pmId');if(pmEl){const lab=pmEl.closest('label'),sh=()=>{if(lab)lab.style.display=g('kind').value==='free'?'':'none'};sh();g('kind').addEventListener('change',sh);
+    pmEl.addEventListener('change',()=>{const it=(S.db.pmp||[]).find(z=>z.id===pmEl.value);if(!it)return;pidEl.value=it.pid;uEl.value=it.place||'منطقة الخدمات';const d=g('desc');if(d&&!d.value.trim())d.value=it.name+' (صيانة دورية)';const sel=document.querySelector('#frm select[data-ts="cat"]'),ci=g('cat');if(sel&&ci){if([...sel.options].some(o=>o.value===it.name))sel.value=it.name;else{sel.value='__o';ci.style.display='';}ci.value=it.name}})}
   show();frFx();
   fill(false);
 }
@@ -107,7 +110,7 @@ function mtDlg(id){
 <h3>التكلفة ومن يتحملها</h3><div class="sum"><div><span>الإيراد قبل الضريبة</span><b>${fm(mtProf(x).rev)}</b></div><div><span>الضريبة (${mtVr()*100}%)</span><b>${fm(mtProf(x).vat)}</b></div><div><span>الإجمالي (شامل الضريبة)</span><b>${fm(mtCost(x))}</b></div><div><span>يتحملها</span><b>${esc(MT_PL[x.payer])}</b></div>${x.payer==='tenant'?`<div><span>المسدد</span><b>${fm(mtPaid(x))}</b></div><div><span>المتبقي على المستأجر</span><b>${fm(mtRem(x))}</b></div><div><span>الاستحقاق</span><b>${fs_(x.due)}</b></div>`:''}</div>
 ${note?`<p class="sub">${note}</p>`:''}
 ${x.payer==='tenant'?`<div class="acts"><button class="btn p" data-a="mtPay" data-i="${x.id}">+ تسجيل سداد من المستأجر</button></div>${pays.length?T([{h:'التاريخ',k:'d'},{h:'المبلغ',k:'n'},{h:'رقم القيد',k:'t'},{h:'ملاحظة',k:'t'},{h:'',k:'ac'}],pays.map(q=>({cells:[fs_(q.date),fm(q.amount),esc(q.sap)||'—',esc(q.note)||'—',`<button class="btn sm" data-a="mtRc" data-i="${x.id}" data-q="${esc(q.id)}">سند قبض</button> <button class="btn sm dng" data-a="mtPayDel" data-i="${x.id}" data-q="${esc(q.id)}">حذف</button>`]}))):'<div class="tw"><p class="empty">لا توجد دفعات مسجلة.</p></div>'}`:''}
-<div class="acts"><button class="btn" data-a="claimMt" data-i="${x.id}">مطالبة مالية</button><button class="btn" data-a="claimLog">سجل المطالبات</button></div>${mtProfit(x)}${mtQuotes(x)}${mtPhotos(x)}<h3>سجل المتابعة</h3><div class="row"><input id="mt_note" placeholder="أضف ملاحظة متابعة…" style="flex:1;min-width:200px"><button class="btn p" data-a="mtNote" data-i="${x.id}">إضافة</button></div>
+<div class="acts"><button class="btn" data-a="claimMt" data-i="${x.id}">مطالبة مالية</button><button class="btn" data-a="claimLog">سجل المطالبات</button></div>${pmChkHtml(x)}${mtProfit(x)}${mtQuotes(x)}${mtPhotos(x)}<h3>سجل المتابعة</h3><div class="row"><input id="mt_note" placeholder="أضف ملاحظة متابعة…" style="flex:1;min-width:200px"><button class="btn p" data-a="mtNote" data-i="${x.id}">إضافة</button></div>
 ${(x.notes||[]).length?`<ul class="mtl">${[...x.notes].reverse().map(n=>`<li><small>${esc(n.at)}</small> ${esc(n.text)}</li>`).join('')}</ul>`:'<p class="empty">لا توجد ملاحظات.</p>'}</div>`;
   if(!$('#stm').open)$('#stm').showModal();
   mtThumbs();
