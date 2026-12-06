@@ -3,9 +3,9 @@ const FU=()=>S.db.feeUnits||(S.db.feeUnits=[]);
 const MT=()=>S.db.mreq||(S.db.mreq=[]);
 const MT_ST=[['new','جديد'],['prog','قيد التنفيذ'],['wait','بانتظار الموافقة'],['done','مكتمل'],['cancel','ملغي']];
 const MT_STL=Object.fromEntries(MT_ST);
-const MT_PAYER=[['owner','المالك'],['tenant','المستأجر'],['warranty','ضمان']];
-const MT_PL={owner:'المالك',tenant:'المستأجر',warranty:'ضمان'};
-const MT_KIND=[['maint','صيانة'],['mod','صيانة تعديلات'],['clean','نظافة']];
+const MT_PAYER=[['owner','المالك'],['tenant','المستأجر'],['warranty','ضمان'],['free','مجانية (على كثيب)']];
+const MT_PL={owner:'المالك',tenant:'المستأجر',warranty:'ضمان',free:'مجانية (على كثيب)'};
+const MT_KIND=[['maint','صيانة'],['mod','صيانة تعديلات'],['clean','نظافة'],['free','صيانة مجانية']];
 const MT_REQ=[['tenant','المستأجر'],['owner','المالك'],['mgmt','الإدارة / جولة تفتيش']];
 const MT_CATS=['سباكة','كهرباء','تكييف','دهان','نجارة وأبواب','أجهزة وتجهيزات','عزل وتسربات','بلاط وأعمال مدنية','مصاعد','مكافحة حريق وسلامة','أمن وكاميرات','إنارة وأعمال خارجية','حدائق ومسابح','مكافحة حشرات','نظافة عامة','نظافة بعد الإخلاء','نظافة قبل التسليم','تنظيف مكيفات','تنظيف خزانات','أخرى'];
 const MT_PRIO=[['normal','عادي'],['urgent','عاجل']];
@@ -31,7 +31,7 @@ function mtCtx(pid,unit){
 }
 const mtLog=(x,t)=>{(x.notes=x.notes||[]).push({at:mtTime(),text:t})};
 const mtById=id=>MT().find(x=>x.id===id);
-const mtKindL=x=>x.kind==='clean'?'نظافة':x.kind==='mod'?'صيانة تعديلات':'صيانة';
+const mtKindL=x=>x.kind==='clean'?'نظافة':x.kind==='mod'?'صيانة تعديلات':x.kind==='free'?'صيانة مجانية':'صيانة';
 const MT_CATM=['سباكة','كهرباء','تكييف','دهان','نجارة وأبواب','أجهزة وتجهيزات','عزل وتسربات','بلاط وأعمال مدنية','إنارة وأعمال خارجية','حدائق ومسابح','مكافحة حشرات'],MT_CATC=['نظافة عامة','نظافة بعد الإخلاء','نظافة قبل التسليم','تنظيف مكيفات','تنظيف خزانات'],MT_CATD=['تعديلات متعددة (أعمال متنوعة)'];
 const mtCatsFor=k=>k==='clean'?MT_CATC:k==='mod'?MT_CATD:MT_CATM;
 function mtForm(id,pre){
@@ -49,7 +49,8 @@ function mtForm(id,pre){
     {k:'owner',l:'المالك'},{k:'tenant',l:'المستأجر',dl:[]},
     {k:'files',l:'المرفقات (صور قبل / بعد، عرض سعر، فاتورة…)',t:'files'}],
     onSave:o=>{
-      if(!o.pid||!P()[o.pid])return 'اختر المشروع';if(!o.unit)return 'أدخل رقم الوحدة';if(!mtUnits(o.pid).some(u=>normU(u)===normU(o.unit)))return 'رقم الوحدة غير موجود في المشروع المختار';if(!o.desc)return 'اكتب وصف الطلب';if(!nm(o.cat))return 'اختر التصنيف أو اكتبه يدويًا (أخرى)';
+      if(!o.pid||!P()[o.pid])return 'اختر المشروع';if(!o.unit)return 'أدخل رقم الوحدة';if(!mtUnits(o.pid).some(u=>normU(u)===normU(o.unit)))return 'رقم الوحدة غير موجود في المشروع المختار';if(o.kind==='free'){o.payer='free';o.cost=0;o.due=''}else if(o.payer==='free')o.payer='owner';
+      if(!o.desc)return 'اكتب وصف الطلب';if(!nm(o.cat))return 'اختر التصنيف أو اكتبه يدويًا (أخرى)';
       if(o.payer==='tenant'&&!nm(o.tenant))return 'المتحمل مستأجر ولكن لا يوجد اسم مستأجر لهذه الوحدة — اكتب اسم المستأجر أو غيّر من يتحمل التكلفة';
       if(o.payer==='owner'&&!nm(o.owner))return 'المتحمل مالك ولكن لا يوجد اسم مالك لهذه الوحدة — اكتب اسم المالك';
       if(!o.status)o.status='new';
@@ -79,15 +80,16 @@ function mtFormWire(isNew){
   const onU=()=>{const k=uEl.value.trim();if(mtUnits(pidEl.value).some(u=>normU(u)===normU(k)))fill(true)};
   uEl.addEventListener('change',onU);uEl.addEventListener('input',onU);
   let pyh=document.getElementById('mt_pyh');if(!pyh){pyh=document.createElement('div');pyh.id='mt_pyh';pyh.className='full';g('payer').closest('label').after(pyh)}
-  const show=()=>{const y=g('payer').value;oEl.closest('label').style.display=y==='owner'?'':'none';tEl.closest('label').style.display=y==='tenant'?'':'none';hint.style.display=y==='tenant'?'':'none';
+  const show=()=>{const y=g('payer').value;if(y==='free'){tEl.closest('label').style.display='';oEl.closest('label').style.display='none';hint.style.display='none';return}oEl.closest('label').style.display=y==='owner'?'':'none';tEl.closest('label').style.display=y==='tenant'?'':'none';hint.style.display=y==='tenant'?'':'none';
     const dl_=g('due');if(dl_)(dl_.closest('label')||dl_.closest('.dtf')?.parentElement||dl_).style.display=y==='tenant'?'':'none';
     const nmv=y==='tenant'?tEl.value.trim():y==='owner'?oEl.value.trim():'';
     pyh.innerHTML=y==='warranty'?'<div class="mtp ok">المتحمل: <b>ضمان</b> — تتحمله الشركة المالكة للمشروع ولا يُخصم من المالك أو المستأجر.</div>'
       :nmv?`<div class="mtp ok">${y==='tenant'?'المستأجر':'المالك'} المتحمل للتكلفة: <b>${esc(nmv)}</b></div>`
       :`<div class="admsg"><span class="ai">!</span><div><b>تنبيه — ${uEl.value.trim()?'لا يوجد '+(y==='tenant'?'مستأجر ساري':'مالك مسجّل')+' لهذه الوحدة':'اختر الوحدة أولًا ليظهر اسم '+(y==='tenant'?'المستأجر':'المالك')}</b><br>${uEl.value.trim()?'اكتب الاسم يدويًا في خانة '+(y==='tenant'?'المستأجر':'المالك')+' أسفل النموذج، أو غيّر «من يتحمل التكلفة».':''}</div></div>`};
   g('payer').addEventListener('change',show);oEl.addEventListener('input',show);tEl.addEventListener('input',show);uEl.addEventListener('change',()=>setTimeout(show,0));uEl.addEventListener('input',()=>setTimeout(show,0));pidEl.addEventListener('change',()=>setTimeout(show,0));
-  const kEl=g('kind');if(kEl)kEl.addEventListener('change',()=>{const sel=document.querySelector('#frm select[data-ts="cat"]'),ci=g('cat');if(!sel)return;const L=mtCatsFor(kEl.value);sel.innerHTML=L.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('')+'<option value="__o">أخرى (اكتب يدويًا)</option>';sel.value=L[0];ci.value=L[0];ci.style.display='none'});
-  show();
+  const frFx=()=>{const fr=g('kind').value==='free',py=g('payer'),op=[...py.options].find(o=>o.value==='free');if(op)op.hidden=!fr;if(fr)py.value='free';else if(py.value==='free')py.value='owner';['payer','cost','due'].forEach(i=>{const e=g(i);const l=e&&(e.closest('label')||e.closest('.dtf')?.parentElement);if(l)l.style.display=fr?'none':''});if(fr){oEl.closest('label').style.display='none';tEl.closest('label').style.display='none';hint.style.display='none';pyh.innerHTML='<div class="mtp ok">صيانة مجانية — لا تُحمَّل على المالك أو المستأجر ولا إيراد لها، وتُسجَّل مصروفاتها تكلفةً على كثيب. ما زال بإمكانك تسجيل اسم المستفيد أدناه.</div>';tEl.closest('label').style.display='';}else show()};
+  const kEl=g('kind');if(kEl)kEl.addEventListener('change',()=>{frFx();const sel=document.querySelector('#frm select[data-ts="cat"]'),ci=g('cat');if(!sel)return;const L=mtCatsFor(kEl.value);sel.innerHTML=L.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('')+'<option value="__o">أخرى (اكتب يدويًا)</option>';sel.value=L[0];ci.value=L[0];ci.style.display='none'});
+  show();frFx();
   fill(false);
 }
 function mtDlg(id){
@@ -95,7 +97,7 @@ function mtDlg(id){
   const p=P()[x.pid]||{name:''},pays=[...(x.pays||[])].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   const k=(l,v)=>`<div><span>${l}</span><b>${v||'—'}</b></div>`;
   const note=x.payer==='owner'?(x.status==='done'?'تُخصم من كشف حساب المالك (الطلب مكتمل).':'ستُخصم من كشف حساب المالك عند اكتمال الطلب.')
-    :x.payer==='warranty'?'طلب على الضمان — تتحمله الشركة المالكة للمشروع ولا يُخصم من المالك أو المستأجر.':'';
+    :x.payer==='free'?'صيانة مجانية — لا إيراد لها ولا تُحمَّل على المالك أو المستأجر؛ المصروفات المسجلة أدناه تكلفة على كثيب.':x.payer==='warranty'?'طلب على الضمان — تتحمله الشركة المالكة للمشروع ولا يُخصم من المالك أو المستأجر.':'';
   const chip=x.status==='done'?'ok':x.status==='cancel'?'':x.prio==='urgent'?'late':'warn';
   $('#stm').innerHTML=`<div class="dh"><div><h2>طلب ${mtKindL(x)} رقم ${x.no} — وحدة ${esc(x.unit)}</h2><p>${esc(p.name)} · ${esc(x.cat||mtKindL(x))} · <span class="ch ${chip}">${MT_STL[x.status]}</span>${x.prio==='urgent'?' <span class="ch late">عاجل</span>':''}</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div>
 <div class="db"><div class="acts"><button class="btn p" data-a="mtEdit" data-i="${x.id}">تعديل الطلب</button>${apprMode('mt_close')&&!['done','cancel'].includes(x.status)?`<button class="btn p" data-a="mtClose" data-i="${x.id}">طلب إقفال</button>`:''}<button class="btn" data-a="mtWa" data-i="${x.id}">إرسال للفني عبر واتساب</button><button class="btn" data-a="mtAtt" data-i="${x.id}">المرفقات${(x.files||[]).length?' ('+x.files.length+')':''}</button><button class="btn dng" data-a="mtDel" data-i="${x.id}">حذف</button></div>

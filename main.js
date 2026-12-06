@@ -17,6 +17,7 @@ const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.ge
 function backup(tag){
   if(!exists(dataFile()))return null;
   const f=path.join(bdir(),`rent-${stamp()}${tag?'-'+tag:''}.json`);fs.copyFileSync(dataFile(),f);lastBackup=Date.now();
+  try{const ex=readCfg().extraBackup;if(ex&&exists(ex)){fs.copyFileSync(f,path.join(ex,path.basename(f)));const ls=fs.readdirSync(ex).filter(n=>/^rent-.*\.json$/.test(n)).sort();while(ls.length>45)fs.unlinkSync(path.join(ex,ls.shift()))}}catch(e){}
   const all=fs.readdirSync(bdir()).filter(n=>/^rent-.*\.json$/.test(n)).sort();
   // لا نحذف نسخ ما قبل الاستيراد/الاستعادة تلقائيًا إلا إذا زادت كثيرًا
   const wk=all.filter(n=>/-weekly\.json$/.test(n));while(wk.length>12)fs.unlinkSync(path.join(bdir(),wk.shift()));
@@ -73,6 +74,8 @@ if(!lock)app.quit();else{
     ipcMain.handle('data:load',()=>load());
     ipcMain.handle('data:save',(_e,d)=>save(d));
     ipcMain.on('data:saveSync',(e,d)=>{try{save(d);e.returnValue=true}catch{e.returnValue=false}});
+    ipcMain.handle('backup:extra',async(_e,mode)=>{const c=readCfg();if(mode==='get')return c.extraBackup||'';if(mode==='clear'){delete c.extraBackup;fs.writeFileSync(cfgPath,JSON.stringify(c));return ''}
+      const r=await dialog.showOpenDialog(win,{title:'اختر مجلد النسخ الاحتياطي الإضافي (مثل OneDrive أو فلاش)',properties:['openDirectory','createDirectory']});if(r.canceled)return null;c.extraBackup=r.filePaths[0];fs.writeFileSync(cfgPath,JSON.stringify(c));backup('manual');return c.extraBackup});
     ipcMain.handle('backup:now',()=>backup('manual'));
     ipcMain.handle('backup:pre',(_e,tag)=>backup(tag));
     ipcMain.handle('backup:list',()=>fs.readdirSync(bdir()).filter(n=>/\.json$/.test(n)).sort().reverse().slice(0,60).map(n=>({name:n,size:fs.statSync(path.join(bdir(),n)).size,time:fs.statSync(path.join(bdir(),n)).mtimeMs})));
@@ -99,7 +102,7 @@ if(!lock)app.quit();else{
       fs.mkdirSync(path.join(nd,'backups'),{recursive:true});
       if(!exists(path.join(nd,FILE))&&exists(dataFile()))fs.copyFileSync(dataFile(),path.join(nd,FILE));
       try{const oa=path.join(dataDir,'attachments'),na=path.join(nd,'attachments');if(exists(oa)&&!exists(na))fs.cpSync(oa,na,{recursive:true})}catch{}
-      fs.writeFileSync(cfgPath,JSON.stringify({dataDir:nd}));dataDir=nd;return nd;
+      fs.writeFileSync(cfgPath,JSON.stringify({...readCfg(),dataDir:nd}));dataDir=nd;return nd;
     });
     ipcMain.handle('file:open',async(_e,filters)=>{
       const r=await dialog.showOpenDialog(win,{properties:['openFile'],filters});

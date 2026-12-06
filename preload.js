@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('native',{
   save:d=>ipc.invoke('data:save',d),
   saveSync:d=>ipc.sendSync('data:saveSync',d),
   backupNow:()=>ipc.invoke('backup:now'),
+  backupExtra:m=>ipc.invoke('backup:extra',m),
   backupPre:t=>ipc.invoke('backup:pre',t),
   backups:()=>ipc.invoke('backup:list'),
   readBackup:n=>ipc.invoke('backup:read',n),

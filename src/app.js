@@ -196,6 +196,7 @@ function render(){
   v.innerHTML=(VF[S.view]||vDash)(S.view==='ext'?allX.filter(x=>x.ext):all);
   if(kf){const el=document.getElementById(kf);if(el&&el.matches('input[type=search]')){el.focus();const l=el.value.length;try{el.setSelectionRange(l,l)}catch{}}}
   if(S.cur&&$('#det').open)fillDet();
+  if(S.view==='settings'&&native.backupExtra)native.backupExtra('get').then(d=>{const e=$('#bkxdir');if(e)e.textContent=d||'غير مفعّل'}).catch(()=>{});
   if(S.view==='settings')native.getIcon().then(u=>{if(u&&$('#iconprev'))$('#iconprev').src=u}).catch(()=>{});
 }
 Object.assign(VF,{ended:vEnded,dash:vDash,avail:vAvail,contracts:vContracts,due:vDues,flow:vFlow,renew:vRenew,props:vProps,owners:vOwners,settings:vSettings});
@@ -767,7 +768,7 @@ function vSettings(){
 <div class="card" data-t="g"><h3>طريقة احتساب العقود التي تزيد مدتها عن سنة</h3><div class="row"><label>قيمة الإيجار تمثل <select id="mode"><option value="total"${MODE()==='total'?' selected':''}>إجمالي قيمة العقد</option><option value="annual"${MODE()==='annual'?' selected':''}>إيجار سنة واحدة</option></select></label></div></div>
 <div class="card" data-t="g"><h3>الإعدادات المالية</h3><div class="row"><label>ضريبة القيمة المضافة % <input type="number" id="set_vat" step="0.01" value="${esc(S.db.settings.vat)}" style="width:90px"></label><label>اسم المشغّل <input id="set_op" value="${esc(S.db.settings.operator)}" style="min-width:260px"></label></div></div>
 <div class="card" data-t="d"><h3>النسخ الاحتياطي</h3><p>تؤخذ نسخة تلقائية كل 24 ساعة عند الحفظ، ونسخة قبل كل استيراد أو استعادة.</p>
-<div class="row"><button class="btn p" data-a="bkNow">نسخة احتياطية الآن</button><button class="btn" data-a="bkList">استعادة من نسخة سابقة</button></div><div id="bklist"></div></div>
+<div class="row"><button class="btn p" data-a="bkNow">نسخة احتياطية الآن</button><button class="btn" data-a="bkList">استعادة من نسخة سابقة</button></div><p class="sub" style="margin-top:10px"><b>نسخة إضافية في مكان آخر:</b> اختر مجلدًا خارج الجهاز الحالي (OneDrive أو Google Drive أو فلاش) وتُنسخ إليه كل نسخة احتياطية تلقائيًا (آخر 45 نسخة)، لحمايتك من تلف الجهاز.</p><div class="row"><span id="bkxdir" class="ch">…</span><button class="btn" data-a="bkxSet">اختيار المجلد…</button><button class="btn" data-a="bkxClr">إيقاف</button></div><div id="bklist"></div></div>
 <div class="card" data-t="g"><h3>أيقونة التطبيق (سطح المكتب وشريط المهام)</h3><p>الأيقونة الافتراضية هي شعار كثيب. يمكنك رفع صورة أخرى (PNG أو JPG، يفضَّل مربعة وبحجم 256 بكسل فأكثر). قد يحتاج ويندوز لبضع ثوانٍ أو لإعادة تحميل سطح المكتب (F5) ليُظهر الأيقونة الجديدة.</p>
 <div class="row"><img id="iconprev" alt="" style="width:56px;height:56px;border:1px solid var(--line);border-radius:10px;object-fit:contain;background:#fff" src="assets/logo.svg"><button class="btn p" data-a="icoSet">رفع صورة الأيقونة…</button><button class="btn" data-a="icoReset">استعادة شعار كثيب</button></div></div>
 ${auditCard().replace('<div class="card">','<div class="card" data-t="d">')}
@@ -881,6 +882,8 @@ const act={
   setTab:b=>{S.setTab=b.dataset.t;render()},
   expX:()=>saveWb('rent-contracts-export.xlsx',buildWorkbook(XLSX,P(),MODE(),TODAY)),
   tpl:async()=>{const f=await native.saveTemplate();if(f)toast('تم حفظ القالب')},
+  bkxSet:async()=>{const d=await native.backupExtra('set');if(d){toast('سيُنسخ كل نسخ احتياطي أيضًا إلى: '+d);const e=$('#bkxdir');if(e)e.textContent=d}},
+  bkxClr:async()=>{await native.backupExtra('clear');const e=$('#bkxdir');if(e)e.textContent='غير مفعّل';toast('أُوقفت النسخة الإضافية')},
   bkNow:async()=>{await flush();const f=await native.backupNow();toast(f?'تم إنشاء نسخة احتياطية':'لا توجد بيانات بعد')},
   bkList:async()=>{const l=await native.backups();$('#bklist').innerHTML=l.length?'<div class="tw it" style="margin-top:8px;max-height:260px"><table><tbody>'+l.map(b=>`<tr><td class="n">${esc(b.name)}</td><td class="n">${Math.round(b.size/1024)} KB</td><td class="ac"><button class="btn sm" data-a="restore" data-n="${esc(b.name)}">استعادة</button></td></tr>`).join('')+'</tbody></table></div>':'<p>لا توجد نسخ.</p>'},
   restore:b=>arm(b,async()=>{await flush();await native.backupPre('restore');try{const d=await native.readBackup(b.dataset.n);normalize(d);S.db=d;persist();auNote('استعادة نسخة احتياطية: '+b.dataset.n);persist();render();toast('تمت الاستعادة')}catch{toast('تعذّرت الاستعادة')}}),
