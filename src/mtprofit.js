@@ -18,7 +18,7 @@ function mtProfit(x){
   return `<h3>${fr?'تكلفة الصيانة المجانية':'المصروفات والربحية'}</h3><p class="sub">سجّل المصروفات على مدار تنفيذ الطلب (حتى بعد التسليم)، ثم قدّم طلب الإقفال عند اكتمال الطلب وتسليمه.</p>${warn}${ovw}
 ${sumH}
 ${L.length?`<p class="sub">إجمالي فواتير المصروفات ${fm(p.exTot)} — منها ضريبة مستردة ${fm(p.exVat)} لا تدخل في المصروف.</p>`:''}
-${ro?'':`<div class="acts"><button class="btn p" data-a="mtExAdd" data-i="${x.id}">+ إضافة مصروف / مشتريات</button>${!L.length&&!x.expOk?`<button class="btn" data-a="mtExOk" data-i="${x.id}">تأكيد: لا توجد مصروفات</button>`:''}${x.expOk&&!L.length?`<span class="ch ok">أُكِّد: لا مصروفات</span>`:''}</div>`}
+${ro?'':`<div class="acts"><button class="btn p" data-a="mtExAdd" data-i="${x.id}">+ إضافة مصروف / مشتريات</button><button class="btn" data-a="stkOutMt" data-i="${x.id}">صرف من المخزون</button>${!L.length&&!x.expOk?`<button class="btn" data-a="mtExOk" data-i="${x.id}">تأكيد: لا توجد مصروفات</button>`:''}${x.expOk&&!L.length?`<span class="ch ok">أُكِّد: لا مصروفات</span>`:''}</div>`}
 ${L.length?T([{h:'التاريخ',k:'d'},{h:'البيان',k:'t'},{h:'المورد / الفني',k:'t'},{h:'الإجمالي (شامل الضريبة)',k:'n'},{h:'الضريبة',k:'t'},{h:'صافي المصروف',k:'n'},{h:'مرفق',k:'t'},{h:'',k:'ac'}],L.map(e=>({cells:[fs_(e.date),esc(e.desc)+(e.cat?'<br><small>'+esc(e.cat)+'</small>':''),esc(e.supplier)||'—',fm(e.total),e.vatRec==='1'?'<span class="ch ok">مستردة</span>':'<span class="ch">غير مستردة</span>',fm(mtExNet(e,p.vr)),(e.files||[]).length?'📎 '+e.files.length:'—',ro?'':`<button class="btn sm" data-a="mtExEdit" data-i="${x.id}" data-e="${esc(e.id)}">تعديل</button> <button class="btn sm dng" data-a="mtExDel" data-i="${x.id}" data-e="${esc(e.id)}">حذف</button>`]}))):''}`;
 }
 const MT_EXCATS=['مواد وقطع غيار','عمالة وأجور','نقل','مقاول من الباطن','أدوات ومعدات','أخرى'];
@@ -35,6 +35,6 @@ function mtExpForm(id,eid){
       if(!ex)(x.exp=x.exp||[]).push(r);x.expOk=false;mtLog(x,(ex?'عُدّل':'أُضيف')+' مصروف: '+r.desc+' — '+fm(r.total));mtRefresh();{const pp=mtProf(x);toast(x.kind!=='free'&&pp.rev>0&&pp.exNet>pp.rev+0.005?'تنبيه: المصروفات تجاوزت قيمة الطلب — الطلب الآن خاسر بمقدار '+fm(-pp.profit):x.kind!=='free'&&pp.rev>0&&pp.exNet>=pp.rev*0.9?'تنبيه: المصروفات اقتربت من قيمة الطلب (هامش '+fm(pp.profit)+')':'تم حفظ المصروف')}}});
 }
 Object.assign(act,{
-  mtExAdd:b=>mtExpForm(b.dataset.i),mtExEdit:b=>mtExpForm(b.dataset.i,b.dataset.e),
-  mtExDel:b=>arm(b,()=>{const x=mtById(b.dataset.i);if(!x)return;const e=mtExp(x).find(z=>z.id===b.dataset.e);x.exp=mtExp(x).filter(z=>z.id!==b.dataset.e);if(e)mtLog(x,'حُذف مصروف: '+e.desc);mtRefresh()}),
+  mtExAdd:b=>mtExpForm(b.dataset.i),mtExEdit:b=>{const x=mtById(b.dataset.i),e=x&&mtExp(x).find(z=>z.id===b.dataset.e);if(e&&e.stk)return toast('هذا مصروف مصروف من المخزون — احذفه وأعد الصرف بالكمية الصحيحة');mtExpForm(b.dataset.i,b.dataset.e)},
+  mtExDel:b=>arm(b,()=>{const x=mtById(b.dataset.i);if(!x)return;const e=mtExp(x).find(z=>z.id===b.dataset.e);x.exp=mtExp(x).filter(z=>z.id!==b.dataset.e);if(e&&e.stk)S.db.stkm=(S.db.stkm||[]).filter(z=>z.id!==e.stk);if(e)mtLog(x,'حُذف مصروف: '+e.desc+(e.stk?' (أُعيد للمخزون)':''));mtRefresh()}),
   mtExOk:b=>{const x=mtById(b.dataset.i);if(!x)return;x.expOk=true;mtLog(x,'تأكيد: لا توجد مصروفات لهذا الطلب');mtRefresh()}});
