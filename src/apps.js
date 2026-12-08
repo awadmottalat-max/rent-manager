@@ -2,10 +2,10 @@
 /* التطبيقات الداخلية: إيجار · صيانة · خدمات · إدارة
    تقسيم في العرض فقط — البيانات واحدة ومترابطة، وكل تطبيق مربوط بدور المستخدم وسلسلة الموافقات. */
 const APPS=[
- {k:'rent',l:'إيجار',d:'العقود والتحصيل والملاك والمشاريع',ic:'building-2',views:['contracts','avail','renew','alerts','coll','ext','ended','due','flow','kpi','people','tenants','agr','props','owners','inv','fin'],kinds:['contract','rent_pay','fee_pay','agreement','analysis'],rep:['ov','owner','tenant','mc','tab'],reps:['pay','age','proj','own','ded','units']},
+ {k:'rent',l:'إيجار',d:'العقود والتحصيل والملاك والمشاريع',ic:'building-2',views:['contracts','avail','renew','alerts','coll','ext','ended','due','dueproj','flow','kpi','people','tenants','agr','props','owners','inv','fin'],kinds:['contract','rent_pay','fee_pay','agreement','analysis'],rep:['ov','owner','tenant','mc','tab'],reps:['pay','age','proj','own','ded','units']},
  {k:'svc',l:'خدمات',d:'رسوم الخدمات ورسوم المياه — كلٌّ على حدة',ic:'droplets',views:['svc','wat','fee'],kinds:['svc_pay','other_pay'],rep:['sv','wt'],reps:[]},
- {k:'maint',l:'صيانة',d:'الصيانة والنظافة وعروض الأسعار',ic:'wrench',views:['quote','maint','pmplan'],kinds:['mt_quote','mt_close','mt_pay'],rep:['mt'],reps:[]},
- {k:'stock',l:'مخزون',d:'قطع الغيار والمواد — لكل مشروع مخزونه',ic:'package',views:['stk','stkmv'],kinds:[],rep:[],reps:[]},
+ {k:'maint',l:'صيانة',d:'الصيانة والنظافة وعروض الأسعار',ic:'wrench',views:['quote','maint','pmplan','mtkpi'],kinds:['mt_quote','mt_close','mt_pay'],rep:['mt'],reps:[]},
+ {k:'stock',l:'مخزون',d:'قطع الغيار والمواد — لكل مشروع مخزونه',ic:'package',views:['stk','stkmv','stkbuy'],kinds:[],rep:[],reps:[]},
  {k:'admin',l:'إدارة',d:'الموافقات والإعدادات وسجل التعديلات',ic:'shield-check',views:['audit','settings'],kinds:null,rep:['ov','owner','tenant','mc','tab','mt','sv','wt'],reps:['pay','age','proj','own','ded','units']}
 ];
 const APP_SHARED=['rep','approvals','help'];
@@ -30,7 +30,7 @@ const appVisible=k=>appItems(k).all.length>0;
 const appKindOk=kind=>{const A=curApp();return !A||A.kinds===null||A.kinds.includes(kind)};
 const appPend=k=>{try{const A=appBy(k);return(typeof apPendingMe==='function'?apPendingMe():[]).filter(r=>A.kinds===null||A.kinds.includes(r.kind)).length}catch{return 0}};
 const VLAB=Object.fromEntries(VIEWS);VLAB.svc='رسوم الخدمات';VLAB.wat='رسوم المياه';
-const VICO={dash:'layout-dashboard',alerts:'bell-ring',avail:'key-round',contracts:'file-text',ext:'building',ended:'file-x',due:'wallet',flow:'trending-up',renew:'refresh-cw',props:'building-2',owners:'user-round',tenants:'users',agr:'handshake',fin:'chart-pie',maint:'wrench',quote:'file-text',pmplan:'calendar-clock',stk:'package',stkmv:'arrow-left-right',svc:'receipt',inv:'clipboard-list',rep:'chart-column',approvals:'badge-check',audit:'history',help:'circle-help',settings:'settings'};
+const VICO={dash:'layout-dashboard',alerts:'bell-ring',avail:'key-round',contracts:'file-text',ext:'building',ended:'file-x',due:'wallet',flow:'trending-up',renew:'refresh-cw',props:'building-2',owners:'user-round',tenants:'users',agr:'handshake',fin:'chart-pie',maint:'wrench',quote:'file-text',pmplan:'calendar-clock',stk:'package',stkmv:'arrow-left-right',stkbuy:'shopping-cart',dueproj:'layers',mtkpi:'gauge',svc:'receipt',inv:'clipboard-list',rep:'chart-column',approvals:'badge-check',audit:'history',help:'circle-help',settings:'settings'};
 const luIco=(n,c)=>`<svg class="ic ${c||''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LU[n]||''}</svg>`;
 {const old=ico;ico=(k,c)=>LU[k]?luIco(k,c):old(k,c)}
 function appOpen(k){
