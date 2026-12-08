@@ -860,3 +860,4 @@ dialog::backdrop{background:#0e1a3a66;backdrop-filter:blur(2px)}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gld);box-shadow:0 0 0 3px #b8935a2e}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#b9c7de;border-radius:8px}::-webkit-scrollbar-thumb:hover{background:var(--gld)}
 @media print{.bar2{display:none}}
+.bar2 .xgrp{margin-inline-start:auto;display:inline-flex;gap:6px}.bar2 .btn:last-child{margin-inline-start:0}.bar2 .xgrp+.btn{margin-inline-start:0}

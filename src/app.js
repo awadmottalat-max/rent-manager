@@ -185,6 +185,19 @@ function renderNav(all){
   const bd={coll:(()=>{const n=typeof coBadge==='function'?coBadge():0;return n?`<span class="bd">${n}</span>`:''})(),approvals:(()=>{const n=typeof apPendingMe==='function'?apPendingMe().length:0;return n?`<span class="bd">${n}</span>`:''})(),stk:(()=>{const n=typeof stkLow==='function'?stkLow().length:0;return n?`<span class="bd">${n}</span>`:''})(),pmplan:(()=>{const n=typeof pmDue==='function'?pmDue().length:0;return n?`<span class="bd">${n}</span>`:''})(),svc:(()=>{const n=(S.db.svc||[]).filter(x=>typeof svLate==='function'&&svLate(x)&&svDom(x)==='svc').length;return n?`<span class="bd">${n}</span>`:''})(),wat:(()=>{const n=(S.db.svc||[]).filter(x=>typeof svLate==='function'&&svLate(x)&&svDom(x)==='wat').length;return n?`<span class="bd">${n}</span>`:''})(),maint:(()=>{const n=(S.db.mreq||[]).filter(x=>x.status==='new'||x.status==='wait').length;return n?`<span class="bd">${n}</span>`:''})(),ext:(()=>{const n=rows().filter(x=>x.ext&&x.f.late_n).length;return n?`<span class="bd">${n}</span>`:''})(),alerts:(()=>{const n=typeof alertCount==='function'?alertCount(all):0;return n?`<span class="bd">${n}</span>`:''})(),ended:pendN?`<span class="bd">${pendN}</span>`:'',due:late?`<span class="bd">${late}</span>`:'',renew:ren?`<span class="bd">${ren}</span>`:''};
   $('#nav').innerHTML=navHtml(bd)+(S.cl&&S.cl.on?`${clWho()}<button data-a="clLogout" class="lo" title="${esc(S.cl.email||'')}"><span>تسجيل الخروج</span></button>`:'');
 }
+/* توحيد شريط الأدوات في كل الشاشات: صف الفلاتر والبحث، ثم صف الأزرار (إضافة/إجراءات) والطباعة في آخره */
+function uniBars(v){
+  for(const b of [...v.children]){
+    if(!b.classList||!b.classList.contains('bar')||b.classList.contains('bar2'))continue;
+    const bt=[...b.children].filter(c=>(c.matches('button.btn,.xgrp,.seg')));
+    if(!bt.length)continue;
+    const rest=b.children.length-bt.length;
+    if(!rest){b.classList.add('bar2');continue}
+    const r=document.createElement('div');r.className='bar bar2';
+    bt.sort((x,y)=>(x.classList.contains('xgrp')?1:0)-(y.classList.contains('xgrp')?1:0)||(y.classList.contains('seg')?1:0)-(x.classList.contains('seg')?1:0));
+    bt.forEach(c=>r.appendChild(c));b.after(r);
+  }
+}
 function render(){
   if(S.cl&&S.cl.on&&S.cl.role&&S.ap&&!S.ap.applying&&typeof clIsRO==='function')S.cl.ro=clIsRO(S.cl.role);
   if(!navOk(S.view)&&S.view!=='dash'){const f=VIEWS.find(([k])=>navOk(k)&&k!=='dash');S.view=f?f[0]:'dash'}
@@ -194,6 +207,7 @@ function render(){
   const v=$('#view'),kf=document.activeElement&&document.activeElement.id;
   S.pm=null;
   v.innerHTML=(VF[S.view]||vDash)(S.view==='ext'?allX.filter(x=>x.ext):all);
+  uniBars(v);
   if(kf){const el=document.getElementById(kf);if(el&&el.matches('input[type=search]')){el.focus();const l=el.value.length;try{el.setSelectionRange(l,l)}catch{}}}
   if(S.cur&&$('#det').open)fillDet();
   if(S.view==='settings'&&native.backupExtra)native.backupExtra('get').then(d=>{const e=$('#bkxdir');if(e)e.textContent=d||'غير مفعّل'}).catch(()=>{});
