@@ -1447,6 +1447,7 @@ window.I18N_EN={
 "المتبقي للمالك": "Remaining for the owner",
 "الرسوم والاستقطاعات والضريبة": "Fees, deductions and VAT",
 "تحليل إيجار وحدة سكنية": "Residential unit rent analysis",
+"تحليل إيجار وحدة تجارية": "Commercial unit rent analysis",
   "مسح التحديد":"Clear selection",
   "بحث…":"Search…",
   "المبلغ الذي أودعه المستأجر":"Amount deposited by tenant",

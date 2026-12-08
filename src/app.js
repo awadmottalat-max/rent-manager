@@ -314,6 +314,8 @@ function attSummary(c){
   const n=g.reduce((s,x)=>s+x[1].length,0);
   return `<div class="attbar"><button class="btn sm p" data-a="conAtt">+ إدارة مرفقات العقد</button><small>${n?n+' مرفق':'لا توجد مرفقات'}</small></div>`+(n?g.filter(x=>x[1].length).map(([l,L])=>`<div class="attbar"><b style="min-width:70px">${l}</b><div class="achs">${L.map(f=>`<span class="ach"><button type="button" class="al" data-a="attOpen" data-f="${esc(f.f)}">📎 ${esc(f.name)} <small>${fsz(f.size||0)}</small></button></span>`).join('')}</div></div>`).join(''):'');
 }
+/* تفصيل قيمة العقد التجاري: قبل الضريبة / الضريبة / الإجمالي */
+function comBox(r){const g=Number(r.total)||0,rt=VATP(),nt=r2(g/(1+rt/100));return `<div class="sum"><div><span>تصنيف العقد</span><b>تجاري</b></div><div><span>قيمة العقد قبل الضريبة</span><b>${fm(nt)}</b></div><div><span>الضريبة (${rt}%)</span><b>${fm(r2(g-nt))}</b></div><div><span>إجمالي العقد شامل الضريبة</span><b>${fm(g)}</b></div></div>`}
 function fillDet(){
   const x=curX();if(!x){$('#det').close();return}
   const{c,r,pn}=x;
@@ -324,7 +326,7 @@ ${c.exit?`<p class="warnbox"><button class="btn sm" style="float:left" data-a="e
 <div class="acts">${(S.cl&&S.cl.ro)?'':'<button class="btn" data-a="edit">تعديل بيانات العقد</button>'}<button class="btn" data-a="renewC">تجديد العقد</button>${(S.cl&&S.cl.ro)?'':`${r.st==='منتهي'&&endState(x.pid,c)==='pend'?`<button class="btn dng" data-a="endExit" data-p="${esc(x.pid)}" data-c="${esc(c.id)}">انتهاء الإيجار (خروج المستأجر)</button>`:''}${!c.exit&&(r.st==='ساري'||r.st==='لم يبدأ')?`<button class="btn dng" data-a="endExit" data-p="${esc(x.pid)}" data-c="${esc(c.id)}">إنهاء العقد</button>`:''}${c.exit?`<button class="btn" data-a="endUndo" data-p="${esc(x.pid)}" data-c="${esc(c.id)}">إلغاء الإنهاء</button>`:''}`}<button class="btn p" data-a="print" data-k="contract">طباعة ملف العقد</button><button class="btn" data-a="pdf" data-k="contract">حفظ PDF</button>${(S.cl&&S.cl.ro)?'':'<button class="btn dng" data-a="delC">حذف العقد</button>'}</div>
 ${leaseFeeMissing(x.pid,c)?LFEE_MSG(x.pid,c.unit).replace('تذكير إداري:','تذكير إداري — لا توجد رسوم عقد إيجار مسجلة لهذا العقد الجديد/المجدد:'):''}<h3>بيانات العقد</h3>${infoGrid(x)}${c.notes?`<p style="margin:6px 0;font-size:13.5px"><b>ملاحظات:</b> ${esc(c.notes)}</p>`:''}
 ${(c.oldDates||[]).length?`<small>تواريخ مسجلة سابقًا: ${c.oldDates.map(d=>'<bdi>'+esc(d)+'</bdi>').join('، ')}</small>`:''}
-${x.ext?extFeeDetail(x):''}<h3>${x.ext?'جدول أقساط الإيجار (للمتابعة فقط)':'جدول الأقساط'}</h3>${r.inst.length?(x.ext?extInstTable(x):instTable(x)):'<p class="empty">يظهر الجدول بعد استكمال القيمة والتواريخ وعدد الأقساط.</p>'}
+${x.ext?extFeeDetail(x):''}${c.usage==='com'?comBox(r):''}<h3>${x.ext?'جدول أقساط الإيجار (للمتابعة فقط)':'جدول الأقساط'}</h3>${r.inst.length?(x.ext?extInstTable(x):instTable(x)):'<p class="empty">يظهر الجدول بعد استكمال القيمة والتواريخ وعدد الأقساط.</p>'}
 <h3>المرفقات</h3>${attSummary(c)}
 ${x.ext?'':`<h3>الدفعات المسجلة</h3>
 <div class="acts"><button class="btn p" data-a="addPay" data-v="${r.next?r.next.due:''}">+ تسجيل دفعة</button><button class="btn" data-a="claimRent">مطالبة مالية للمستأجر</button><button class="btn" data-a="claimLog">سجل المطالبات</button></div>

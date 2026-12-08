@@ -63,14 +63,14 @@ function leaseDoc(x){
   const s=pd(c.start),prev=(p.contracts||[]).some(o=>o!==c&&normU(o.unit)===normU(c.unit)&&((pd(o.end)||0)<(s||0)||(pd(o.start)||0)<(s||0)));
   const idx=(p.contracts||[]).filter(o=>normU(o.unit)===normU(c.unit)).sort((a,b)=>(pd(a.start)||0)-(pd(b.start)||0)).indexOf(c)+1;
   const inNo=(p.no?p.no+'-':'')+c.unit+(idx>1?'/'+idx:'');
-  const rate=Number(c.vatRate)||0,vatf=Number(S.db.settings.vat)||0,n=v=>fm(v),num=v=>Number(v)||0;
-  let pool=num(r.paid),lateG=0;const paidG=num(r.paid),rentT=num(r.total),rentVat=r2(rentT*rate/100),grossT=r2(rentT+rentVat);
+  const com=c.usage==='com',rate=com?VATP():(Number(c.vatRate)||0),vatf=Number(S.db.settings.vat)||0,n=v=>fm(v),num=v=>Number(v)||0;
+  let pool=num(r.paid),lateG=0;const paidG=num(r.paid),split=a=>com?{net:r2(a/(1+rate/100)),tax:r2(a-a/(1+rate/100)),tot:r2(a)}:{net:a,tax:r2(a*rate/100),tot:r2(a+a*rate/100)},sp0=split(num(r.total)),rentT=sp0.net,rentVat=sp0.tax,grossT=sp0.tot;
   const fee=num(c.fee),feeVat=r2(fee*vatf/100),svc=num(c.svc),dep=num(c.deposit);
   const stT=r.st==='منتهي'?(c.exit?'مُنهى':'منتهٍ'):r.st;
   const now=new Date(),pdt=iso(todayNow())+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
-  const rows=r.inst.map(i=>{const tax=r2(i.amount*rate/100),tot=r2(i.amount+tax),pd_=Math.min(tot,r2(pool));pool=r2(pool-pd_);const rm=i.waived?0:Math.max(0,r2(tot-pd_));if(i.late)lateG=r2(lateG+rm);
+  const rows=r.inst.map(i=>{const sp=split(i.amount),tax=sp.tax,tot=sp.tot,pd_=Math.min(tot,r2(pool));pool=r2(pool-pd_);const rm=i.waived?0:Math.max(0,r2(tot-pd_));if(i.late)lateG=r2(lateG+rm);
     const stl=i.waived?'أُسقط':i.status==='paid'?'مسدد':i.late?'متأخر':i.status==='partial'?'مسدد جزئيًا':'قادم';
-    return `<tr><td>${i.n}</td><td>${i.date!=null?iso(i.date):'—'}</td><td>${n(i.amount)}</td><td>${rate?n(tax):'—'}</td><td>${n(tot)}</td><td>${n(pd_)}</td><td>${n(rm)}</td><td class="${i.late?'lt':''}">${stl}</td></tr>`}).join('');
+    return `<tr><td>${i.n}</td><td>${i.date!=null?iso(i.date):'—'}</td><td>${n(sp.net)}</td><td>${rate?n(tax):'—'}</td><td>${n(tot)}</td><td>${n(pd_)}</td><td>${n(rm)}</td><td class="${i.late?'lt':''}">${stl}</td></tr>`}).join('');
   const sumT=r.inst.length?`<tr class="tt"><td colspan="2">الإجمالي</td><td>${n(rentT)}</td><td>${rate?n(rentVat):'—'}</td><td>${n(grossT)}</td><td>${n(paidG)}</td><td>${n(Math.max(0,r2(grossT-paidG)))}</td><td></td></tr>`:'';
   const cond=String(c.conditions||'').split(/\n+/).map(z=>z.trim()).filter(Boolean);
   const kv=(a,b)=>`<th>${a}</th><td>${b}</td>`;

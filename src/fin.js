@@ -45,14 +45,16 @@ function agrCalc(a,vat){
 const ANA_LINES=[['service','رسوم الخدمات',1],['mgmt','إدارة الأملاك',1],['contract','رسوم عقد الإيجار',1],['prev','مبالغ سابقة',0],['maint','صيانة',0],['clean','نظافة',0],['elec','كهرباء',0],['net','إنترنت',0],['other','أخرى',0]];
 function anaCalc(a,vat){
   const rate=num(vat)/100,pay=num(a.payment);
-  const mgmtAuto=mgmtAmount(a.mgmt,(a.mgmt&&a.mgmt.base==='payment')?pay:num(a.annualRent));
+  /* عقد تجاري: الدفعة والإيجار السنوي شاملان لضريبة الإيجار، وتُحسب إدارة الأملاك من الإيجار قبل الضريبة */
+  const dv=a.usage==='com'?1+num(a.rentVat)/100:1,netPay=r2(pay/dv),netAnn=r2(num(a.annualRent)/dv);
+  const mgmtAuto=mgmtAmount(a.mgmt,(a.mgmt&&a.mgmt.base==='payment')?netPay:netAnn);
   const mgmt=a.mgmtManual&&has(a.mgmtAmt)?r2(num(a.mgmtAmt)):mgmtAuto;
   const L={service:r2(num(a.service)),mgmt,contract:r2(num(a.contract)),prev:r2(num(a.prev)),maint:r2(num(a.maint)),clean:r2(num(a.clean)),elec:r2(num(a.elec)),net:r2(num(a.net)),other:r2(num(a.other))};
   const taxBase=r2(L.service+L.mgmt+L.contract);
   const vatAuto=r2(taxBase*rate),vatAmt=a.vatManual&&has(a.vatAmt)?r2(num(a.vatAmt)):vatAuto;
   const nonTax=r2(L.prev+L.maint+L.clean+L.elec+L.net+L.other);
   const totalDed=r2(taxBase+vatAmt+nonTax);
-  return{lines:L,mgmtAuto,taxBase,vatAuto,vat:vatAmt,nonTax,totalDed,netOwner:r2(pay-totalDed),payment:pay,over:totalDed>pay+0.005};
+  return{lines:L,mgmtAuto,taxBase,vatAuto,vat:vatAmt,nonTax,totalDed,netOwner:r2(pay-totalDed),payment:pay,netPay,rentVatAmt:r2(pay-netPay),netAnn,annVat:r2(num(a.annualRent)-netAnn),over:totalDed>pay+0.005};
 }
 
 /* التفقيط بالعربية */
