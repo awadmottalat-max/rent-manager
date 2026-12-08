@@ -40,7 +40,7 @@ async function watImport(pre){
       if(!(o.acc>0)||dupF(o))continue;
       const no=S.db.settings.nextSvc||1;S.db.settings.nextSvc=no+1;const vr=svVat();
       const x={id:'s'+uid(),no,pid:o.pid,unit:o.unit,type:TYPE,year,per:'سنوي',party:'owner',name:o.owner||svPartyName(o.pid,o.unit,'owner'),base:r2(o.acc/(1+vr/100)),vat:vr,total:o.acc,payee:'company',due:o.until,note:'مستحق حتى '+o.until+' — مرحَّل من ملف رسوم المياه المعتمد',pays:[],log:[{at:mtTime(),text:'استيراد رصيد رسوم المياه حتى '+o.until+': مستحق '+fm(o.acc)+'، مسدد '+fm(o.paid)}],created:today};
-      if(o.paid>0)x.pays.push({id:'q'+uid(),rno:'',date:today,amount:o.paid,note:'مسدد سابقًا — ترحيل من ملف رسوم المياه',method:'ترحيل',sap:'',by:'owner'});
+      if(o.paid>0)x.pays.push({id:'q'+uid(),rno:'',date:today,amount:o.paid,note:'',method:'',imp:1,sap:'',by:'owner'});
       SV().push(x);ni++}
     persist();render();toast('تم استيراد '+ni+' رسم مياه'+(nu?' و'+nu+' وحدة جديدة':''))}});
 }

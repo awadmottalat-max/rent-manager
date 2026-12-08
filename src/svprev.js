@@ -40,11 +40,11 @@ function vSvSum(dom){
   S.pm={title:DM.l+' — ملخص حسب الوحدة',sub:'سنوات سابقة وعام '+cur+(E.p?' — المشروع: '+esc(pname(E.p)):''),cols,rows:G.map(o=>({cells:cell(o)})),foot,footSpan:0};
   const rws=G.map(o=>({attrs:` data-a="svUnit" data-p="${esc(o.pid)}" data-u="${esc(o.unit)}" data-d="${dom}"`,cells:[esc(pn(o.pid)),'<b>'+esc(o.unit)+'</b>',esc(o.name)||'—',`<span class="ch ${stC(o)}">${stT(o)}</span>`,f(o.pt),f(o.pp),o.pr>0.005?`<b style="color:var(--late)">${f(o.pr)}</b>`:f(o.pr),o.old||'—',f(o.ct),f(o.cp),f(o.cr),'<b>'+f(o.pr+o.cr)+'</b>']}));
   return `<h1>${DM.l}</h1><p class="sub">ملخص كل وحدة: ما تبقى من السنوات السابقة وما استُحق في ${cur}. اضغط الوحدة لتفاصيل كل عام وتواريخ السداد.</p>
-<div class="bar">${svFilt(dom,SV().filter(x=>svIn(x,dom)))}<input type="search" id="${DM.pf}_q" placeholder="بحث: وحدة، مالك، مشروع، نوع الرسم، سنة…" value="${esc(E.q)}">${svVwBar(dom)}${dom==='wat'&&!(typeof mtRO==='function'&&mtRO())?'<button class="btn" data-a="watImp">استيراد أرصدة المياه (Excel)</button>':''}${pbtn('list')}</div>
+${svTools(dom,null,false)}
 <div class="kpis sm"><div class="kp static"><span>متبقٍ من سنوات سابقة</span><b>${f(S_('pr'))}</b></div><div class="kp static"><span>مستحق ${cur}</span><b>${f(S_('ct'))}</b></div><div class="kp static"><span>متبقٍ ${cur}</span><b>${f(S_('cr'))}</b></div><div class="kp static lt"><span>إجمالي المتبقي</span><b>${f(S_('pr')+S_('cr'))}</b></div></div>
 ${G.length?T(cols,rws,{foot}):`<div class="card empty"><p>لا توجد وحدات بهذه الفلاتر.</p><button class="btn p" data-a="svClr" data-pf="${DM.pf}">مسح كل الفلاتر وعرض الكل</button></div>`}`;
 }
-function svVwBar(dom){const E=S[SV_DOM[dom].pf],s=E.vw==='sum';return `<span class="seg"><button class="btn sm${s?' p':''}" data-a="svVw" data-d="${dom}" data-v="sum">ملخص الوحدات</button><button class="btn sm${s?'':' p'}" data-a="svVw" data-d="${dom}" data-v="det">تفصيلي</button></span><button class="btn" data-a="svPrev" data-d="${dom}">+ مديونية سابقة</button>`}
+function svVwBar(dom){const E=S[SV_DOM[dom].pf],s=E.vw==='sum';return `<span class="seg"><button class="btn sm${s?' p':''}" data-a="svVw" data-d="${dom}" data-v="sum">ملخص الوحدات</button><button class="btn sm${s?'':' p'}" data-a="svVw" data-d="${dom}" data-v="det">تفصيلي</button></span>`}
 function svUnitDlg(pid,unit,dom){
   const DM=SV_DOM[dom],L=SV().filter(x=>svIn(x,dom)&&x.pid===pid&&normU(x.unit)===normU(unit)).sort((a,b)=>+a.year-+b.year||(a.no-b.no));
   const tot=sum(L,x=>+x.total||0),pd_=sum(L,svPaid),rem=sum(L,svRem);
@@ -52,9 +52,35 @@ function svUnitDlg(pid,unit,dom){
     return{attrs:` data-a="svOpen" data-i="${esc(x.id)}"`,cls:svLate(x)?'late':'',cells:[x.year+(svCarry(x)||+x.year<svCur()&&r_>0.005?' <small>سابق</small>':''),esc(svLab(x)),fm(x.total),fm(svPaid(x)),fm(r_),fs_(x.due),pays.map(q=>fs_(q.date)+': '+fm(q.amount)).join('<br>')||'—',`<span class="ch ${svCls(x)}">${r_<=0.005?'مسدد بالكامل':svSt(x)}</span>`,
       `<span class="acs">${r_>0.005?`<button class="btn sm p" data-a="svPayQ" data-i="${esc(x.id)}" data-p="${esc(pid)}" data-u="${esc(unit)}" data-d="${dom}">سداد</button><button class="btn sm" data-a="svWa" data-i="${esc(x.id)}">تذكير</button>`:''}${rc.map(q=>`<button class="btn sm" data-a="svRc" data-i="${esc(x.id)}" data-q="${esc(q.id)}" title="سند قبض ${fs_(q.date)}">سند قبض${rc.length>1?' '+fs_(q.date):''}</button>`).join('')}</span>`]}});
   $('#stm').innerHTML=`<div class="dh"><div><h2>${DM.l} — وحدة ${esc(unit)}</h2><p>${esc(P()[pid]?.name||'')} · ${esc((L.find(x=>x.name)||{}).name||'')}</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div>
-<div class="db"><div class="mtk"><div><span>الإجمالي</span><b>${fm(tot)}</b></div><div><span>المسدد</span><b>${fm(pd_)}</b></div><div><span>المتبقي</span><b>${fm(rem)}</b></div></div>${rem>0.005?`<div class="acts"><button class="btn" data-a="claimSv" data-p="${esc(pid)}" data-u="${esc(unit)}" data-d="${dom}">مطالبة مالية</button><button class="btn" data-a="claimLog">سجل المطالبات</button></div>`:''}
+<div class="db"><div class="acts"><button class="btn" data-a="svUnitEdit" data-p="${esc(pid)}" data-u="${esc(unit)}" data-d="${dom}">تعديل الوحدة / المالك</button></div><div class="mtk"><div><span>الإجمالي</span><b>${fm(tot)}</b></div><div><span>المسدد</span><b>${fm(pd_)}</b></div><div><span>المتبقي</span><b>${fm(rem)}</b></div></div>${rem>0.005?`<div class="acts"><button class="btn" data-a="claimSv" data-p="${esc(pid)}" data-u="${esc(unit)}" data-d="${dom}">مطالبة مالية</button><button class="btn" data-a="claimLog">سجل المطالبات</button></div>`:''}
 ${L.length?T([{h:'العام',k:'d'},{h:'الرسم',k:'t'},{h:'الإجمالي',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'},{h:'الاستحقاق',k:'d'},{h:'تواريخ السداد',k:'t'},{h:'الحالة',k:'d'},{h:'إجراءات',k:'ac'}],rws):'<p class="empty">لا توجد رسوم.</p>'}</div>`;
   $('#stm').dataset.ou='';if(!$('#stm').open)$('#stm').showModal();
 }
-['svc','wat'].forEach(d=>{VF[d]=()=>{const E=S[SV_DOM[d].pf];if(E.vw==='sum')return vSvSum(d);const h=vSvc(d);return h.replace('<div class="kpis sm">','<div class="bar">'+svVwBar(d)+'</div><div class="kpis sm">')}});
+['svc','wat'].forEach(d=>{VF[d]=()=>{const E=S[SV_DOM[d].pf];if(E.vw==='sum')return vSvSum(d);return vSvc(d)}});
 Object.assign(act,{svVw:b=>{S[SV_DOM[b.dataset.d].pf].vw=b.dataset.v==='sum'?'sum':'det';render()},svPrev:b=>svPrevDlg(b.dataset.d),svUnit:b=>svUnitDlg(b.dataset.p,b.dataset.u,b.dataset.d),svPayQ:b=>{S._svBack={pid:b.dataset.p,unit:b.dataset.u,dom:b.dataset.d};svPayForm(b.dataset.i)}});
+
+/* شريط أدوات موحّد لرسوم الخدمات والمياه (ملخص وتفصيلي): الفلاتر والبحث ثم الأزرار ثم التبديل والطباعة */
+function svTools(dom,all,det){
+  const DM=SV_DOM[dom],PF=DM.pf,E=S[PF];all=all||SV().filter(x=>svIn(x,dom));const un=sum(all,svUnion)>0.005;
+  return `<div class="bar">${svFilt(dom,all)}<input type="search" id="${PF}_q" placeholder="بحث: وحدة، مالك، مشروع، نوع الرسم، سنة…" value="${esc(E.q)}"></div>
+<div class="bar bar2">${svVwBar(dom)}<button class="btn p" data-a="svIssue" data-d="${dom}">${dom==='wat'?'+ إصدار رسوم المياه':'+ إصدار رسوم الخدمات'}</button><button class="btn" data-a="svNew" data-d="${dom}">+ ${DM.one} منفرد</button><button class="btn" data-a="svUnitNew" data-d="${dom}">+ وحدة / مالك</button><button class="btn" data-a="svPrev" data-d="${dom}">+ مديونية سابقة</button>${dom==='wat'?'<button class="btn" data-a="watSetup">⚙ إعداد الرسوم</button><button class="btn" data-a="watImp">استيراد أرصدة (Excel)</button>':'<button class="btn" data-a="svCoSet">مشاريع على الشركة المالكة</button>'}${det&&un?'<button class="btn" data-a="svUniRecv">استلام تحويل اتحاد الملاك</button>':''}${det?`<button class="btn" data-a="svGrp" data-d="${dom}" title="تبديل طريقة العرض">${E.g==='flat'?'عرض مجمّع حسب المشروع':'عرض مسطّح'}</button>`:''}${pbtn('list')}</div>`;
+}
+/* إضافة / تعديل وحدة ومالك من داخل رسوم الخدمات والمياه */
+function svUnitForm(dom,pid,unit){
+  const pids=Object.keys(P());if(!pids.length){toast('أضف مشروعًا أولًا');return}
+  const ed=!!unit,pidv=pid||MSV(S[SV_DOM[dom||'svc'].pf].p)[0]||pids[0],c=ed?mtCtx(pidv,unit):{},fu=ed?FU().find(f=>f.pid===pidv&&normU(f.no)===normU(unit)):null;
+  formDlg({title:ed?'تعديل الوحدة والمالك — '+unit:'إضافة وحدة ومالك',save:'حفظ',vals:{pid:pidv,unit:unit||'',owner:c.owner||'',phone:(fu&&fu.phone)||''},fields:[
+    {k:'pid',l:'المشروع',t:'select',opts:pids.map(k=>[k,P()[k].name])},{k:'unit',l:'رقم الوحدة *'},{k:'owner',l:'اسم المالك *'},{k:'phone',l:'جوال المالك (واتساب)'},
+    {t:'info',k:'i',html:'<p class="sub">تظهر الوحدة والمالك في رسوم الخدمات والمياه والصيانة والمخزون. إن كانت الوحدة مرتبطة بعقد إيجار فاسم المالك يؤخذ من العقد أولًا.</p>'}],
+    onSave:o=>{const u=nm(o.unit),ow=nm(o.owner);if(!o.pid||!P()[o.pid])return 'اختر المشروع';if(!u)return 'أدخل رقم الوحدة';if(!ow)return 'أدخل اسم المالك';
+      const p=P()[o.pid],k=normU(u);
+      if(ed&&(normU(unit)!==k||pidv!==o.pid)&&mtUnits(o.pid).some(z=>normU(z)===k))return 'يوجد وحدة بهذا الرقم في المشروع المختار';
+      let f=FU().find(z=>z.pid===pidv&&normU(z.no)===normU(unit||u));
+      if(!ed&&mtUnits(o.pid).some(z=>normU(z)===k)){f=FU().find(z=>z.pid===o.pid&&normU(z.no)===k)}
+      if(!f){f={id:'f'+uid(),pid:o.pid,no:u,owner:'',phone:'',amt:0};FU().push(f)}
+      const oldNo=f.no,oldPid=f.pid;Object.assign(f,{pid:o.pid,no:u,owner:ow,phone:nm(o.phone)});
+      const pu=(p.units||[]).find(z=>normU(z.no)===k);if(pu)pu.owner=ow;
+      let n=0;for(const x of SV()){if(x.party==='owner'&&x.pid===oldPid&&normU(x.unit)===normU(oldNo)){x.pid=o.pid;x.unit=u;x.name=ow;n++}}
+      persist();render();toast((ed?'تم تعديل الوحدة والمالك':'تمت إضافة الوحدة والمالك')+(n?' — حُدّثت '+n+' رسوم':''))}});
+}
+Object.assign(act,{svUnitNew:b=>svUnitForm(b.dataset.d),svUnitEdit:b=>svUnitForm(b.dataset.d,b.dataset.p,b.dataset.u)});

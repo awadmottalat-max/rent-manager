@@ -129,18 +129,21 @@ function watIssueDlg(){
     document.getElementById('wt_prev').innerHTML=`<div class="tw"><table><thead><tr><th>المشروع</th><th>الوحدات</th><th>معفاة</th><th>مُصدرة سابقًا</th><th>بلا مستأجر</th><th>المبلغ</th><th>ستُصدَر</th></tr></thead><tbody>${plan.map(p=>`<tr><td><b>${esc(p.name)}</b> <small>(على ${SV_PL[p.party]})</small></td><td>${p.total}</td><td>${p.exn}</td><td>${p.dup}</td><td>${p.nob}</td><td>${fm(svTot(p.amt))}</td><td><b>${p.n}</b></td></tr>`).join('')}</tbody><tfoot><tr><td colspan="6">الإجمالي: ${tn} رسم</td><td><b>${fm(ta)}</b></td></tr></tfoot></table></div>`};
   ['per','pno','year'].forEach(k=>{g(k).addEventListener('input',paint);g(k).addEventListener('change',paint)});paint();
 }
+let svNote='';
 function svForm(id,dom){
+  svNote='';
   const x=id?svById(id):null;dom=x?svDom(x):(dom||'svc');const DM=SV_DOM[dom],yr=iso(TODAY).slice(0,4),v=x||{pid:MSV(S[DM.pf].p)[0]||Object.keys(P())[0],type:DM.type,year:yr,party:'owner',due:yr+'-01-01',payee:'company',per:'سنوي'};
   formDlg({title:x?'تعديل الرسم رقم '+x.no:(dom==='wat'?'رسم مياه جديد':'رسم خدمات جديد'),save:'حفظ',vals:{...v,per:v.per||'سنوي',base:x?x.base:''},fields:[
-    {k:'pid',l:'المشروع',t:'select',opts:Object.entries(P()).map(([k,p])=>[k,p.name])},{k:'unit',l:'رقم الوحدة',dl:mtUnits(v.pid)},
+    {k:'pid',l:'المشروع',t:'select',opts:Object.entries(P()).map(([k,p])=>[k,p.name])},{k:'unit',l:'رقم الوحدة (اكتب رقمًا جديدًا لإضافة وحدة مع مالكها)',dl:mtUnits(v.pid)},
     {k:'type',l:'نوع الرسم',dl:svTypesOf(dom)},{k:'year',l:'السنة',t:'number'},...(dom==='wat'?[{k:'per',l:'الفترة',t:'select',opts:SV_PER.map(z=>[z,z])},{k:'pno',l:'رقم الفترة — اختياري',t:'number'}]:[]),{k:'party',l:'على',t:'select',opts:SV_PARTY},{k:'name',l:'الاسم'},
     {k:'base',l:'المبلغ قبل الضريبة (تُضاف الضريبة تلقائيًا)',t:'number'},{k:'due',l:'تاريخ الاستحقاق',t:'date'},{k:'payee',l:'تُدفع إلى',t:'select',opts:SV_PAYEE}],
     onSave:o=>{
-      if(!o.pid||!P()[o.pid])return 'اختر المشروع';if(!o.unit)return 'أدخل رقم الوحدة';if(!mtUnits(o.pid).some(u=>normU(u)===normU(o.unit)))return 'رقم الوحدة غير موجود في المشروع المختار';
+      if(!o.pid||!P()[o.pid])return 'اختر المشروع';if(!o.unit)return 'أدخل رقم الوحدة';const newU=!mtUnits(o.pid).some(u=>normU(u)===normU(o.unit));if(newU&&!nm(o.name))return 'الوحدة '+o.unit+' جديدة في هذا المشروع: اكتب اسم المالك ليُضاف مع الوحدة';
       if(!o.type)return 'أدخل نوع الرسم';if(dom==='wat'&&!/مياه|ماء/.test(o.type))return 'نوع رسوم المياه يجب أن يحتوي «مياه»';if(dom==='svc'&&/مياه|ماء/.test(o.type))return 'رسوم المياه لها قسمها الخاص «رسوم المياه»';if(!/^\d{4}$/.test(String(o.year)))return 'السنة غير صحيحة';if(!(+o.base>0))return 'المبلغ غير صحيح';if(!o.due)return 'أدخل تاريخ الاستحقاق';
+      if(newU){FU().push({id:'f'+uid(),pid:o.pid,no:nm(o.unit),owner:nm(o.name),phone:'',amt:0});svNote=' — وأُضيفت الوحدة '+o.unit+' للمشروع'}
       const r=x||{id:'s'+uid(),no:S.db.settings.nextSvc||1,pays:[],log:[],created:iso(TODAY)};if(!x){S.db.settings.nextSvc=r.no+1;SV().unshift(r);svLog(r,'تم إنشاء الرسم')}
       Object.assign(r,{pid:o.pid,unit:o.unit,type:o.type,year:+o.year,party:o.party,per:dom==='wat'?(o.per||'سنوي'):r.per,pno:dom==='wat'?(o.pno||''):r.pno,name:o.name||svPartyName(o.pid,o.unit,o.party),base:+o.base,vat:svVat(),total:svTot(o.base),payee:o.payee,due:o.due});
-      persist();render();toast('تم الحفظ');setTimeout(()=>svDlg(r.id),60)}});
+      persist();render();toast('تم الحفظ'+svNote);setTimeout(()=>svDlg(r.id),60)}});
   const g=i=>document.getElementById('ff_'+i),nmF=()=>{g('name').value=svPartyName(g('pid').value,g('unit').value.trim(),g('party').value)};
   g('pid').addEventListener('change',()=>{const d=document.getElementById('dl_unit');if(d)d.innerHTML=mtUnits(g('pid').value).map(o=>`<option value="${esc(o)}">`).join('');g('unit').value='';g('name').value=''});
   const on=()=>{if(mtUnits(g('pid').value).some(u=>normU(u)===normU(g('unit').value.trim())))nmF()};
@@ -224,8 +227,7 @@ function vSvc(dom){
   const types=svTypesOf(dom),years=[...new Set(all.map(x=>String(x.year)))].sort().reverse();
   const open=all.filter(x=>svRem(x)>0.005),late=all.filter(svLate);
   return `<h1>${DM.l}</h1><p class="sub">${dom==='wat'?'رسوم المياه على الملاك أو المستأجرين (سنوية أو بفترات: نصف سنوي / ربع سنوي / شهري): الإجمالي شامل الضريبة والمسدد والمتبقي. اضغط البند لتسجيل السداد.':'رسوم الخدمات السنوية على الملاك أو المستأجرين: الإجمالي شامل الضريبة والمسدد والمتبقي. غير المسدد يبقى مستحقًا ويظهر «مرحّلًا» في السنة التالية. اضغط البند لتسجيل السداد.'}</p>
-<div class="bar">${msel(PF+'.p',PL(),'كل المشاريع')}${msel(PF+'.t',types.map(t=>[t,t]),'كل الأنواع')}${msel(PF+'.s',[['open','غير المسددة'],['late','المتأخرة'],['carry','المرحّلة من سنوات سابقة'],['union','المحصَّل عبر اتحاد الملاك (لم يُحوَّل بعد)'],['paid','المسددة']],'كل الحالات')}${msel(PF+'.w',SV_PARTY,'المالك والمستأجر')}${dom==='svc'?msel(PF+'.k',[['co','على الشركة المالكة (للمشروع كله)'],['unit','على الوحدات']],'كل أنظمة الرسم'):''}${msel(PF+'.y',years.map(y=>[y,y]),'كل السنوات')}${msel(PF+'.e',SV_PAYEE,'كل جهات السداد')}
-<input type="search" id="${PF}_q" placeholder="بحث: وحدة، اسم، مشروع" value="${esc(E.q)}">${dom==='wat'?'<button class="btn" data-a="watSetup">⚙ إعداد رسوم المياه</button><button class="btn" data-a="watImp">استيراد أرصدة المياه (Excel)</button>':''}<button class="btn p" data-a="svIssue" data-d="${dom}">${dom==='wat'?'+ إصدار رسوم المياه':'+ إصدار رسوم الخدمات'}</button>${dom==='svc'?'<button class="btn" data-a="svCoSet">مشاريع على الشركة المالكة</button>':''}${sum(all,svUnion)>0.005?'<button class="btn" data-a="svUniRecv">استلام تحويل اتحاد الملاك</button>':''}<button class="btn" data-a="svNew" data-d="${dom}">+ ${DM.one} منفرد</button><button class="btn" data-a="svGrp" data-d="${dom}" title="تبديل طريقة العرض">${E.g==='flat'?'عرض مجمّع حسب المشروع':'عرض مسطّح'}</button>${pbtn('list')}</div>
+${svTools(dom,all,true)}
 <div class="kpis sm">${kp('إجمالي المستحق (شامل الضريبة)',fm(sum(open,x=>+x.total||0)+0),'للبنود غير المسددة بالكامل','','open')}${kp('المحصَّل عبر الشركة',fm(sum(all,svRecv)),'','','paid')}${sum(all,svUnion)>0.005?kp('المحصَّل عبر اتحاد الملاك',fm(sum(all,svUnion)),all.filter(x=>svUnion(x)>0.005).length+' بند — لم تُحوَّل لكثيب بعد','','union'):''}${kp('المتبقي',fm(sum(all,svRem)),open.length+' بند','','open')}${kp('متأخر',fm(sum(late,svRem)),late.length+' بند','lt','late')}${kp('مرحّل من سنوات سابقة',fm(sum(all.filter(svCarry),svRem)),all.filter(svCarry).length+' بند','','carry')}</div>
 ${L.length?T(fcols,rws,{foot:S.pm.foot,footSpan:S.pm.footSpan}):(all.length?`<div class="card empty"><p>لا توجد رسوم بهذه الفلاتر — يوجد ${all.length} رسمًا في المجموع.</p><button class="btn p" data-a="svClr" data-pf="${PF}">مسح كل الفلاتر وعرض الكل</button></div>`:`<div class="card empty"><p>لم تُصدر رسوم بعد. اضغط «+ إصدار ${dom==='wat'?'رسوم المياه':'رسوم الخدمات'}» لإنشاء الرسوم لمشروع.</p></div>`)}${smry}`;
 }

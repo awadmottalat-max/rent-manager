@@ -842,3 +842,21 @@ tfoot td:first-child{white-space:nowrap}
 body.onhome .sbtg{display:none!important}
 .apt-stock{--ac1:#3b4a5e;--ac2:#7b8da6}
 .apt-stock{--ac1:#3b4a5e;--ac2:#7b8da6}
+
+/* 1.82.0 — لمسات فخامة موحّدة */
+.bar2{padding:10px 12px;background:linear-gradient(180deg,#fbfdff,#f3f7fc);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-s);margin-bottom:14px}
+.bar2 .seg{display:inline-flex;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.bar2 .seg .btn{border:0;border-radius:0;box-shadow:none;margin:0}
+.bar2 .seg .btn.p{background:var(--lux)}
+.bar2 .btn:last-child{margin-inline-start:auto}
+h1,.pagetitle{font-family:var(--fh);letter-spacing:.2px}
+.kpis .kp{border-radius:14px;border:1px solid var(--line);box-shadow:var(--shadow-s);position:relative;overflow:hidden}
+.kpis .kp::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--gld),var(--gold))}
+.kpis .kp b{font-feature-settings:"tnum"}
+table thead th{background:linear-gradient(180deg,#14234b,#1b2f66);color:#fff;border-bottom:2px solid var(--gld)}
+table tbody tr{transition:background .12s}table tbody tr:hover{background:#eaf2fc}
+dialog{border-radius:16px;box-shadow:0 24px 70px #0e1a3a55;border:1px solid var(--gld-l)}
+dialog::backdrop{background:#0e1a3a66;backdrop-filter:blur(2px)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gld);box-shadow:0 0 0 3px #b8935a2e}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#b9c7de;border-radius:8px}::-webkit-scrollbar-thumb:hover{background:var(--gld)}
+@media print{.bar2{display:none}}

@@ -423,13 +423,13 @@ function receiptDoc(pid,cid,payId){
   return rcvDoc(pm,c.tenant,forTxt,esc(m)+(pm.note?' — '+esc(pm.note):''),pid);
 }
 /* سندات قبض لبقية التطبيق: رسوم الخدمات والمياه، رسوم الإدارة، سداد الصيانة */
-const rcHow=pm=>[pm.method,(pm.note&&!/حسب ملف الاستيراد/.test(pm.note))?pm.note:''].filter(Boolean).map(esc).join(' ');
+const rcHow=pm=>[(pm.method&&!/ترحيل/.test(pm.method))?pm.method:'',(pm.note&&!/حسب ملف الاستيراد|ترحيل/.test(pm.note))?pm.note:''].filter(Boolean).map(esc).join(' ');
 const rcPre=(full,settle)=>full?'':settle?'متبقي ':'دفعة من ';
 function svReceipt(id,qid){
   const x=svById(id),pm=x&&(x.pays||[]).find(z=>z.id===qid);if(!pm)return null;ensureRno(pm);
   const ps=[...(x.pays||[])].sort((a,b)=>String(a.date).localeCompare(String(b.date))),i=ps.findIndex(z=>z.id===qid),cum=r2(ps.slice(0,i+1).reduce((s,z)=>s+(+z.amount||0),0)),tot=+x.total||0,full=(+pm.amount)>=tot-0.01,rem=r2(tot-cum);
   const pr=(P()[x.pid]||{}).name||'',cx=mtCtx(x.pid,x.unit),from=pm.by==='tenant'?((cx.tenant||'المستأجر')+' نيابةً عن المالك '+(x.name||'')):(x.name||'');
-  const forTxt=rcPre(full,cum>=tot-0.01)+svLab(x)+(x.unit===SV_CO_UNIT?'':' شقة '+x.unit)+' بمشروع '+pr;
+  const forTxt=(full?'سداد ':rcPre(false,cum>=tot-0.01))+svLab(x)+(x.unit===SV_CO_UNIT?'':' شقة '+x.unit)+' مشروع '+pr;
   return rcvDoc(pm,from,forTxt,rcHow(pm),x.pid);
 }
 function feeReceipt(pid,cid,payId){
