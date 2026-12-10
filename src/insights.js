@@ -79,3 +79,63 @@ Object.assign(act,{dpGo:b=>{const p=[b.dataset.p],w=b.dataset.w;
   else{const E=S[SV_DOM[w].pf];E.p=p;E.q='';E.vw='det'}
   go(w)}});
 document.addEventListener('input',e=>{if(e.target.id==='bk_q'){S.bk.q=e.target.value.trim();render()}});
+
+/* تصنيف العقود (سكني / تجاري) دفعة واحدة */
+function usgBulk(){
+  if(typeof mtRO==='function'&&mtRO())return toast('لا تملك صلاحية التعديل');
+  const L=rows().filter(x=>!x.ext&&passC(x)).map(x=>({k:x.pid+'|'+x.c.id,t:pname(x.pid)+' — '+x.c.unit+' — '+(x.c.tenant||''),com:x.c.usage==='com'}));
+  if(!L.length)return toast('لا توجد عقود في القائمة الحالية');
+  const d=document.getElementById('frm');
+  d.innerHTML=`<div class="dh"><h2>تصنيف العقود (سكني / تجاري)</h2><button class="x" data-a="fclose" aria-label="إغلاق">✕</button></div>
+<div class="fg"><div class="full"><p class="sub">تُصنَّف العقود الظاهرة في القائمة الحالية (حسب الفلاتر). حدّد العقود التجارية ثم اختر كيف تُفسَّر القيمة المسجّلة حاليًا في العقد.</p></div>
+<label class="full">القيمة المسجّلة حاليًا في العقد</label><select id="ub_m" class="full"><option value="inc">شاملة الضريبة — لا تتغير المبالغ ولا الأقساط (يُستخرج منها قبل الضريبة والضريبة)</option><option value="exc">قبل الضريبة — يُضاف ${VATP()}% على قيمة العقد وأقساطه</option></select>
+<div class="full"><label class="chk"><input type="checkbox" id="ub_all"> تحديد الكل</label><div style="max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px">${L.map((o,i)=>`<label class="chk" style="display:flex;gap:8px;padding:3px 0"><input type="checkbox" class="ub_c" value="${esc(o.k)}"> <span>${esc(o.t)}${o.com?' <small>(تجاري)</small>':''}</span></label>`).join('')}</div></div></div>
+<div class="ft"><button class="btn p" id="ub_ok">تصنيف المحدد كتجاري</button><button class="btn" id="ub_res">إعادته سكنيًا</button><button class="btn" data-a="fclose">إلغاء</button></div>`;
+  if(!d.open)d.showModal();
+  document.getElementById('ub_all').onchange=e=>document.querySelectorAll('.ub_c:not(:disabled)').forEach(c=>c.checked=e.target.checked);
+  const sel=()=>[...document.querySelectorAll('.ub_c:checked:not(:disabled)')].map(c=>c.value.split('|'));
+  document.getElementById('ub_ok').onclick=()=>{const m=document.getElementById('ub_m').value,rt=VATP();let n=0;
+    for(const[pid,cid]of sel()){const c=(P()[pid]?.contracts||[]).find(z=>z.id===cid);if(!c||c.usage==='com')continue;
+      if(m==='exc'){const g=v=>Fin.r2((+v||0)*(1+rt/100));c.rentEx=+c.rent||0;c.rent=g(c.rent);if(Array.isArray(c.plan))c.plan.forEach(p=>p.amount=g(p.amount))}
+      else c.rentEx=Fin.r2((+c.rent||0)/(1+rt/100));
+      c.usage='com';c.vatRate=rt;n++}
+    if(!n)return toast('حدّد عقودًا أولًا');persist();d.close();render();toast('صُنّف '+n+' عقدًا كتجاري')};
+  document.getElementById('ub_res').onclick=()=>{let n=0;for(const[pid,cid]of [...document.querySelectorAll('.ub_c:checked')].map(c=>c.value.split('|'))){const c=(P()[pid]?.contracts||[]).find(z=>z.id===cid);if(c&&c.usage==='com'){c.usage='res';c.vatRate=0;delete c.rentEx;n++}}
+    if(!n)return toast('حدّد عقودًا تجارية لإعادتها');persist();d.close();render();toast('أُعيد '+n+' عقدًا سكنيًا — لم تتغير المبالغ')};
+}
+Object.assign(act,{usgBulk});
+
+/* ---- كشف حساب المالك الشهري ---- */
+Object.assign(S,{os:{o:'',m:iso(TODAY).slice(0,7)}});
+function osOwners(){const sc=scopeSet(),m=new Map();const add=n=>{n=nm(n);if(n&&!m.has(nzs(n)))m.set(nzs(n),n)};
+  for(const x of rows())if(!sc||sc.has(x.pid))add(x.c.owner);for(const o of PR('owners'))add(o.name);return [...m.values()].sort((a,b)=>a.localeCompare(b,'ar'))}
+function osData(){
+  const E=S.os,O=nzs(E.o),M=E.m,sc=scopeSet(),ok=pid=>!sc||sc.has(pid),inM=d=>String(d||'').slice(0,7)===M;
+  const pays=[],an=[],fees=[],mt=[];
+  for(const x of rows()){if(!ok(x.pid)||nzs(x.c.owner)!==O)continue;for(const p of x.c.payments||[])if(inM(p.date))pays.push({d:p.date,unit:x.c.unit,ten:x.c.tenant,amt:+p.amount||0,rno:p.rno||'',pn:x.pn,pid:x.pid})}
+  for(const a of N_()){if(!ok(a.pid)||nzs(a.owner)!==O||!inM(a.date))continue;const k=anaFor(a),L=k.lines;an.push({a,k,pn:pname(a.pid),oth:r2(L.prev+L.maint+L.clean+L.elec+L.net+L.other)})}
+  for(const x of SV()){if(!ok(x.pid)||x.party!=='owner'||nzs(x.name)!==O)continue;const rem=svRem(x);if(rem>0.005)fees.push({x,rem,pn:pname(x.pid)})}
+  for(const x of MT()){if(!ok(x.pid)||x.status==='cancel'||x.payer!=='owner'||nzs(x.owner)!==O||!inM(x.date))continue;mt.push({x,amt:mtCost(x),pn:pname(x.pid)})}
+  const sp=r2(sum(pays,p=>p.amt)),ded=r2(sum(an,o=>o.k.totalDed)),net=r2(sum(an,o=>o.k.netOwner)),fr=r2(sum(fees,f=>f.rem)),mc=r2(sum(mt,m=>m.amt));
+  return{pays,an,fees,mt,sp,ded,net,fr,mc,pids:[...new Set([...pays.map(p=>p.pid),...an.map(o=>o.a.pid)])]};
+}
+function osHtml(D,print){
+  const E=S.os,t=(h,rws,foot)=>`<table class="${print?'ls-i':'t'}"><thead><tr>${h.map(x=>'<th>'+x+'</th>').join('')}</tr></thead><tbody>${rws.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')}</tbody>${foot?'<tfoot><tr class="tt">'+foot.map(c=>'<td>'+c+'</td>').join('')+'</tr></tfoot>':''}</table>`;
+  const sec=(h,b)=>`<h3 style="margin:16px 0 6px">${h}</h3>${b}`;
+  return `<div class="sum"><div><span>الإيجار المحصَّل في الشهر</span><b>${fm(D.sp)}</b></div><div><span>الاستقطاعات (من التحاليل المالية)</span><b>${fm(D.ded)}</b></div><div><span>صافي المالك (من التحاليل)</span><b>${fm(D.net)}</b></div><div><span>رسوم خدمات ومياه مستحقة عليه</span><b>${fm(D.fr)}</b></div><div><span>صيانة على حسابه هذا الشهر</span><b>${fm(D.mc)}</b></div></div>`
+  +sec('الدفعات المحلَّلة وصافي المالك',D.an.length?t(['التاريخ','الوحدة','المستأجر','الدفعة','إدارة الأملاك','الخدمات','الضريبة','رسوم العقد','صيانة وأخرى','الصافي'],D.an.map(o=>[esc(o.a.date),esc(o.a.unit),esc(o.a.tenant||'—'),fm(o.k.payment),fm(o.k.lines.mgmt),fm(o.k.lines.service),fm(o.k.vat),fm(o.k.lines.contract),fm(o.oth),'<b>'+fm(o.k.netOwner)+'</b>']),['الإجمالي','','',fm(r2(sum(D.an,o=>o.k.payment))),fm(r2(sum(D.an,o=>o.k.lines.mgmt))),fm(r2(sum(D.an,o=>o.k.lines.service))),fm(r2(sum(D.an,o=>o.k.vat))),fm(r2(sum(D.an,o=>o.k.lines.contract))),fm(r2(sum(D.an,o=>o.oth))),fm(D.net)]):'<p class="empty">لا توجد تحاليل مالية لهذا المالك في الشهر.</p>')
+  +sec('دفعات الإيجار المحصَّلة',D.pays.length?t(['التاريخ','المشروع','الوحدة','المستأجر','رقم السند','المبلغ'],D.pays.map(p=>[esc(p.d),esc(p.pn),esc(p.unit),esc(p.ten||'—'),esc(p.rno||'—'),fm(p.amt)]),['الإجمالي','','','','',fm(D.sp)]):'<p class="empty">لا توجد دفعات في الشهر.</p>')
+  +(D.fees.length?sec('رسوم الخدمات والمياه المستحقة عليه (رصيد حتى اليوم)',t(['المشروع','الوحدة','الرسم','السنة','المتبقي'],D.fees.map(f=>[esc(f.pn),esc(f.x.unit),esc(f.x.type||''),esc(f.x.year||''),fm(f.rem)]),['الإجمالي','','','',fm(D.fr)])):'')
+  +(D.mt.length?sec('الصيانة على حساب المالك خلال الشهر',t(['التاريخ','الوحدة','الطلب','الحالة','القيمة (شاملة الضريبة)'],D.mt.map(m=>[esc(m.x.date),esc(m.x.unit),esc(m.x.cat||'طلب')+' #'+esc(m.x.no),esc(MT_STL[m.x.status]||''),fm(m.amt)]),['الإجمالي','','','',fm(D.mc)])):'');
+}
+function vOwnStmt(){
+  const E=S.os,ow=osOwners(),ms=[];for(let i=0;i<18;i++){const d=new Date(Date.UTC(TODAY.getUTCFullYear?TODAY.getUTCFullYear():+iso(TODAY).slice(0,4),+iso(TODAY).slice(5,7)-1-i,1));ms.push(d.toISOString().slice(0,7))}
+  if(!ow.includes(E.o))E.o=ow[0]||'';
+  const D=E.o?osData():null;
+  return `<h1>كشف حساب المالك الشهري</h1><p class="sub">ملخص شهري للمالك: الإيجار المحصَّل، والاستقطاعات وصافي المالك من التحاليل المالية، وما عليه من رسوم خدمات ومياه وصيانة. جاهز للطباعة والإرسال.</p>
+<div class="bar"><select id="os_o">${ow.map(n=>`<option${n===E.o?' selected':''}>${esc(n)}</option>`).join('')}</select><select id="os_m">${ms.map(m=>`<option${m===E.m?' selected':''}>${m}</option>`).join('')}</select><button class="btn p" data-a="osPrint">طباعة / PDF</button></div>
+${D?osHtml(D,false):'<p class="empty">لا يوجد ملاك.</p>'}`;
+}
+document.addEventListener('change',e=>{if(e.target.id==='os_o'){S.os.o=e.target.value;render()}else if(e.target.id==='os_m'){S.os.m=e.target.value;render()}});
+Object.assign(VF,{ownstmt:vOwnStmt});
+Object.assign(act,{osPrint:()=>{const D=osData();docPv(docHtml({title:'كشف حساب المالك',sub:esc(S.os.o)+' — شهر '+S.os.m,body:osHtml(D,true),pid:D.pids[0]}),'كشف حساب المالك')}});

@@ -60,7 +60,7 @@ var txt=(...a)=>a.join(' ').toLowerCase();
 function passC(x,sx){
   const s0=sx===undefined?S.f.s:sx,sa=MSV(s0);if(sa.length>1)return sa.some(z=>passC(x,z));
   const{p,q}=S.f,s=sa.length?sa[0]:'',r=x.r;
-  if(!MS(p,x.pid))return false;if(s==='avail')return false;
+  if(!MS(p,x.pid))return false;if(s==='avail')return false;if(!MS(S.f.u,x.c.usage==='com'?'com':'res'))return false;
   if(s==='late'&&!r.late_n)return false;if(s==='soon'&&!r.soon)return false;
   if(s==='active'&&r.st!=='ساري')return false;if(s==='ended'&&!(r.st==='منتهي'&&endState(x.pid,x.c)==='pend'))return false;if(s==='archive'&&!(r.st==='منتهي'&&endState(x.pid,x.c)!=='pend'))return false;if(s===''&&!q&&r.st==='منتهي'&&endState(x.pid,x.c)!=='pend')return false;if(s==='future'&&r.st!=='لم يبدأ')return false;
     if(s==='issues'&&!r.iss.length)return false;if(s==='open'&&!(r.rem>0.005))return false;if(s==='notdue'&&!(r.rem>0.005&&!r.late_n))return false;
@@ -168,7 +168,7 @@ let ico=(k,c)=>`<svg class="ic ${c||''}" viewBox="0 0 24 24" fill="none" stroke=
 const NAVIC={approvals:'wallet',audit:'file',alerts:'bell',dash:'dash',avail:'key',contracts:'file',ext:'ext',maint:'tool',svc:'calc',inv:'db',ended:'filex',due:'wallet',flow:'trend',renew:'refresh',props:'building',owners:'users',tenants:'users',agr:'sign',fin:'calc',rep:'chart',settings:'db',help:'file'};
 
 /* ---------- التنقل ---------- */
-const VIEWS=[['dash','لوحة التحكم'],['alerts','التنبيهات'],['avail','الشقق المتاحة'],['contracts','العقود'],['ext','العقود الخارجية'],['ended','العقود المنتهية'],['due','المستحقات'],['dueproj','المستحقات حسب المشروع'],['flow','التدفقات النقدية'],['renew','التجديدات'],['props','المشاريع والوحدات'],['owners','الملاك'],['tenants','المستأجرون'],['agr','اتفاقيات التأجير'],['fin','التحليل المالي'],['quote','عروض الأسعار'],['pmplan','الصيانة الدورية'],['mtkpi','مؤشرات الأداء'],['stk','المخزون'],['stkmv','حركة المخزون'],['stkbuy','قائمة الشراء والاستهلاك'],['maint','الصيانة والنظافة'],['svc','رسوم الخدمات والمياه'],['inv','حصر الوحدات والملاك'],['rep','التقارير'],['approvals','الموافقات'],['audit','سجل التعديلات'],['help','دليل الاستخدام'],['settings','الإعدادات']];
+const VIEWS=[['dash','لوحة التحكم'],['alerts','التنبيهات'],['avail','الشقق المتاحة'],['contracts','العقود'],['ext','العقود الخارجية'],['ended','العقود المنتهية'],['due','المستحقات'],['dueproj','المستحقات حسب المشروع'],['ownstmt','كشف حساب المالك'],['flow','التدفقات النقدية'],['renew','التجديدات'],['props','المشاريع والوحدات'],['owners','الملاك'],['tenants','المستأجرون'],['agr','اتفاقيات التأجير'],['fin','التحليل المالي'],['quote','عروض الأسعار'],['pmplan','الصيانة الدورية'],['mtkpi','مؤشرات الأداء'],['stk','المخزون'],['stkmv','حركة المخزون'],['stkbuy','قائمة الشراء والاستهلاك'],['maint','الصيانة والنظافة'],['svc','رسوم الخدمات والمياه'],['inv','حصر الوحدات والملاك'],['rep','التقارير'],['approvals','الموافقات'],['audit','سجل التعديلات'],['help','دليل الاستخدام'],['settings','الإعدادات']];
 const VF={};
 function go(v){S.view=v;if(typeof appSync==='function')appSync(v);render();$('main').scrollTop=0}
 function rpNav(r){const o=typeof clRole==='function'?clRole(r):null;if(o&&Array.isArray(o.nav))return o.nav;return VIEWS.map(v=>v[0]).filter(k=>k!=='audit'&&k!=='approvals'&&k!=='help'&&(k!=='settings'||r==='editor'))}
@@ -276,7 +276,7 @@ const ctTitle=sel=>{const a=(sel||[]).filter(k=>CT_ADJ[k]).map(k=>CT_ADJ[k]);ret
 function vContracts(all){
   const sf1=MSV(S.f.s),AV=sf1.length===1&&sf1[0]==='avail'?availList({p:S.f.p,q:S.f.q||'',s:'avail',t:''}):null,avN=availList({p:S.f.p,q:S.f.q||'',s:'avail',t:''}).length;
   const list=AV?[]:sorted(all.filter(x=>passC(x)));
-  const rws=list.map(x=>{const{c,r}=x;return{cls:r.late_n?'late':r.soon?'soon':'',attrs:open_(x),cells:[...pu(x),esc(c.owner)||'—',esc(c.tenant)||'—',fs_(c.start),fs_(c.end),fm(r.total),fm(r.paid),'<b>'+fm(r.rem)+'</b>',r.late>0.005?'<b class="lt">'+fm(r.late)+'</b>':'—',r.next?fd(r.next.date)+'<small class="num">'+fm(r.next.due)+'</small>':'—',stChip(x)+endBtns(x)+(r.iss.length?` <span class="ch warn" title="${esc(r.iss.join('، '))}">ناقص</span>`:'')]}});
+  const rws=list.map(x=>{const{c,r}=x;return{cls:r.late_n?'late':r.soon?'soon':'',attrs:open_(x),cells:[...pu(x),esc(c.owner)||'—',esc(c.tenant)||'—',fs_(c.start),fs_(c.end),fm(r.total),fm(r.paid),'<b>'+fm(r.rem)+'</b>',r.late>0.005?'<b class="lt">'+fm(r.late)+'</b>':'—',r.next?fd(r.next.date)+'<small class="num">'+fm(r.next.due)+'</small>':'—',stChip(x)+(c.usage==='com'?' <span class="ch" title="عقد تجاري — ضريبة قيمة مضافة">تجاري</span>':'')+endBtns(x)+(r.iss.length?` <span class="ch warn" title="${esc(r.iss.join('، '))}">ناقص</span>`:'')]}});
     S.pm={title:ctTitle(MSV(S.f.s)),sub:'المشروع: '+(MSV(S.f.p).length?esc(pname(S.f.p)):'الكل')+(S.f.q?' — بحث: '+esc(S.f.q):''),cols:CCOLS,rows:rws};
   S.pm.foot=[list.length+' عقدًا','','','','','',fm(sum(list,x=>x.r.total||0)),fm(sum(list,x=>x.r.paid||0)),fm(sum(list,x=>x.r.rem>0?x.r.rem:0)),fm(sum(list,x=>x.r.late>0?x.r.late:0)),'',''];S.pm.footSpan=0;
   const avRows=AV?AV.map(o=>{const l=o.i.last;return{cells:['<b>'+esc(o.p.name)+'</b>','<b>'+esc(o.u.no)+'</b>',esc(o.u.owner)||'—',l?esc(l.c.tenant)||'—':'لم تؤجَّر بعد','—',l?fs_(l.c.end):'—','—','—','—','—','—',`<span class="ch">متاحة</span> <button class="btn sm p" data-a="rentUnit" data-p="${esc(o.pid)}" data-i="${esc(o.u.id)}">تأجير</button>`]}}):null;
@@ -284,8 +284,9 @@ function vContracts(all){
   return `<h1>العقود</h1><p class="sub">انقر على أي عقد لعرض ملفه الكامل وأقساطه ودفعاته. يُخصَّص المسدد للأقساط الأقدم أولًا.</p>
 <div class="bar">${msel('f.p',PL(),'كل المشاريع')}
 ${msel('f.s',MSopts(SLAB),'كل الحالات')}
+${msel('f.u',[['res','سكني'],['com','تجاري']],'كل التصنيفات')}
 <input type="search" id="fq" placeholder="بحث: وحدة، مستأجر، مالك" value="${esc(S.f.q)}" aria-label="بحث">
-<button class="btn p" data-a="new">+ عقد جديد</button>${pbtn('list','csv')}</div>
+<button class="btn p" data-a="new">+ عقد جديد</button><button class="btn" data-a="usgBulk">تصنيف العقود (سكني / تجاري)</button>${pbtn('list','csv')}</div>
 <div class="kpis sm">${Object.entries(SLAB).map(([k,l])=>`<button class="kp${(MSV(S.f.s).length===1&&MSV(S.f.s)[0]===k)||(k===''&&!MSV(S.f.s).length)?' on':''}" data-a="cSt" data-s="${k}"><span>${l}</span><b>${k==='avail'?avN:all.filter(x=>passC(x,k)).length}</b></button>`).join('')}</div>
 ${AV?T(CCOLS,avRows,{foot:S.pm.foot}):T(CCOLS,rws,{foot:S.pm.foot})}`;
 }
