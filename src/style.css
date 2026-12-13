@@ -861,3 +861,14 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gld);box
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#b9c7de;border-radius:8px}::-webkit-scrollbar-thumb:hover{background:var(--gld)}
 @media print{.bar2{display:none}}
 .bar2 .xgrp{margin-inline-start:auto;display:inline-flex;gap:6px}.bar2 .btn:last-child{margin-inline-start:0}.bar2 .xgrp+.btn{margin-inline-start:0}
+
+/* 1.86.0 — المظهر الداكن (يقلب ألوان الواجهة ويحافظ على الشعار والمستندات والشريط الجانبي) */
+html[data-theme="dark"]{filter:invert(.93) hue-rotate(180deg);background:#0d1117}
+html[data-theme="dark"] img,html[data-theme="dark"] video,html[data-theme="dark"] .side,html[data-theme="dark"] .doc,html[data-theme="dark"] canvas,html[data-theme="dark"] .bubble{filter:invert(1) hue-rotate(180deg)}
+html[data-theme="dark"] .side img{filter:none}
+@media print{html[data-theme="dark"]{filter:none;background:#fff}html[data-theme="dark"] img,html[data-theme="dark"] .side,html[data-theme="dark"] .doc{filter:none}}
+#thm{margin-inline:6px;font-size:16px;line-height:1;padding:6px 10px}
+#thmenu{position:fixed;z-index:9999;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 36px #0e1a3a33;padding:6px;display:grid;gap:2px;min-width:190px}
+#thmenu[hidden]{display:none}
+#thmenu button{border:0;background:none;text-align:start;padding:8px 12px;border-radius:8px;cursor:pointer;font:inherit;color:var(--ink)}
+#thmenu button:hover,#thmenu button.on{background:var(--soft)}

@@ -132,10 +132,11 @@ function vOwnStmt(){
   const E=S.os,ow=osOwners(),ms=[];for(let i=0;i<18;i++){const d=new Date(Date.UTC(TODAY.getUTCFullYear?TODAY.getUTCFullYear():+iso(TODAY).slice(0,4),+iso(TODAY).slice(5,7)-1-i,1));ms.push(d.toISOString().slice(0,7))}
   if(!ow.includes(E.o))E.o=ow[0]||'';
   const D=E.o?osData():null;
+  if(E.o)setTimeout(()=>auView('ow','','عرض كشف حساب المالك «'+E.o+'» — '+E.m,true),0);
   return `<h1>كشف حساب المالك الشهري</h1><p class="sub">ملخص شهري للمالك: الإيجار المحصَّل، والاستقطاعات وصافي المالك من التحاليل المالية، وما عليه من رسوم خدمات ومياه وصيانة. جاهز للطباعة والإرسال.</p>
 <div class="bar"><select id="os_o">${ow.map(n=>`<option${n===E.o?' selected':''}>${esc(n)}</option>`).join('')}</select><select id="os_m">${ms.map(m=>`<option${m===E.m?' selected':''}>${m}</option>`).join('')}</select><button class="btn p" data-a="osPrint">طباعة / PDF</button></div>
 ${D?osHtml(D,false):'<p class="empty">لا يوجد ملاك.</p>'}`;
 }
 document.addEventListener('change',e=>{if(e.target.id==='os_o'){S.os.o=e.target.value;render()}else if(e.target.id==='os_m'){S.os.m=e.target.value;render()}});
 Object.assign(VF,{ownstmt:vOwnStmt});
-Object.assign(act,{osPrint:()=>{const D=osData();docPv(docHtml({title:'كشف حساب المالك',sub:esc(S.os.o)+' — شهر '+S.os.m,body:osHtml(D,true),pid:D.pids[0]}),'كشف حساب المالك')}});
+Object.assign(act,{osPrint:()=>{const D=osData();auView('ow','','طباعة كشف حساب المالك «'+S.os.o+'» — '+S.os.m,false);docPv(docHtml({title:'كشف حساب المالك',sub:esc(S.os.o)+' — شهر '+S.os.m,body:osHtml(D,true),pid:D.pids[0]}),'كشف حساب المالك')}});

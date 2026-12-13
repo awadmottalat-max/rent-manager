@@ -168,7 +168,7 @@ let ico=(k,c)=>`<svg class="ic ${c||''}" viewBox="0 0 24 24" fill="none" stroke=
 const NAVIC={approvals:'wallet',audit:'file',alerts:'bell',dash:'dash',avail:'key',contracts:'file',ext:'ext',maint:'tool',svc:'calc',inv:'db',ended:'filex',due:'wallet',flow:'trend',renew:'refresh',props:'building',owners:'users',tenants:'users',agr:'sign',fin:'calc',rep:'chart',settings:'db',help:'file'};
 
 /* ---------- التنقل ---------- */
-const VIEWS=[['dash','لوحة التحكم'],['alerts','التنبيهات'],['avail','الشقق المتاحة'],['contracts','العقود'],['ext','العقود الخارجية'],['ended','العقود المنتهية'],['due','المستحقات'],['dueproj','المستحقات حسب المشروع'],['ownstmt','كشف حساب المالك'],['flow','التدفقات النقدية'],['renew','التجديدات'],['props','المشاريع والوحدات'],['owners','الملاك'],['tenants','المستأجرون'],['agr','اتفاقيات التأجير'],['fin','التحليل المالي'],['quote','عروض الأسعار'],['pmplan','الصيانة الدورية'],['mtkpi','مؤشرات الأداء'],['stk','المخزون'],['stkmv','حركة المخزون'],['stkbuy','قائمة الشراء والاستهلاك'],['maint','الصيانة والنظافة'],['svc','رسوم الخدمات والمياه'],['inv','حصر الوحدات والملاك'],['rep','التقارير'],['approvals','الموافقات'],['audit','سجل التعديلات'],['help','دليل الاستخدام'],['settings','الإعدادات']];
+const VIEWS=[['dash','لوحة التحكم'],['alerts','التنبيهات'],['avail','الشقق المتاحة'],['contracts','العقود'],['ext','العقود الخارجية'],['ended','العقود المنتهية'],['due','المستحقات'],['dueproj','المستحقات حسب المشروع'],['ownstmt','كشف حساب المالك'],['tscore','التزام المستأجرين'],['flow','التدفقات النقدية'],['renew','التجديدات'],['props','المشاريع والوحدات'],['owners','الملاك'],['tenants','المستأجرون'],['agr','اتفاقيات التأجير'],['fin','التحليل المالي'],['quote','عروض الأسعار'],['pmplan','الصيانة الدورية'],['mtkpi','مؤشرات الأداء'],['stk','المخزون'],['stkmv','حركة المخزون'],['stkbuy','قائمة الشراء والاستهلاك'],['maint','الصيانة والنظافة'],['svc','رسوم الخدمات والمياه'],['inv','حصر الوحدات والملاك'],['rep','التقارير'],['approvals','الموافقات'],['audit','سجل التعديلات'],['dq','مراجعة جودة البيانات'],['help','دليل الاستخدام'],['settings','الإعدادات']];
 const VF={};
 function go(v){S.view=v;if(typeof appSync==='function')appSync(v);render();$('main').scrollTop=0}
 function rpNav(r){const o=typeof clRole==='function'?clRole(r):null;if(o&&Array.isArray(o.nav))return o.nav;return VIEWS.map(v=>v[0]).filter(k=>k!=='audit'&&k!=='approvals'&&k!=='help'&&(k!=='settings'||r==='editor'))}
@@ -298,7 +298,7 @@ const cur=()=>{const p=P()[S.cur?.pid];const c=p?.contracts.find(c=>c.id===S.cur
 const curX=()=>{const x=cur();if(x&&x.ext)x.f=Core.feeCalc(x.c,x.r,TODAY);return x};
 function infoGrid(x){
   const{c,r}=x,i=(l,v)=>`<div><span>${l}</span><b>${v||'—'}</b></div>`;
-  return `<div class="info">${i('المشروع',esc(x.pn))}${i('رقم الوحدة',esc(c.unit))}${i('المالك',esc(c.owner))}${i('المستأجر',esc(c.tenant))}${i('بداية الإيجار',fs_(c.start))}${i('نهاية الإيجار',fs_(c.end))}
+  return `<div class="info">${i('المشروع',esc(x.pn))}${i('رقم الوحدة',esc(c.unit))}${i('المالك',esc(c.owner))}${i('المستأجر',esc(c.tenant))}${i('التزام السداد',tsChip(c,r))}${i('بداية الإيجار',fs_(c.start))}${i('نهاية الإيجار',fs_(c.end))}
 ${i('مدة العقد',r.m?r.m+' شهرًا':esc(c.period))}${i('قيمة الإيجار المسجلة',fm(c.rent))}${i('عدد الأقساط',r.k?r.k+' قسطًا':esc(c.count))}${i('رسوم الأملاك',fm(c.fee))}${c.ejar?i('رقم عقد إيجار',esc(c.ejar)):''}${c.sap?i('رقم ساب SAP',esc(c.sap)):''}${x.ext?'':i('المتبقي المسجل قبل التعديل',fm(c.prevRemaining))}${i('الحالة',!x.ext&&r.late_n?'متأخر ('+r.late_n+' قسط)':r.st)}</div>`;
 }
 function instTable(x,print){
