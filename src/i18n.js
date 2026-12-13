@@ -9,9 +9,9 @@
   const AMB=new Set(['على','من','في','إلى','أو','لا','قبل','بعد','نعم','عقد']);
   const multi=keys.filter(k=>/\s/.test(k)),single=keys.filter(k=>!/\s/.test(k)&&!AMB.has(k)),amb=keys.filter(k=>AMB.has(k));
   const reM=multi.length?new RegExp(multi.map(esc).join('|'),'g'):null;
-  const reS=single.length?new RegExp('(?<![\\u0600-\\u06FF])(?:'+single.map(esc).join('|')+')(?![\\u0600-\\u06FF])','g'):null;
-  const reA=amb.length?new RegExp('(?<![\\u0600-\\u06FF])(?:'+amb.map(esc).join('|')+')(?![\\u0600-\\u06FF])','g'):null;
-  const PAT=[[/قبل (\d+) يومًا/g,'$1 days ago'],[/انتهى منذ (\d+) يوم/g,'Ended $1 days ago'],[/متأخر (\d+) يومًا/g,'Overdue by $1 days'],[/بعد (\d+) يوم/g,'In $1 days']];
+  const reS=single.length?new RegExp('(?<![\\u0621-\\u064A\\u0671-\\u06D3])(?:'+single.map(esc).join('|')+')(?![\\u0621-\\u064A\\u0671-\\u06D3])','g'):null;
+  const reA=amb.length?new RegExp('(?<![\\u0621-\\u064A\\u0671-\\u06D3])(?:'+amb.map(esc).join('|')+')(?![\\u0621-\\u064A\\u0671-\\u06D3])','g'):null;
+  const PAT=[[/… و(\d+) أخرى/g,'… and $1 more'],[/قبل (\d+) يومًا/g,'$1 days ago'],[/انتهى منذ (\d+) يوم/g,'Ended $1 days ago'],[/متأخر (\d+) يومًا/g,'Overdue by $1 days'],[/بعد (\d+) يوم/g,'In $1 days']];
   function tr(s){
     if(LANG!=='en'||!s||typeof s!=='string'||!AR.test(s))return s;
     const t=s.trim();if(D[t]!==undefined)return s.replace(t,D[t]);
