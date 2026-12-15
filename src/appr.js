@@ -25,6 +25,7 @@ async function apFetch(){
   const r=await native.cloud('apprList');if(!r.ok)return;
   const old=JSON.stringify(S.ap.list.map(x=>[x.id,x.status,x.step,x.applied]));
   S.ap.list=r.v||[];
+  if(!S.ap.arcd){S.ap.arcd=1;for(const q of S.ap.list)if(q.status==='approved'&&(q.files||[]).length)native.cloud('apprArchive',q.files.map(f=>({path:f.path,name:f.name})),q.no)}
   const ch=old!==JSON.stringify(S.ap.list.map(x=>[x.id,x.status,x.step,x.applied]));
   apNotify();
   await apApply();
@@ -53,7 +54,7 @@ async function apApply(){
       await flush();
       if(dirty){S.ap.fail[r.id]=1;continue}
       const a=await native.cloud('apprApplied',r.id);
-      if(a.ok){r.applied=true}
+      if(a.ok){r.applied=true;native.cloud('apprArchive',(r.files||[]).map(f=>({path:f.path,name:f.name})),r.no)}
     }
   }finally{S.cl.ro=was;S.ap.applying=false}
 }
@@ -150,14 +151,14 @@ function vApprovals(){
   S.pm={title:'الموافقات',sub:L.length+' طلب',cols,rows:L.map(r=>({cells:[r.no,AP_KIND[r.kind]||r.kind,pn(r.project_id),r.title,r.amount!=null?fm(r.amount):'',r.created_name||'',apTime(r.created_at),(r.chain||[]).map(x=>apRoleL(x)).join(' ← '),AP_ST[r.status],(r.files||[]).length]})),foot:null,footSpan:0};
   return `<h1>الموافقات${AP_A&&AP_A.k!=='admin'?' — '+AP_A.l:''}</h1><p class="sub">الدفعات والطلبات لا تُحتسب في المتبقي ولا في التقارير إلا بعد الاعتماد النهائي، ثم تُسجَّل تلقائيًا في العقد أو الطلب المعني.</p>
 <div class="tabs">${tabs.map(([k,l,n])=>`<button class="btn sm${A.tab===k?' p':''}" data-a="apTab" data-t="${k}">${l}${n?' ('+n+')':''}</button>`).join('')}</div>
-<div class="bar">${msel('ap.st',Object.entries(AP_ST),'كل الحالات')}<input type="search" id="ap_q" placeholder="بحث: بيان، مقدّم الطلب، مشروع" value="${esc(A.q)}">${pbtn('list')}</div>
+<div class="bar"><button class="btn sm" data-a="apArc" title="نسخ احتياطية محلية لمرفقات الطلبات المعتمدة والمحذوفة">📁 أرشيف المرفقات</button>${msel('ap.st',Object.entries(AP_ST),'كل الحالات')}<input type="search" id="ap_q" placeholder="بحث: بيان، مقدّم الطلب، مشروع" value="${esc(A.q)}">${pbtn('list')}</div>
 ${rws.length?T(cols,rws):'<p class="empty">'+(A.tab==='me'?'لا توجد طلبات بانتظار اعتمادك.':'لا توجد طلبات.')+'</p>'}`;
 }
 VF.approvals=vApprovals;
 function apDlg(id){
   const r=S.ap.list.find(x=>x.id===id);if(!r)return;
   const pn=(P()[r.project_id]||{}).name||'';
-  const logs=(r.log||[]).map(l=>`<tr><td class="num">${apTime(l.at)}</td><td>${esc(l.name||apRoleL(l.role)||'')}</td><td>${{submit:'أرسل الطلب',approve:'اعتمد'+(l.all?' (نهائي)':''),reject:'رفض',cancel:'ألغى',return:'أرجع للتعديل',resubmit:'عدّل وأعاد الإرسال'}[l.act]||l.act}</td><td>${esc(l.note||'')}</td></tr>`).join('');
+  const logs=(r.log||[]).map(l=>`<tr><td class="num">${apTime(l.at)}</td><td>${esc(l.name||apRoleL(l.role)||'')}</td><td>${{submit:'أرسل الطلب',approve:'اعتمد'+(l.all?' (نهائي)':''),reject:'رفض',cancel:'ألغى',return:'أرجع للتعديل',resubmit:'عدّل وأعاد الإرسال',comment:'💬 تعليق'}[l.act]||l.act}</td><td>${esc(l.note||'')}</td></tr>`).join('');
   const files=(r.files||[]).map((f,i)=>`<button class="btn sm" data-a="apFile" data-i="${esc(r.id)}" data-n="${i}">📎 ${esc(f.name)} <small>${fsz(f.size||0)}</small></button>`).join(' ')||'<span class="mut">لا مرفقات</span>';
   const can=apCanDecide(r),lr=[...(r.log||[])].reverse().find(l=>l.act==='return'),rtn=r.status==='returned'&&lr?`<div class="box" style="border-color:#d9a441;background:#fff8e6;padding:10px 14px;margin:8px 0"><b>⚠ أُرجع إليك للتعديل</b> — من ${esc(lr.name||apRoleL(lr.role)||'')}<br><b>سبب الإرجاع:</b> ${esc(lr.note||'—')}<br><small class="mut">عدّل المطلوب ثم اضغط «تعديل وإعادة الإرسال» أسفل الصفحة.</small></div>`:'';
   $('#stm').innerHTML=`<div class="dh"><div><h2>طلب رقم ${r.no} — ${esc(AP_KIND[r.kind]||r.kind)}</h2><p>${AP_ST[r.status]}</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div><div class="db">
@@ -166,6 +167,7 @@ ${rtn}${apDetail(r)}
 <h3>مراحل الاعتماد</h3><p>${apChain(r)}</p>
 <h3>المرفقات${r.status==='pending'?'':' <small class="mut">(تبقى بعد الاعتماد للمراجعة، وتُحذف عند الرفض أو الإلغاء)</small>'}</h3><p>${files}</p>
 <h3>السجل</h3><table class="t"><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>ملاحظة</th></tr></thead><tbody>${logs}</tbody></table>
+<div class="apcm" style="display:flex;gap:8px;margin:10px 0"><input id="apcm_t" maxlength="1000" placeholder="اكتب تعليقًا لبقية المعنيين بالطلب…" style="flex:1"><button class="btn" data-a="apCm" data-i="${esc(r.id)}">إرسال التعليق</button></div>
 <div class="acts">${can&&!(r.files||[]).length?'<p class="mut" style="color:#14234b;font-weight:700">⚠ لا مرفقات في هذا الطلب: لا يمكن اعتماده. أرجعه لمقدّمه ليرفق المستندات.</p>':''}${can?`<button class="btn p" data-a="apOk" data-i="${esc(r.id)}"${(r.files||[]).length?'':' disabled title="لا يُعتمد بلا مرفقات"'}>اعتماد</button>${S.cl.role==='admin'&&r.chain.length-r.step>1?`<button class="btn" data-a="apOkAll" data-i="${esc(r.id)}">اعتماد نهائي (يتخطى المراحل)</button>`:''}<button class="btn dng" data-a="apNo" data-i="${esc(r.id)}">رفض</button>`:''}${can?`<button class="btn" data-a="apRet" data-i="${esc(r.id)}">إرجاع للتعديل</button>`:''}${r.status==='returned'&&apMine(r)?`<button class="btn p" data-a="apEdit" data-i="${esc(r.id)}">تعديل وإعادة الإرسال</button>`:''}${(r.status==='pending'||r.status==='returned')&&apMine(r)?`<button class="btn dng" data-a="apCancel" data-i="${esc(r.id)}">سحب الطلب</button>`:''}</div></div>`;
   if(!$('#stm').open)$('#stm').showModal();
 }
@@ -273,6 +275,8 @@ apTab:b=>{S.ap.tab=b.dataset.t;render()},
   apOk:b=>apDecide(b.dataset.i,true,'',false),apOkAll:b=>apDecide(b.dataset.i,true,'',true),
   apNo:b=>{const id=b.dataset.i;formDlg({title:'رفض الطلب',save:'رفض',fields:[{k:'note',l:'سبب الرفض *',t:'area',full:1}],onSave:o=>{if(!o.note)return 'سبب الرفض مطلوب';apDecide(id,false,o.note,false)}})},
   apCancel:b=>arm(b,async()=>{const id=b.dataset.i,rq=S.ap.list.find(x=>x.id===id),r=await native.cloud('apprCancel',id);if(r.ok){if(rq)native.cloud('apprClean',(rq.files||[]).map(f=>f.path));try{$('#stm').close()}catch{}await apFetch();render();toast('أُلغي الطلب')}else toast('تعذّر الإلغاء')}),
+  apArc:async()=>{const r=await native.cloud('apprArchiveOpen');if(!r.ok)toast('تعذّر فتح المجلد')},
+  apCm:async b=>{const t=$('#apcm_t'),v=(t&&t.value||'').trim();if(!v){toast('اكتب التعليق أولًا');return}const r=await native.cloud('apprComment',b.dataset.i,v);if(!r.ok){toast('تعذّر إرسال التعليق'+(r.m?': '+r.m:''));return}toast('أُضيف التعليق');await apFetch();const rq=S.ap.list.find(x=>x.id===b.dataset.i);if(rq)apDlg(rq.id);else render()},
   apFile:async b=>{const r=S.ap.list.find(x=>x.id===b.dataset.i),f=r&&r.files[+b.dataset.n];if(!f)return;const o=await native.cloud('apprOpen',f.path,f.name);if(!o.ok||typeof o.v==='string'&&o.v)toast(o.ok?o.v:(o.m||'تعذّر فتح المرفق'))}
 });
 document.addEventListener('input',e=>{if(e.target.id==='ap_q'){S.ap.q=e.target.value;render()}});

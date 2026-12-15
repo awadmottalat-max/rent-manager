@@ -12,13 +12,14 @@ function clRolesDlg(msg){
     `<input class="rc-l" data-k="${esc(r.key)}" value="${esc(r.label)}" style="min-width:180px;width:100%">${r.builtin?'<small class="mut"> أساسي</small>':''}`,
     r.key==='admin'?'<span class="mut">شاملة</span>':`<label><input type="checkbox" class="rc-d" data-k="${esc(r.key)}"${r.key==='viewer'?' disabled':''}${r.direct?' checked':''}> يعدّل مباشرة</label>`,
     r.key==='admin'||r.key==='viewer'?'<span class="mut">—</span>':`<label title="يرى مشاريعه المسندة فقط"><input type="checkbox" class="rc-s" data-k="${esc(r.key)}"${r.scoped?' checked':''}> مقيَّد بمشاريعه</label>`,
+    r.key==='admin'?'<span class="mut">—</span>':`<label title="يخفي المبالغ والأرباح ويمنع شاشات التحليل المالي عن هذا الدور"><input type="checkbox" class="rc-h" data-k="${esc(r.key)}"${hdRoles().includes(r.key)?' checked':''}> إخفاء المبالغ والأرباح</label>`,
     r.builtin?'':`<button class="btn sm dng" data-a="rcDel" data-k="${esc(r.key)}">حذف</button>`]}));
   const head=`<tr><th>القسم</th>${cols.map(r=>`<th>${esc(r.label.replace(/ \(.*\)/,''))}</th>`).join('')}</tr>`;
   const appOf=k=>{const a=APPS.find(a=>a.views.includes(k));return a?a.l:'عام'};let lastA='';
   const body=V.map(([k,l])=>{const ap=appOf(k);const g=ap!==lastA?`<tr class="grp"><td colspan="${cols.length+1}"><b>${esc(ap)}</b></td></tr>`:'';lastA=ap;return g+`<tr><td>${esc(l)}</td>${cols.map(r=>`<td class="d"><input type="checkbox" data-rn="${esc(r.key)}|${k}"${rpNav(r.key).includes(k)?' checked':''}></td>`).join('')}</tr>`}).join('');
   $('#stm').innerHTML=`<div class="dh"><div><h2>الأدوار والصلاحيات</h2><p>${R.length} دور</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div><div class="db">
 <div class="acts"><button class="btn" data-a="clUsers">‹ المستخدمون</button><button class="btn p" data-a="rcAdd">+ إضافة دور</button><button class="btn" data-a="clChainsDlg">سلاسل الاعتماد</button></div><p class="sub" id="rcmsg" role="status">${msg?esc(msg):''}</p>
-${T([{h:'اسم الدور',k:'t'},{h:'التعديل',k:'t'},{h:'نطاق المشاريع',k:'t'},{h:'',k:'ac'}],rows)}
+${T([{h:'اسم الدور',k:'t'},{h:'التعديل',k:'t'},{h:'نطاق المشاريع',k:'t'},{h:'المبالغ',k:'t'},{h:'',k:'ac'}],rows)}
 <h3>الأقسام التي يراها كل دور</h3><p class="sub">«يعدّل مباشرة» = يحفظ تعديلاته دون موافقات (مثل المحرر). بدونها يقدّم طلبات اعتماد حسب «سلاسل الاعتماد». «مقيَّد بمشاريعه» = لا يرى إلا المشاريع المسندة له. أسند المشاريع من «المستخدمون ← المشاريع». التغييرات تُحفظ فورًا وتسري عند تحديث بيانات المستخدم.</p>
 <div class="tw"><table class="rpm"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
   if(!$('#stm').open)$('#stm').showModal();
@@ -47,6 +48,7 @@ document.addEventListener('change',async e=>{
   const t=e.target;if(!t.classList)return;
   if(t.id==='rc_role'){S.rc2.role=t.value;clChainsDlg();return}
   if(t.classList.contains('rc-l')){const r=clRole(t.dataset.k);if(r&&t.value.trim()){r.label=t.value.trim();await rcSaveRole(r);clUMsgSafe()}return}
+  if(t.classList.contains('rc-h')){const st=S.db.settings,a=new Set(Array.isArray(st.hideRoles)?st.hideRoles:[]);t.checked?a.add(t.dataset.k):a.delete(t.dataset.k);st.hideRoles=[...a];persist();rcMsg('✓ تم الحفظ');return}
   if(t.classList.contains('rc-d')||t.classList.contains('rc-s')){const r=clRole(t.dataset.k);if(!r)return;if(t.classList.contains('rc-d'))r.direct=t.checked;else r.scoped=t.checked;
     await rcSaveRole(r);if(S.cl.role===r.key){S.cl.ro=clIsRO(r.key)}return}
   if(t.dataset&&t.dataset.rn){const[k,v]=t.dataset.rn.split('|'),r=clRole(k);if(!r)return;const s=new Set(rpNav(k));t.checked?s.add(v):s.delete(v);r.nav=[...s];await rcSaveRole(r)}

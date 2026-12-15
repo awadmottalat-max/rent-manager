@@ -125,11 +125,31 @@ module.exports=function(app,ipcMain,safeStorage,netFetch,attFile,openPath){
   H('apprApplied',async id=>{await rpc('appr_applied',{p_id:id});return true});
   H('seqNext',async(prefix,peek)=>Number(await rpc(peek?'peek_doc_seq':'next_doc_seq',{p_prefix:prefix})));
   H('apprCancel',async id=>{await rpc('appr_cancel',{p_id:id});return true});
-  H('apprClean',async paths=>{await stDel((paths||[]).filter(p=>/^u[0-9a-f-]{36}\/\d+\.\w+$/.test(p)));return true});
+  const PRE=/^u[0-9a-f-]{36}\/\d+\.\w+$/;
+  const arcDir=()=>{const d=path.join(app.getPath('userData'),'approval-archive');fs.mkdirSync(d,{recursive:true});return d};
+  /* نسخة محلية احتياطية للمرفقات (تُنفَّذ قبل أي حذف من السحابة، وبعد الاعتماد) */
+  async function arc(files,no){
+    let n=0;const base=arcDir();
+    for(const f of files||[]){
+      const sp=typeof f==='string'?f:f&&f.path;if(!PRE.test(String(sp)))continue;
+      const nm=String((f&&f.name)||sp.split('/').pop()).replace(/[^\w.\u0600-\u06FF-]/g,'_');
+      const fp=path.join(base,(no?'req'+String(no).replace(/\D/g,'')+'-':'')+sp.split('/').pop().replace(/\.\w+$/,'')+'-'+nm);
+      if(fs.existsSync(fp)){n++;continue}
+      try{const r=await stReq('GET','object/authenticated/approvals/'+sp);if(!r.ok)continue;fs.writeFileSync(fp,Buffer.from(await r.arrayBuffer()));n++}catch{}
+    }
+    return n;
+  }
+  H('apprArchive',async(files,no)=>arc(files,no));
+  H('apprArchiveOpen',async()=>{const m=await openPath(arcDir());return m||true});
+  H('apprClean',async paths=>{const L=(paths||[]).filter(p=>PRE.test(p));try{await arc(L)}catch{}await stDel(L);return true});
   H('apprOpen',async(sp,name)=>{
     if(!/^u[0-9a-f-]{36}\/\d+\.\w+$/.test(String(sp)))throw err('BAD_PATH');
     const r=await stReq('GET','object/authenticated/approvals/'+sp);
-    if(!r.ok)throw err('المرفق غير متاح (ربما حُذف بعد الاعتماد)');
+    if(!r.ok){
+      const id=sp.split('/').pop().replace(/\.\w+$/,'');let hit=null;
+      try{hit=fs.readdirSync(arcDir()).find(n=>n.includes(id))}catch{}
+      if(hit){const m=await openPath(path.join(arcDir(),hit));return m||true}
+      throw err('المرفق غير متاح (ربما حُذف بعد الاعتماد)')}
     const d=path.join(os.tmpdir(),'kathib-approvals');fs.mkdirSync(d,{recursive:true});
     const fp=path.join(d,crypto.randomBytes(4).toString('hex')+'-'+String(name||'file').replace(/[^\w.\u0600-\u06FF-]/g,'_'));
     fs.writeFileSync(fp,Buffer.from(await r.arrayBuffer()));
