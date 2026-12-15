@@ -720,7 +720,7 @@ Object.assign(window.I18N_EN,{"تظهر كلها في الطباعة": "all show
 "تعذّرت المعاينة": "Preview failed",
 "تفاصيل الطلب": "Request details",
 "تم الاعتماد وانتقل للمرحلة التالية": "Approved and moved to the next stage",
-"تُحذف من السحابة بعد الاعتماد أو الرفض": "Deleted from the cloud after approval or rejection",
+"تبقى بعد الاعتماد للمراجعة، وتُحذف عند الرفض أو الإلغاء": "Kept after approval for review; deleted on rejection or cancellation",
 "جارٍ رفع المرفقات وإرسال الطلب": "Uploading attachments and sending the request",
 "جوال الجهة المنفذة": "Executing party mobile",
 "داخلي": "Internal",

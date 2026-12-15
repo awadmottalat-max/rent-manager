@@ -53,7 +53,7 @@ async function apApply(){
       await flush();
       if(dirty){S.ap.fail[r.id]=1;continue}
       const a=await native.cloud('apprApplied',r.id);
-      if(a.ok){r.applied=true;native.cloud('apprClean',(r.files||[]).map(f=>f.path))}
+      if(a.ok){r.applied=true}
     }
   }finally{S.cl.ro=was;S.ap.applying=false}
 }
@@ -164,7 +164,7 @@ function apDlg(id){
 ${T([{h:'المشروع',k:'t'},{h:'البيان',k:'t'},{h:'المبلغ',k:'n'},{h:'مقدّم الطلب',k:'t'},{h:'التاريخ',k:'d'}],[{cells:[esc(pn)||'—',esc(r.title),r.amount!=null?'<b>'+fm(r.amount)+'</b>':'—',esc(r.created_name||'')+' <small>('+esc(apRoleL(r.created_role)||'')+')</small>',apTime(r.created_at)]}])}
 ${rtn}${apDetail(r)}
 <h3>مراحل الاعتماد</h3><p>${apChain(r)}</p>
-<h3>المرفقات${r.status==='pending'?'':' <small class="mut">(تُحذف من السحابة بعد الاعتماد أو الرفض)</small>'}</h3><p>${files}</p>
+<h3>المرفقات${r.status==='pending'?'':' <small class="mut">(تبقى بعد الاعتماد للمراجعة، وتُحذف عند الرفض أو الإلغاء)</small>'}</h3><p>${files}</p>
 <h3>السجل</h3><table class="t"><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>ملاحظة</th></tr></thead><tbody>${logs}</tbody></table>
 <div class="acts">${can&&!(r.files||[]).length?'<p class="mut" style="color:#14234b;font-weight:700">⚠ لا مرفقات في هذا الطلب: لا يمكن اعتماده. أرجعه لمقدّمه ليرفق المستندات.</p>':''}${can?`<button class="btn p" data-a="apOk" data-i="${esc(r.id)}"${(r.files||[]).length?'':' disabled title="لا يُعتمد بلا مرفقات"'}>اعتماد</button>${S.cl.role==='admin'&&r.chain.length-r.step>1?`<button class="btn" data-a="apOkAll" data-i="${esc(r.id)}">اعتماد نهائي (يتخطى المراحل)</button>`:''}<button class="btn dng" data-a="apNo" data-i="${esc(r.id)}">رفض</button>`:''}${can?`<button class="btn" data-a="apRet" data-i="${esc(r.id)}">إرجاع للتعديل</button>`:''}${r.status==='returned'&&apMine(r)?`<button class="btn p" data-a="apEdit" data-i="${esc(r.id)}">تعديل وإعادة الإرسال</button>`:''}${(r.status==='pending'||r.status==='returned')&&apMine(r)?`<button class="btn dng" data-a="apCancel" data-i="${esc(r.id)}">سحب الطلب</button>`:''}</div></div>`;
   if(!$('#stm').open)$('#stm').showModal();
