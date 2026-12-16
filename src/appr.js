@@ -259,7 +259,7 @@ function apEditDlg(id){
   if(r.kind==='agreement'&&pl.obj){S.apRe.ag=true;setTimeout(()=>agrForm(null,{...pl.obj,files}),50);return}
   if(r.kind==='analysis'&&pl.obj){S.apRe.an=true;setTimeout(()=>anForm(null,{...pl.obj,files}),50);return}
   const L=apFlat(pl).filter(x=>AP_LB[x.k]||/[\u0600-\u06FF]/.test(x.k));
-  const SELO={method:[['حوالة','حوالة'],['نقدًا','نقدًا'],['شبكة','شبكة'],['شيك','شيك'],['حوالة بنكية','حوالة بنكية'],['منصة إيجار','منصة إيجار']],by:[['owner','المالك'],['tenant','المستأجر']],payer:[['owner','المالك'],['tenant','المستأجر'],['company','الشركة']]};
+  const SELO={method:[['حوالة','حوالة'],['خصم من التحليل','خصم من التحليل'],['نقدًا','نقدًا'],['شبكة','شبكة'],['شيك','شيك'],['حوالة بنكية','حوالة بنكية'],['منصة إيجار','منصة إيجار']],by:[['owner','المالك'],['tenant','المستأجر']],payer:[['owner','المالك'],['tenant','المستأجر'],['company','الشركة']]};
   formDlg({title:'تعديل الطلب رقم '+r.no+' وإعادة إرساله',save:'إعادة الإرسال للاعتماد',vals:{...Object.fromEntries(L.map((x,i)=>['f'+i,x.v])),files},
     fields:[...L.map((x,i)=>SELO[x.k]&&SELO[x.k].some(o=>o[0]===x.v)?({k:'f'+i,l:AP_LB[x.k]||x.k,t:'select',opts:SELO[x.k]}):({k:'f'+i,l:AP_LB[x.k]||x.k,t:/^\d{4}-\d{2}-\d{2}$/.test(String(x.v))?'date':typeof x.v==='number'?'number':'text',full:String(x.v).length>40?1:0})),{k:'files',l:'المرفقات (إلزامية)',t:'files'}],
     onSave:o=>{if(!(o.files||[]).length)return 'المرفقات إلزامية';

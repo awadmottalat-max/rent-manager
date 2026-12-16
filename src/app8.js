@@ -21,9 +21,9 @@ ${ps.length?T([{h:'التاريخ',k:'d'},{h:'البند',k:'t'},{h:'المبل�
 function feePayForm(amount){
   const x=curX();if(!x)return;const pid=x.pid,cid=x.c.id;
   formDlg({title:'تسجيل سداد رسوم الإدارة — '+esc(x.c.unit)+' / '+esc(x.c.tenant),save:'تسجيل',vals:{date:iso(TODAY),amount:amount??'',method:'حوالة'},
-    fields:[...(x.f.ls.total>0?[{k:'item',l:'البند',t:'select',opts:[['mg','رسوم إدارة الأملاك'],['ls','رسوم عقد الإيجار']],full:1}]:[]),{k:'date',l:'تاريخ السداد',t:'date'},{k:'amount',l:'المبلغ',t:'number'},{k:'method',l:'نوع السداد',t:'select',opts:[['حوالة','حوالة'],['نقدًا','نقدًا'],['شبكة','شبكة'],['شيك','شيك']]},SAPF,{k:'note',l:'ملاحظة / رقم الحوالة'},attF()],
+    fields:[...(x.f.ls.total>0?[{k:'item',l:'البند',t:'select',opts:[['mg','رسوم إدارة الأملاك'],['ls','رسوم عقد الإيجار']],full:1}]:[]),{k:'date',l:'تاريخ السداد',t:'date'},{k:'amount',l:'المبلغ',t:'number'},{k:'method',l:'نوع السداد',t:'select',opts:[['حوالة','حوالة'],['خصم من التحليل','حوالة — خصم من التحليل المالي'],['نقدًا','نقدًا'],['شبكة','شبكة'],['شيك','شيك']]},SAPF,{k:'note',l:'ملاحظة / رقم الحوالة'},attF()],
     onSave:o=>{const a=+o.amount;if(!(a>0))return 'أدخل مبلغًا صحيحًا';if(!o.date)return 'أدخل تاريخ السداد';
-      if(apprMode('fee_pay')||attReq()){if(!(o.files||[]).length)return 'المرفقات إلزامية: أرفق إيصال الحوالة أو صورة الشيك'}
+      if((apprMode('fee_pay')||attReq())&&o.method!=='خصم من التحليل'){if(!(o.files||[]).length)return 'المرفقات إلزامية: أرفق إيصال الحوالة أو صورة الشيك'}
       if(apprMode('fee_pay')){
         apSubmit('fee_pay',pid,'سداد رسوم عقد خارجي — وحدة '+x.c.unit+' / '+x.c.tenant,a,{pid,cid,k:o.item==='ls'?'cfeePays':'feePays',pay:{id:'f'+uid(),date:o.date,amount:a,method:o.method,note:o.note,sap:o.sap||''}},o.files);return}
       mutate(pid,p=>{const c=p.contracts.find(c=>c.id===cid);const k=o.item==='ls'?'cfeePays':'feePays';const nf='f'+uid();(c[k]=c[k]||[]).push({id:nf,rno:nextRno(),date:o.date,amount:a,method:o.method,note:o.note,sap:o.sap||'',files:(o.files||[]).length?o.files:undefined})});toast('تم تسجيل سداد الرسوم');setTimeout(()=>askReceipt(0,0,0,()=>feeReceipt(pid,cid,nf)),160)}});
