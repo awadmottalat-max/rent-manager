@@ -134,7 +134,7 @@ function vOwnStmt(){
   const D=E.o?osData():null;
   if(E.o)setTimeout(()=>auView('ow','','عرض كشف حساب المالك «'+E.o+'» — '+E.m,true),0);
   return `<h1>كشف حساب المالك الشهري</h1><p class="sub">ملخص شهري للمالك: الإيجار المحصَّل، والاستقطاعات وصافي المالك من التحاليل المالية، وما عليه من رسوم خدمات ومياه وصيانة. جاهز للطباعة والإرسال.</p>
-<div class="bar"><select id="os_o">${ow.map(n=>`<option${n===E.o?' selected':''}>${esc(n)}</option>`).join('')}</select><select id="os_m">${ms.map(m=>`<option${m===E.m?' selected':''}>${m}</option>`).join('')}</select><button class="btn p" data-a="osPrint">طباعة / PDF</button></div>
+<div class="bar"><select id="os_o">${ow.map(n=>`<option${n===E.o?' selected':''}>${esc(n)}</option>`).join('')}</select><select id="os_m">${ms.map(m=>`<option${m===E.m?' selected':''}>${m}</option>`).join('')}</select>${rpTools("ownstmt")}</div>
 ${D?osHtml(D,false):'<p class="empty">لا يوجد ملاك.</p>'}`;
 }
 document.addEventListener('change',e=>{if(e.target.id==='os_o'){S.os.o=e.target.value;render()}else if(e.target.id==='os_m'){S.os.m=e.target.value;render()}});

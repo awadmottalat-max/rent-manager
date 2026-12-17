@@ -188,9 +188,11 @@ function anPrefill(){
   anPreview();
 }
 let _pva=null;
-function docPv(html,title){_pvh=html;let d=document.getElementById('pvd');if(!d){d=document.createElement('dialog');d.id='pvd';document.body.appendChild(d)}
-  d.innerHTML=`<div class="dh"><div><h2>${title}</h2><p>كما سيظهر في المطبوع — للمراجعة فقط</p></div><button class="x" data-a="pvClose" aria-label="إغلاق">✕</button></div><div class="db pvbody"><div class="pvpage">${html}</div></div><div class="ft"><button class="btn" data-a="pvClose">إغلاق المعاينة</button><button class="btn" data-a="pvPrint">طباعة / حفظ PDF (اختياري)</button></div>`;if(!d.open)d.showModal()}
-let _pvh=null;
+function docPv(html,title,pdfName){_pvh=html;_pvn=pdfName||(safe(plain(title||'report'))+'.pdf');let d=document.getElementById('pvd');if(!d){d=document.createElement('dialog');d.id='pvd';document.body.appendChild(d)}
+  d.innerHTML=`<div class="dh"><div><h2>${title}</h2><p>كما سيظهر في المطبوع — للمراجعة فقط</p></div><button class="x" data-a="pvClose" aria-label="إغلاق">✕</button></div><div class="db pvbody"><div class="pvpage">${html}</div></div><div class="ft"><button class="btn" data-a="pvClose">إغلاق المعاينة</button><button class="btn" data-a="pvPdf">حفظ PDF</button><button class="btn p" data-a="pvPrint">طباعة</button></div>`;if(!d.open)d.showModal();pvFit()}
+let _pvh=null,_pvn=null;
+function pvFit(){const d=document.getElementById('pvd'),pg=d&&d.querySelector('.pvpage'),bd=d&&d.querySelector('.pvbody');if(!pg||!bd)return;const l=!!pg.querySelector('.doc.land');pg.classList.toggle('land',l);pg.style.zoom='';const need=pg.scrollWidth,have=bd.clientWidth-36;if(need>have&&have>300)pg.style.zoom=Math.max(.5,have/need).toFixed(3)}
+window.addEventListener('resize',()=>{if(document.getElementById('pvd')?.open)pvFit()});
 function anPreviewDlg(a){
   _pva=a;_pvh=null;let d=document.getElementById('pvd');if(!d){d=document.createElement('dialog');d.id='pvd';document.body.appendChild(d)}
   d.innerHTML=`<div class="dh"><div><h2>معاينة التحليل المالي</h2><p>كما سيظهر في المطبوع — للمراجعة فقط</p></div><button class="x" data-a="pvClose" aria-label="إغلاق">✕</button></div><div class="db pvbody"><div class="pvpage">${anDoc(a)}</div></div><div class="ft"><button class="btn" data-a="pvClose">إغلاق المعاينة</button><button class="btn" data-a="pvPrint">طباعة / حفظ PDF (اختياري)</button></div>`;
@@ -296,4 +298,4 @@ document.addEventListener('change',e=>{
 });
 if(typeof printDoc==='function'){/* قائمة الطباعة العامة تستخدم S.pm المعدّ في كل عرض */}
 
-Object.assign(act,{pvClose:()=>{const d=document.getElementById('pvd');if(d&&d.open)d.close()},pvPrint:()=>{if(_pvh)printArea(_pvh,null);else if(_pva)printArea(anDoc(_pva),null)}});
+Object.assign(act,{pvClose:()=>{const d=document.getElementById('pvd');if(d&&d.open)d.close()},pvPdf:()=>{if(_pvh)printArea(_pvh,_pvn)},pvPrint:()=>{if(_pvh)printArea(_pvh,null);else if(_pva)printArea(anDoc(_pva),null)}});

@@ -786,10 +786,10 @@ dialog .x{transition:transform .2s,background .15s}dialog .x:hover{transform:rot
 tfoot td:first-child{white-space:nowrap}
 
 /* معاينة التحليل كصفحة */
-#pvd{width:min(920px,96vw)}
-#pvd .pvbody{background:#e9edf5;padding:18px;max-height:76vh;overflow:auto}
+#pvd{width:min(1280px,98vw);max-width:98vw;height:96vh;max-height:96vh;display:none;flex-direction:column}#pvd[open]{display:flex}#pvd .ft{flex:none}#pvd .dh{flex:none}
+#pvd .pvbody{background:#e9edf5;padding:18px;flex:1;min-height:0;max-height:none;overflow:auto}
 #pvd .pvpage{background:#fff;max-width:794px;margin:0 auto;padding:26px 30px;border:1px solid #cbd5e4;border-radius:6px;box-shadow:0 10px 34px #14234b33;direction:rtl}
-#pvd .pvpage .doc{border:0;padding:0}
+#pvd .pvpage .doc{border:0;padding:0}#pvd .pvpage.land{max-width:1123px;padding:22px 26px}
 @media print{#pvd{display:none!important}}
 
 /* شعار المشروع (يسار) وشعار كثيب (يمين) */

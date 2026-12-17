@@ -138,7 +138,7 @@ const mrKpis=D=>[{l:'المستحق للشهر',v:fm(r2(D.exp))},{l:'المحص�
 function vMgmtRep(){
   const E=S.mr,D=mrData(),ms=rpMonths(24);
   return `<h1>تقرير الإدارة الشهري</h1><p class="sub">تقرير موحَّد في ملف واحد: المستحق والمحصَّل والإشغال والمتأخرات وأعمارها وأكبر المتأخرين والعقود المنتهية والصيانة، لكل مشروع أو لكل المشاريع، جاهز للتسليم للإدارة (غلاف + رسوم بيانية اختيارية عند الطباعة).</p>
-<div class="bar"><select id="mr_m">${ms.map(m=>`<option${m===E.m?' selected':''}>${m}</option>`).join('')}</select>${msel('mr.p',PL(),'كل المشاريع')}<button class="btn p" data-a="mrPrint">معاينة وطباعة / PDF</button>${pxOpts()}</div>${mrHtml(D,false,true)}`;
+<div class="bar"><select id="mr_m">${ms.map(m=>`<option${m===E.m?' selected':''}>${m}</option>`).join('')}</select>${msel('mr.p',PL(),'كل المشاريع')}${rpTools("mgmtrep")}</div>${mrHtml(D,false,true)}`;
 }
 VF.mgmtrep=vMgmtRep;
 document.addEventListener('change',e=>{if(e.target.id==='mr_m'){S.mr.m=e.target.value;render()}});
@@ -183,7 +183,7 @@ function cpHtml(L,print,withCharts){
 function vCmpProj(){
   const L=cpData();
   return `<h1>مقارنة المشاريع</h1><p class="sub">كل مشروع بجانب الآخر في الإشغال والتحصيل والمتأخرات وخطر التعثر والصيانة، مع تمييز الأفضل والأضعف في كل مؤشر.</p>
-<div class="bar">${msel('cp.p',PL(),'كل المشاريع')}<button class="btn p" data-a="cpPrint">معاينة وطباعة / PDF</button>${pxOpts()}</div>${cpHtml(L,false,true)}`;
+<div class="bar">${msel('cp.p',PL(),'كل المشاريع')}${rpTools("cmpproj")}</div>${cpHtml(L,false,true)}`;
 }
 VF.cmpproj=vCmpProj;
 function cpDoc(){
@@ -226,7 +226,7 @@ function pfHtml(L,print,withCharts){
 function vProfit(){
   const E=S.pf,L=pfData();
   return `<h1>ربحية الوحدات والملاك</h1><p class="sub">صافي دخل المالك بعد استقطاعات الإدارة والخدمات والضريبة والصيانة، مرتّبًا من الأعلى إلى الأدنى، لكل مالك أو لكل وحدة ضمن الفترة التي تختارها.</p>
-<div class="bar"><label>من <input type="date" id="pf_f" value="${esc(E.from)}"></label><label>إلى <input type="date" id="pf_t" value="${esc(E.to)}"></label>${msel('pf.p',PL(),'كل المشاريع')}<select id="pf_m"><option value="owner"${E.mode==='owner'?' selected':''}>لكل مالك</option><option value="unit"${E.mode==='unit'?' selected':''}>لكل وحدة</option></select><select id="pf_s"><option value="net"${E.sort==='net'?' selected':''}>الترتيب: الصافي</option><option value="col"${E.sort==='col'?' selected':''}>الترتيب: المحصَّل</option><option value="ded"${E.sort==='ded'?' selected':''}>الترتيب: الاستقطاعات</option></select><input type="search" id="pf_q" placeholder="بحث: وحدة أو مالك" value="${esc(E.q)}"><button class="btn p" data-a="pfPrint">معاينة وطباعة / PDF</button>${pxOpts()}</div>${pfHtml(L,false,true)}`;
+<div class="bar"><label>من <input type="date" id="pf_f" value="${esc(E.from)}"></label><label>إلى <input type="date" id="pf_t" value="${esc(E.to)}"></label>${msel('pf.p',PL(),'كل المشاريع')}<select id="pf_m"><option value="owner"${E.mode==='owner'?' selected':''}>لكل مالك</option><option value="unit"${E.mode==='unit'?' selected':''}>لكل وحدة</option></select><select id="pf_s"><option value="net"${E.sort==='net'?' selected':''}>الترتيب: الصافي</option><option value="col"${E.sort==='col'?' selected':''}>الترتيب: المحصَّل</option><option value="ded"${E.sort==='ded'?' selected':''}>الترتيب: الاستقطاعات</option></select><input type="search" id="pf_q" placeholder="بحث: وحدة أو مالك" value="${esc(E.q)}">${rpTools("profit")}</div>${pfHtml(L,false,true)}`;
 }
 VF.profit=vProfit;
 document.addEventListener('change',e=>{const m={pf_f:'from',pf_t:'to',pf_m:'mode',pf_s:'sort'}[e.target.id];if(m){S.pf[m]=e.target.value;render()}});
@@ -235,4 +235,54 @@ function pfDoc(){
   const L=pfData(),E=S.pf,T_=k=>r2(sum(L,u=>u[k])),sub='الفترة: '+E.from+' إلى '+E.to+' — '+(E.mode==='owner'?'لكل مالك':'لكل وحدة');
   return docHtml({title:'ربحية الوحدات والملاك',sub,land:true,body:pfHtml(L,true,pxOn('charts')),cover:pxOn('cover')?coverHtml({title:'ربحية الوحدات والملاك',sub,kpis:[{l:'المحصَّل',v:fm(T_('col'))},{l:'الاستقطاعات',v:fm(T_('ded'))},{l:'صافي التحاليل',v:fm(T_('net'))},{l:'صيانة على المالك',v:fm(T_('mc'))},{l:'الصافي النهائي',v:fm(r2(T_('net')-T_('mc')))},{l:E.mode==='owner'?'عدد الملاك':'عدد الوحدات',v:L.length}]}):''});
 }
-Object.assign(act,{mrPrint:()=>docPv(mrDoc(),'تقرير الإدارة الشهري'),cpPrint:()=>docPv(cpDoc(),'مقارنة المشاريع'),pfPrint:()=>docPv(pfDoc(),'ربحية الوحدات والملاك')});
+
+
+/* ================= أدوات موحَّدة: معاينة · طباعة · PDF · Excel · CSV ================= */
+const osDoc=()=>{const D=osData();return docHtml({title:'كشف حساب المالك',sub:esc(S.os.o)+' — شهر '+S.os.m,body:osHtml(D,true),pid:D.pids[0],cover:pxOn('cover')?coverHtml({title:'كشف حساب المالك',sub:esc(S.os.o)+' — شهر '+S.os.m,pid:D.pids[0]}):''})};
+const RPR={mgmtrep:['تقرير الإدارة الشهري',()=>mrDoc()],cmpproj:['مقارنة المشاريع',()=>cpDoc()],profit:['ربحية الوحدات والملاك',()=>pfDoc()],ownstmt:['كشف حساب المالك',osDoc]};
+const rpTools=k=>`${pxOpts()}<span class="xgrp"><button class="btn" data-a="rpPv" data-k="${k}">معاينة</button><button class="btn" data-a="rpPrint" data-k="${k}">طباعة</button><button class="btn" data-a="rpPdf" data-k="${k}">حفظ PDF</button><button class="btn" data-a="rpXlsx" data-k="${k}">تصدير Excel</button><button class="btn" data-a="rpCsv" data-k="${k}">تصدير CSV</button></span>`;
+const rpName=k=>safe(RPR[k][0])+'-'+iso(TODAY);
+/* جداول المستند → أوراق Excel (الملخص + كل جدول بعنوانه) */
+function rpSheets(html,title){
+  const d=new DOMParser().parseFromString('<body>'+html+'</body>','text/html');
+  d.querySelectorAll('.cover,style,.pframe,.pf,.lh,figure,button').forEach(e=>e.remove());
+  const num=t=>/^-?\d[\d,]*(\.\d+)?$/.test(t)?Number(t.replace(/,/g,'')):t,txt=e=>tr((e.textContent||'').replace(/\s+/g,' ').trim()),used=new Set(),out=[];
+  const nm=(t,i)=>{let n=(t||('ورقة '+i)).replace(/[\[\]:*?\/\\]/g,' ').slice(0,28).trim()||'ورقة '+i;while(used.has(n))n=n.slice(0,25)+' '+(used.size+1);used.add(n);return n};
+  const sums=[...d.querySelectorAll('.sum > div')];
+  if(sums.length)out.push({name:nm('الملخص',0),title:tr(title),sub:'',cols:[{h:tr('المؤشر'),k:'t'},{h:tr('القيمة'),k:'t'}],rows:sums.map(x=>({cells:[txt(x.querySelector('span')||x),txt(x.querySelector('b')||x)]})),foot:null});
+  [...d.querySelectorAll('table')].forEach((t,i)=>{
+    const h=[...t.querySelectorAll('thead th')].map(txt);if(!h.length)return;
+    let ttl='',e=t.previousElementSibling;while(e&&!ttl){if(/^H[1-4]$/.test(e.tagName))ttl=txt(e);e=e.previousElementSibling}
+    const body=[...t.querySelectorAll('tbody tr')].map(r=>({cells:[...r.children].map(c=>num(txt(c))),late:r.classList.contains('late')}));
+    const foot=t.querySelector('tfoot tr');
+    const cols=h.map((x,j)=>({h:x,k:body.length&&body.every(r=>r.cells[j]===''||r.cells[j]==null||typeof r.cells[j]==='number')?'n':'t'}));
+    out.push({name:nm(ttl||title,i+1),title:ttl||tr(title),sub:'',cols,rows:body,foot:foot?[...foot.children].map(c=>num(txt(c))):null});
+  });
+  return out;
+}
+async function rpXlsx(k){
+  const [t,f]=RPR[k],sh=rpSheets(f(),t);if(!sh.length){toast('لا بيانات للتصدير');return}
+  let b=null;try{b=await native.xlsxBuild({sheets:sh})}catch{}
+  if(b){const r=await native.saveFile(rpName(k)+'.xlsx',new Uint8Array(b));if(r)toast('تم الحفظ');return}
+  const wb=XLSX.utils.book_new();sh.forEach(x=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([[x.title],[],x.cols.map(c=>c.h),...x.rows.map(r=>r.cells),...(x.foot?[x.foot]:[])]),x.name));wb.Workbook={Views:[{RTL:true}]};
+  await saveWb(rpName(k)+'.xlsx',wb);
+}
+async function rpCsv(k){
+  const [t,f]=RPR[k],sh=rpSheets(f(),t);if(!sh.length){toast('لا بيانات للتصدير');return}
+  const L=[];sh.forEach(x=>{L.push(csvq(x.title));L.push(x.cols.map(c=>csvq(c.h)).join(','));x.rows.forEach(r=>L.push(r.cells.map(csvq).join(',')));if(x.foot)L.push(x.foot.map(csvq).join(','));L.push('')});
+  await saveText(rpName(k)+'.csv',L.join('\r\n'));
+}
+function pmCsvSave(){
+  if(!S.pm){toast('لا يوجد تقرير لتصديره');return}
+  const m=pmGroup(S.pm),cols=m.cols.filter(c=>c.k!=='ac'),L=[csvq(plain(m.title)),cols.map(c=>csvq(plain(c.h))).join(',')];
+  for(const r of m.rows){if((r.cls||'').includes('grp')){if(m.keepGrp||r.hdr)L.push(csvq(plain(r.cells[0])));continue}L.push(r.cells.slice(0,cols.length).map(c=>csvq(plain(c))).join(','))}
+  if(m.foot)L.push(m.foot.map(c=>csvq(plain(c))).join(','));
+  saveText(safe(plain(m.title))+'-'+iso(TODAY)+'.csv',L.join('\r\n'));
+}
+/* أي شاشة تقرير (لها S.pm) بلا أزرار تصدير: تُضاف تلقائيًا */
+function rpAuto(v){
+  if(!S.pm||v.querySelector('.xgrp'))return;
+  let b=v.querySelector('.bar');if(!b){b=document.createElement('div');b.className='bar';const h=v.querySelector('p.sub')||v.querySelector('h1');h?h.after(b):v.prepend(b)}
+  b.insertAdjacentHTML('beforeend',pbtn('list'));
+}
+Object.assign(act,{rpPv:b=>{const k=b.dataset.k;docPv(RPR[k][1](),RPR[k][0],rpName(k)+'.pdf')},rpPrint:b=>printArea(RPR[b.dataset.k][1](),null),rpPdf:b=>{const k=b.dataset.k;printArea(RPR[k][1](),rpName(k)+'.pdf')},rpXlsx:b=>rpXlsx(b.dataset.k),rpCsv:b=>rpCsv(b.dataset.k)});

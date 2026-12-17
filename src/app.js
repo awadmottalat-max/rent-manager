@@ -115,7 +115,7 @@ async function printArea(html,pdfName){
   else{window.addEventListener('afterprint',done,{once:true});setTimeout(done,180000);await native.print(false)}
 }
 const safe=s=>String(s).replace(/[\\/:*?"<>|]/g,'_');
-const pbtn=(k,csv,xl,ex)=>`${typeof pxOpts==='function'?pxOpts():''}<span class="xgrp"><button class="btn" data-a="print" data-k="${k}">طباعة</button><button class="btn" data-a="pdf" data-k="${k}">حفظ PDF</button>${xl?`<button class="btn" data-a="${xl}">تصدير Excel</button>`:k==='list'?'<button class="btn" data-a="xlsx">تصدير Excel</button>':''}${csv?`<button class="btn" data-a="${csv}"${ex?' '+ex:''}>تصدير CSV</button>`:''}</span>`;
+const pbtn=(k,csv,xl,ex)=>`${typeof pxOpts==='function'?pxOpts():''}<span class="xgrp"><button class="btn" data-a="pv" data-k="${k}">معاينة</button><button class="btn" data-a="print" data-k="${k}">طباعة</button><button class="btn" data-a="pdf" data-k="${k}">حفظ PDF</button>${xl?`<button class="btn" data-a="${xl}">تصدير Excel</button>`:k==='list'?'<button class="btn" data-a="xlsx">تصدير Excel</button>':''}${csv?`<button class="btn" data-a="${csv}"${ex?' '+ex:''}>تصدير CSV</button>`:k==='list'?'<button class="btn" data-a="pmCsv">تصدير CSV</button>':''}</span>`;
 /* فصل التقرير حسب المشروع: عنوان المشروع ثم صفوفه ثم إجماليه، لكل المشاريع المختارة (للطباعة وPDF وExcel) */
 function pmGroup(m){
   try{
@@ -207,7 +207,7 @@ function render(){
   const v=$('#view'),kf=document.activeElement&&document.activeElement.id;
   S.pm=null;
   v.innerHTML=(VF[S.view]||vDash)(S.view==='ext'?allX.filter(x=>x.ext):all);
-  uniBars(v);
+  uniBars(v);if(typeof rpAuto==='function')rpAuto(v);
   if(kf){const el=document.getElementById(kf);if(el&&el.matches('input[type=search]')){el.focus();const l=el.value.length;try{el.setSelectionRange(l,l)}catch{}}}
   if(S.cur&&$('#det').open)fillDet();
   if(S.view==='settings'&&native.backupExtra)native.backupExtra('get').then(d=>{const e=$('#bkxdir');if(e)e.textContent=d||'غير مفعّل'}).catch(()=>{});
@@ -843,14 +843,15 @@ function contractsCsv(){
   const l=sorted(rowsI().filter(x=>passC(x))).map(({pn,c,r})=>[pn,c.unit,c.owner,c.tenant,c.start,c.end,r.total,r.paid,r.rem,r.next?iso(r.next.date):'',r.next?r.next.due:'',r.late,r.st].map(csvq).join(','));
   return[h.map(csvq).join(','),...l].join('\r\n');
 }
-function printDoc(k,pdf){
-  let html,name;
-  if(k==='list'){if(S.view==='due'||S.view==='flow'){const D=S.view==='due'?S.due:S.flow;D.print=true;S.pm=dueModel(rowsI(),D);D.print=false}html=listDoc();name=safe(S.pm.title)+'.pdf'}
-  else if(k==='contract'){const x=cur();if(!x)return;html=contractDoc(x);name='contract-'+safe(x.c.unit)+'.pdf'}
-  else if(k==='owner'){html=docHtml({title:'كشف حساب مالك: '+esc(S.on),sub:'بتاريخ '+iso(TODAY),body:ownerBody(S.on,true)});name='statement-'+safe(S.on)+'.pdf'}
-  else if(k==='proj'){const p=P()[S.pj];html=docHtml({title:'وحدات مشروع: '+esc(p.name),sub:esc(p.address||''),land:true,pid:S.pj,body:projUnits(S.pj,true)});name='units-'+safe(p.name)+'.pdf'}
-  printArea(html,pdf?name:null);
+function docFor(k){
+  let html,name,title;
+  if(k==='list'){if(S.view==='due'||S.view==='flow'){const D=S.view==='due'?S.due:S.flow;D.print=true;S.pm=dueModel(rowsI(),D);D.print=false}html=listDoc();title=S.pm.title;name=safe(S.pm.title)+'.pdf'}
+  else if(k==='contract'){const x=cur();if(!x)return;html=contractDoc(x);title='عقد '+x.c.unit;name='contract-'+safe(x.c.unit)+'.pdf'}
+  else if(k==='owner'){html=docHtml({title:'كشف حساب مالك: '+esc(S.on),sub:'بتاريخ '+iso(TODAY),body:ownerBody(S.on,true)});title='كشف حساب مالك';name='statement-'+safe(S.on)+'.pdf'}
+  else if(k==='proj'){const p=P()[S.pj];html=docHtml({title:'وحدات مشروع: '+esc(p.name),sub:esc(p.address||''),land:true,pid:S.pj,body:projUnits(S.pj,true)});title='وحدات مشروع';name='units-'+safe(p.name)+'.pdf'}
+  return html?{html,name,title}:null;
 }
+function printDoc(k,pdf){const d=docFor(k);if(d)printArea(d.html,pdf?d.name:null)}
 
 /* ---------- الأحداث ---------- */
 const act={
@@ -867,7 +868,8 @@ const act={
   cSt:b=>{S.f.s=b.dataset.s;render()},puSt:b=>{S.pr.us=b.dataset.s;render()},
   availProj:b=>{S.av={p:b.dataset.p,q:'',t:'',s:b.dataset.s||'avail'};go('avail')},avSt:b=>{S.av.s=b.dataset.s;render()},
   availCsv:()=>{const L=availList(),o=[['المشروع','الوحدة','المالك','النوع','المساحة','الغرف','الإيجار المطلوب'].map(csvq).join(','),...L.map(x=>[x.p.name,x.u.no,x.u.owner,x.u.type,x.u.area,x.u.rooms,x.u.askRent].map(csvq).join(','))];saveText('available-units.csv',o.join('\r\n'))},
-  print:b=>printDoc(b.dataset.k,false),pdf:b=>printDoc(b.dataset.k,true),
+  print:b=>printDoc(b.dataset.k,false),pdf:b=>printDoc(b.dataset.k,true),pv:b=>{const d=docFor(b.dataset.k);if(d)docPv(d.html,d.title,d.name)},
+  pmCsv:()=>pmCsvSave(),
   csv:()=>saveText('rent-contracts.csv',contractsCsv()),
   dueCsv:b=>{const D=b.dataset.d==='fl'?S.flow:S.due,act=D.mode==='act',L=dueList(rowsI(),D);
     const h=act?['التاريخ','المشروع','الوحدة','المالك','المستأجر','المبلغ','ملاحظة']:['الاستحقاق','المشروع','الوحدة','المالك','المستأجر','القسط','مبلغ القسط','المسدد','المتبقي'];

@@ -28,8 +28,8 @@ function vTScore(all){
   const cols=[{h:'المستأجر',k:'t'},{h:'المشروع',k:'t'},{h:'الوحدات',k:'t'},{h:'الأقساط المستحقة',k:'n'},{h:'في الموعد',k:'n'},{h:'متوسط التأخر (يوم)',k:'n'},{h:'أقصى تأخر (يوم)',k:'n'},{h:'متأخر حاليًا',k:'n'},{h:'التصنيف',k:'t'}];
   const cell=m=>[m.t,[...m.pids].join('، '),[...m.units].join('، '),m.k.n,m.k.pct==null?'—':Math.round(m.k.pct*100)+'%',m.k.n?m.k.avg.toFixed(0):'—',m.k.n?m.k.max:'—',m.late>0.005?fm(r2(m.late)):'—',TS_G[m.k.g][0]];
   const rws=L.map(m=>({cls:m.k.g==='bad'?'late':m.k.g==='mid'?'soon':'',attrs:` data-a="personOpen" data-n="${esc(m.t)}"`,cells:[ '<b>'+esc(m.t)+'</b>',...cell(m).slice(1,8).map(esc),`<span class="ch ${TS_G[m.k.g][1]}">${TS_G[m.k.g][0]}</span>`]}));
-  S.pm={title:'التزام المستأجرين بالسداد',sub:L.length+' مستأجرًا — المهلة 7 أيام بعد الموعد',cols,rows:L.map(m=>({cells:cell(m)})),foot:null,footSpan:0};
-  const c=g=>L.filter(m=>m.k.g===g).length;
+  S.pm={title:'التزام المستأجرين بالسداد',sub:L.length+' مستأجرًا — المهلة 7 أيام بعد الموعد',cols,rows:L.map(m=>({cls:m.k.g==='bad'?'late':m.k.g==='mid'?'soon':'',cells:cell(m)})),foot:null,footSpan:0};
+  const c=g=>L.filter(m=>m.k.g===g).length;S.pm.cover=1;S.pm.kpis=[{l:'مستأجرون',v:fm(L.length)},{l:'ملتزم',v:fm(c('good'))},{l:'يتأخر أحيانًا',v:fm(c('mid'))},{l:'متعثر',v:fm(c('bad'))}];
   return `<h1>التزام المستأجرين بالسداد</h1><p class="sub">يُقاس التزام كل مستأجر بمقارنة تاريخ تغطية كل قسط مستحق بموعده (مهلة 7 أيام): <b>ملتزم</b> (90% فأكثر في الموعد ولا تأخر حالي يتجاوز 30 يومًا)، <b>يتأخر أحيانًا</b>، <b>متعثر</b> (أقل من 60% في الموعد أو قسط متأخر أكثر من 60 يومًا)، و<b>جديد</b> (أقل من قسطين مستحقين). مفيد عند التجديد وتحديد الإيجار.</p>
 <div class="bar">${msel('ts.p',PL(),'كل المشاريع')}${msel('ts.g',[['bad','متعثر'],['mid','يتأخر أحيانًا'],['good','ملتزم'],['new','جديد']],'كل التصنيفات')}<input type="search" id="ts_q" placeholder="بحث: مستأجر أو وحدة" value="${esc(E.q)}">${pbtn('list')}</div>
 <div class="kpis sm"><div class="kp static"><span>ملتزم</span><b>${c('good')}</b></div><div class="kp static"><span>يتأخر أحيانًا</span><b>${c('mid')}</b></div><div class="kp static"><span>متعثر</span><b class="${c('bad')?'l':''}">${c('bad')}</b></div><div class="kp static"><span>جديد</span><b>${c('new')}</b></div></div>
@@ -40,7 +40,7 @@ document.addEventListener('input',e=>{if(e.target.id==='ts_q'){S.ts.q=e.target.v
 /* ---- مراجعة جودة البيانات ---- */
 Object.assign(S,{dq:{p:''}});
 function dqChecks(){
-  const sc=scopeSet(),ok=pid=>!sc||sc.has(pid)&&MS(S.dq.p,pid),C=[],add=(k,t,sev,items,hint)=>C.push({k,t,sev,items,hint}),R=rows().filter(x=>ok(x.pid)&&!x.ext),td=iso(TODAY);
+  const sc=scopeSet(),ok=pid=>(!sc||sc.has(pid))&&MS(S.dq.p,pid),C=[],add=(k,t,sev,items,hint)=>C.push({k,t,sev,items,hint}),R=rows().filter(x=>ok(x.pid)&&!x.ext),td=iso(TODAY);
   const cO=x=>({a:`data-a="open" data-p="${esc(x.pid)}" data-c="${esc(x.c.id)}"`,pn:x.pn,l:'وحدة '+x.c.unit+(x.c.tenant?' — '+x.c.tenant:'')});
   add('uo','وحدات بلا مالك','hi',Object.entries(P()).filter(([pid])=>ok(pid)).flatMap(([pid,p])=>(p.units||[]).filter(u=>!nm(u.owner)).map(u=>({a:'data-a="go" data-v="props"',pn:p.name,l:'وحدة '+u.no}))),'تظهر بلا اسم مالك في كشوف الملاك والرسوم');
   add('co','عقود بلا مالك','hi',R.filter(x=>!nm(x.c.owner)).map(cO),'تتأثر التحاليل المالية وكشف حساب المالك');
