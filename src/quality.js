@@ -87,9 +87,10 @@ function thMenu(rf){let b=document.getElementById('thm');const bar=document.quer
     const m=document.createElement('div');m.id='thmenu';m.hidden=true;document.body.appendChild(m);
     b.onclick=e=>{e.stopPropagation();const r=b.getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.insetInlineStart=Math.max(8,r.left)+'px';m.hidden=!m.hidden;thMenu(true)};
     document.addEventListener('click',e=>{if(!e.target.closest('#thmenu'))m.hidden=true});
-    m.addEventListener('click',e=>{const o=e.target.closest('[data-th]');if(o){thSet(o.dataset.th);m.hidden=true}})}
+    m.addEventListener('click',e=>{const o=e.target.closest('[data-th]'),k=e.target.closest('[data-sk]'),d=e.target.closest('[data-dn]');if(o){thSet(o.dataset.th);m.hidden=true}else if(k){skSet(k.dataset.sk);thMenu(true)}else if(d){dnSet(d.dataset.dn);thMenu(true)}})}
   const m=document.getElementById('thmenu'),cur=thGet();
-  m.innerHTML=[['light','☀ فاتح'],['dark','☾ داكن'],['auto','◐ تلقائي (حسب الجهاز)']].map(([k,l])=>`<button data-th="${k}"${cur===k?' class="on"':''}>${l}${cur===k?' ✓':''}</button>`).join('')}
+  const sk=window.skGet?skGet():'navy',dn=window.dnGet?dnGet():'cozy',B=(a,k,l,c)=>`<button data-${a}="${k}"${c===k?' class="on"':''}>${l}${c===k?' ✓':''}</button>`;
+  m.innerHTML=[['light','☀ فاتح'],['dark','☾ داكن'],['auto','◐ تلقائي (حسب الجهاز)']].map(([k,l])=>B('th',k,l,cur)).join('')+'<hr><small>الهوية اللونية</small>'+[['navy','🔷 كحلي وذهبي'],['emerald','🟢 زمردي'],['slate','⚪ رمادي هادئ']].map(([k,l])=>B('sk',k,l,sk)).join('')+'<hr><small>كثافة الجداول</small>'+[['cozy','مريحة'],['compact','مضغوطة']].map(([k,l])=>B('dn',k,l,dn)).join('')}
 thApply();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(thGet()==='auto')thApply()});
 setTimeout(()=>thMenu(),300);
 

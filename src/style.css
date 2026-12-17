@@ -905,3 +905,37 @@ dialog[open]{animation:dlgIn .24s cubic-bezier(.2,.9,.3,1.1)}
 @keyframes dlgIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
 :focus-visible{outline:2px solid var(--gld);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.cmdb,#cmdk,#toast,dialog[open]{animation:none}}
+#undobar{position:fixed;bottom:22px;inset-inline-start:22px;z-index:9500;display:none;align-items:center;gap:10px;background:linear-gradient(135deg,#1d3270,#0f1b3d);color:#fff;border:1px solid #c8a45a;border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 14px 40px #14234b66;max-width:min(560px,92vw);font-size:14px}
+#undobar.on{display:flex;animation:tsIn .28s cubic-bezier(.2,.9,.3,1.3)}
+#undobar .un-t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#undobar button{background:#ffffff1c!important;color:#fff!important;border:1px solid #ffffff44!important;border-radius:9px;padding:5px 12px;cursor:pointer;box-shadow:none!important}
+#undobar button[data-un]{background:var(--gld)!important;color:#14234b!important;font-weight:700;border-color:var(--gld)!important}
+#undobar button[data-x]{padding:2px 9px;font-size:17px;line-height:1}
+@media print{#undobar{display:none!important}}
+/* خريطة الوحدات */
+.htkey{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.htk{display:inline-flex;align-items:center;gap:7px;background:var(--card,#fff)!important;border:1px solid #d9e1ee!important;border-radius:999px;padding:5px 13px;font-size:13px;cursor:pointer;box-shadow:none!important}
+.htk i{width:12px;height:12px;border-radius:4px;background:var(--hc)}
+.htk.on{border-color:var(--hc)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--hc) 25%,transparent)!important}
+.htc{margin-bottom:16px}.htc-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.htc-h h3{margin:0}
+.htbar{display:flex;height:8px;border-radius:6px;overflow:hidden;margin:10px 0 12px;background:#eef2f8}
+.htg{display:flex;flex-wrap:wrap;gap:6px}
+.htl{position:relative;min-width:54px;height:46px;padding:0 8px;border-radius:10px;border:1px solid color-mix(in srgb,var(--hc) 70%,#000 12%)!important;background:var(--hc)!important;color:#fff!important;font-size:13px;cursor:pointer;box-shadow:0 2px 6px color-mix(in srgb,var(--hc) 40%,transparent)!important;transition:transform .15s,box-shadow .2s}
+.htl:hover{transform:translateY(-3px) scale(1.07);z-index:2;box-shadow:0 10px 20px color-mix(in srgb,var(--hc) 55%,transparent)!important}
+.htl b{font-weight:700;text-shadow:0 1px 2px #0003}
+.htl i{position:absolute;top:-7px;inset-inline-end:-5px;font-style:normal;font-size:13px}
+.htl.ht-avail{color:#3a4660!important;border-style:dashed!important;background:repeating-linear-gradient(45deg,#f6f8fc,#f6f8fc 6px,#e8edf6 6px,#e8edf6 12px)!important;box-shadow:none!important}
+.htl.ht-avail b{text-shadow:none}
+.htl.ht-off{opacity:.65;background:repeating-linear-gradient(135deg,#9aa3b5,#9aa3b5 5px,#8892a6 5px,#8892a6 10px)!important}
+.htl.ht-late{animation:htp 2.4s ease-in-out infinite}
+@keyframes htp{0%,100%{box-shadow:0 2px 6px #d6454555}50%{box-shadow:0 0 0 5px #d6454522}}
+@media (prefers-reduced-motion:reduce){.htl.ht-late{animation:none}}
+/* كثافة الجداول */
+html[data-dens=compact] td{padding:4px 6px;font-size:12.5px}
+html[data-dens=compact] th{padding:6px 6px;font-size:12px}
+html[data-dens=compact] .card{padding:12px}
+html[data-dens=compact] .kp{padding:8px 12px}
+html[data-dens=compact] #view>h1{margin-bottom:4px}
+#thmenu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+#thmenu small{opacity:.55;padding:2px 12px;font-size:11.5px}
