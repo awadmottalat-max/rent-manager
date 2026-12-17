@@ -103,9 +103,9 @@ function leaseFeeMissing(pid,c){
 const PCODE=[[/سكينة.*(مكة|مكه)/,'SMK'],[/سكينة/,'SMD'],[/بلودار.*134/,'B134'],[/بلودار.*129/,'B129'],[/أريس|اريس/,'AR132'],[/ماربيلا/,'MR'],[/حوط|لمار|لامار|بني تميم/,'HO']];
 function pcode(pid){const p=(P()||{})[pid]||{};if(p.code)return String(p.code).toUpperCase();const n=p.name||'';for(const[re,c]of PCODE)if(re.test(n))return c;return 'PR'}
 const lgPair=pid=>`<span class="lg2"><img src="assets/logo.svg" alt="كثيب"><img class="pl" src="${esc(projLogo(pid))}" alt=""></span>`;
-function docHtml({title,sub,body,land,pid,co}){
+function docHtml({title,sub,body,land,pid,co,cover}){
   const now=new Date(),dt=iso(todayNow())+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
-  return `<div class="doc ${land?'land':''}"><div class="pframe" aria-hidden="true"></div><div class="lh"><img src="assets/logo.svg" alt="كثيب"><div class="tt"><div class="co">${co||'شركة كثيب للتشغيل والصيانة'}</div><h1>${title}</h1>${sub&&!pid?`<p>${sub}</p>`:''}</div>${pid?`<img class="plogo" src="${esc(projLogo(pid))}" alt="">`:''}</div>${body}<div class="pf"><i></i><span>كثيب — الإدارة عن كثب · ${dt}</span><i></i></div></div>`;
+  return `<div class="doc ${land?'land':''}"><div class="pframe" aria-hidden="true"></div>${cover||''}<div class="lh"><img src="assets/logo.svg" alt="كثيب"><div class="tt"><div class="co">${co||'شركة كثيب للتشغيل والصيانة'}</div><h1>${title}</h1>${sub&&!pid?`<p>${sub}</p>`:''}</div>${pid?`<img class="plogo" src="${esc(projLogo(pid))}" alt="">`:''}</div>${body}<div class="pf"><i></i><span>كثيب — الإدارة عن كثب · ${dt}</span><i></i></div>${typeof rpPageStyle==='function'?rpPageStyle(rpRef(plain(title)),rpWho()):''}</div>`;
 }
 async function printArea(html,pdfName){
   const done=()=>{document.body.classList.remove('pr');$('#printarea').innerHTML=''};
@@ -115,7 +115,7 @@ async function printArea(html,pdfName){
   else{window.addEventListener('afterprint',done,{once:true});setTimeout(done,180000);await native.print(false)}
 }
 const safe=s=>String(s).replace(/[\\/:*?"<>|]/g,'_');
-const pbtn=(k,csv,xl,ex)=>`<span class="xgrp"><button class="btn" data-a="print" data-k="${k}">طباعة</button><button class="btn" data-a="pdf" data-k="${k}">حفظ PDF</button>${xl?`<button class="btn" data-a="${xl}">تصدير Excel</button>`:k==='list'?'<button class="btn" data-a="xlsx">تصدير Excel</button>':''}${csv?`<button class="btn" data-a="${csv}"${ex?' '+ex:''}>تصدير CSV</button>`:''}</span>`;
+const pbtn=(k,csv,xl,ex)=>`${typeof pxOpts==='function'?pxOpts():''}<span class="xgrp"><button class="btn" data-a="print" data-k="${k}">طباعة</button><button class="btn" data-a="pdf" data-k="${k}">حفظ PDF</button>${xl?`<button class="btn" data-a="${xl}">تصدير Excel</button>`:k==='list'?'<button class="btn" data-a="xlsx">تصدير Excel</button>':''}${csv?`<button class="btn" data-a="${csv}"${ex?' '+ex:''}>تصدير CSV</button>`:''}</span>`;
 /* فصل التقرير حسب المشروع: عنوان المشروع ثم صفوفه ثم إجماليه، لكل المشاريع المختارة (للطباعة وPDF وExcel) */
 function pmGroup(m){
   try{
@@ -142,7 +142,7 @@ function pmGroup(m){
     return{...m,sub:String(m.sub||'').replace(/المشروع:[^—]*—\s*/,'').replace(/\s*—?\s*المشروع:[^—]*$/,'').trim(),cols,rows,foot,footSpan:foot&&idx===0&&m.footSpan?0:m.footSpan,grouped:true};
   }catch(e){return m}
 }
-function listDoc(){const m=pmGroup(S.pm);return docHtml({title:m.title,sub:m.sub,land:true,body:(m.pre||'')+T(m.cols,m.rows,{print:true,foot:m.foot,footSpan:m.footSpan})+(m.post||'')})}
+function listDoc(){const m=pmGroup(S.pm);return typeof listDocX==='function'?listDocX(m):docHtml({title:m.title,sub:m.sub,land:true,body:(m.pre||'')+T(m.cols,m.rows,{print:true,foot:m.foot,footSpan:m.footSpan})+(m.post||'')})}
 
 /* ---------- أيقونات ---------- */
 const IC={
@@ -168,12 +168,12 @@ let ico=(k,c)=>`<svg class="ic ${c||''}" viewBox="0 0 24 24" fill="none" stroke=
 const NAVIC={approvals:'wallet',audit:'file',alerts:'bell',dash:'dash',avail:'key',contracts:'file',ext:'ext',maint:'tool',svc:'calc',inv:'db',ended:'filex',due:'wallet',flow:'trend',renew:'refresh',props:'building',owners:'users',tenants:'users',agr:'sign',fin:'calc',rep:'chart',settings:'db',help:'file'};
 
 /* ---------- التنقل ---------- */
-const VIEWS=[['dash','لوحة التحكم'],['alerts','التنبيهات'],['avail','الشقق المتاحة'],['contracts','العقود'],['ext','العقود الخارجية'],['ended','العقود المنتهية'],['due','المستحقات'],['dueproj','المستحقات حسب المشروع'],['ownstmt','كشف حساب المالك'],['tscore','التزام المستأجرين'],['flow','التدفقات النقدية'],['renew','التجديدات'],['props','المشاريع والوحدات'],['owners','الملاك'],['tenants','المستأجرون'],['agr','اتفاقيات التأجير'],['fin','التحليل المالي'],['quote','عروض الأسعار'],['pmplan','الصيانة الدورية'],['mtkpi','مؤشرات الأداء'],['stk','المخزون'],['stkmv','حركة المخزون'],['stkbuy','قائمة الشراء والاستهلاك'],['maint','الصيانة والنظافة'],['svc','رسوم الخدمات والمياه'],['inv','حصر الوحدات والملاك'],['rep','التقارير'],['approvals','الموافقات'],['audit','سجل التعديلات'],['dq','مراجعة جودة البيانات'],['docexp','تنبيه انتهاء المستندات'],['lock','إقفال الفترات'],['risk','تقرير التعثر المبكر'],['heat','خريطة الوحدات'],['help','دليل الاستخدام'],['settings','الإعدادات']];
+const VIEWS=[['dash','لوحة التحكم'],['alerts','التنبيهات'],['avail','الشقق المتاحة'],['contracts','العقود'],['ext','العقود الخارجية'],['ended','العقود المنتهية'],['due','المستحقات'],['dueproj','المستحقات حسب المشروع'],['ownstmt','كشف حساب المالك'],['tscore','التزام المستأجرين'],['flow','التدفقات النقدية'],['renew','التجديدات'],['props','المشاريع والوحدات'],['owners','الملاك'],['tenants','المستأجرون'],['agr','اتفاقيات التأجير'],['fin','التحليل المالي'],['quote','عروض الأسعار'],['pmplan','الصيانة الدورية'],['mtkpi','مؤشرات الأداء'],['stk','المخزون'],['stkmv','حركة المخزون'],['stkbuy','قائمة الشراء والاستهلاك'],['maint','الصيانة والنظافة'],['svc','رسوم الخدمات والمياه'],['inv','حصر الوحدات والملاك'],['rep','التقارير'],['approvals','الموافقات'],['audit','سجل التعديلات'],['dq','مراجعة جودة البيانات'],['docexp','تنبيه انتهاء المستندات'],['lock','إقفال الفترات'],['risk','تقرير التعثر المبكر'],['heat','خريطة الوحدات'],['mgmtrep','تقرير الإدارة الشهري'],['cmpproj','مقارنة المشاريع'],['profit','ربحية الوحدات والملاك'],['help','دليل الاستخدام'],['settings','الإعدادات']];
 const VF={};
 function go(v){S.view=v;if(typeof appSync==='function')appSync(v);render();$('main').scrollTop=0}
 function rpNav(r){const o=typeof clRole==='function'?clRole(r):null;if(o&&Array.isArray(o.nav))return o.nav;return VIEWS.map(v=>v[0]).filter(k=>k!=='audit'&&k!=='approvals'&&k!=='help'&&(k!=='settings'||r==='editor'))}
 function navOk(k){const c=S.cl;if(!c||!c.on)return k!=='approvals';
-  if(k==='approvals'||k==='help')return true;if(k==='audit'||k==='lock')return c.role==='admin';if(window.__hideAmt&&['fin','flow','kpi','mtkpi','ownstmt','dueproj'].includes(k))return false;
+  if(k==='approvals'||k==='help')return true;if(k==='audit'||k==='lock')return c.role==='admin';if(window.__hideAmt&&['fin','flow','kpi','mtkpi','ownstmt','dueproj','mgmtrep','cmpproj','profit'].includes(k))return false;
   if(k==='wat'||k==='fee')return navOk('svc');
   if(k==='coll')return navOk('due');if(k==='kpi')return navOk('fin')||navOk('due');
   if(k==='people')return['contracts','owners','tenants'].some(navOk);

@@ -4,7 +4,7 @@
 /* ================= إخفاء المبالغ والأرباح حسب الدور ================= */
 const hdRoles=()=>{const s=S.db&&S.db.settings;return Array.isArray(s&&s.hideRoles)?s.hideRoles:[]};
 function hdCalc(){const c=S.cl;window.__hideAmt=!!(c&&c.on&&c.role&&c.role!=='admin'&&hdRoles().includes(c.role))}
-const HD_VIEWS=['fin','flow','kpi','mtkpi','ownstmt','dueproj'];
+const HD_VIEWS=['fin','flow','kpi','mtkpi','ownstmt','dueproj','mgmtrep','cmpproj','profit'];
 
 /* ================= إقفال الفترات ================= */
 const lkTo=()=>{const v=S.db&&S.db.settings&&S.db.settings.lockTo;return /^\d{4}-\d{2}-\d{2}$/.test(v||'')?v:''};

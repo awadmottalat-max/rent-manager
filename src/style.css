@@ -100,7 +100,7 @@ dialog::backdrop{background:#0f1b3d99}
 .doc table{width:100%;border-collapse:collapse;font-size:11px}
 .doc th{background:#eef3fb;color:var(--acc);border:1px solid #cbd5e4;padding:5px 7px;position:static}
 .doc td{border:1px solid #d6deea;padding:5px 7px}
-.doc tr.late,.doc tr.soon{background:none}.doc tr.grp td{background:#eef3fb}
+.doc tr.late{background:#fdeeee!important;box-shadow:inset -3px 0 0 #d64545}.doc tr.soon{background:#fff7e6!important;box-shadow:inset -3px 0 0 #e0a030}.doc tr.grp td{background:#eef3fb}
 .doc tfoot td{background:#f4f7fc}
 .doc .sum{grid-template-columns:repeat(4,1fr)}.doc .sum div{border-color:#cbd5e4}
 .doc .info{grid-template-columns:repeat(4,1fr);border-color:#cbd5e4}.doc .info div{border-color:#dde5f0;padding:5px 9px}
@@ -117,7 +117,7 @@ dialog::backdrop{background:#0f1b3d99}
   .rcv{page:rcv}
   @page rcv{size:A5 landscape;margin:0}
   .pf{display:block;position:fixed;bottom:0;inset-inline:0;font-size:9.5px;color:#777;border-top:1px solid var(--gold);padding-top:3px;text-align:center;direction:ltr}
-  thead{display:table-header-group}tr{break-inside:avoid}
+  thead{display:table-header-group}tfoot{display:table-row-group}tr{break-inside:avoid}
 }
 #upd{all:unset;display:block;cursor:pointer;background:var(--gold);color:#fff;padding:8px 14px;border-radius:8px;margin-bottom:12px;font-size:13.5px}#upd[hidden]{display:none}
 
@@ -939,3 +939,32 @@ html[data-dens=compact] .kp{padding:8px 12px}
 html[data-dens=compact] #view>h1{margin-bottom:4px}
 #thmenu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 #thmenu small{opacity:.55;padding:2px 12px;font-size:11.5px}
+
+/* ===== شكل التقارير: غلاف ورسوم وخيارات ===== */
+.pxo{display:inline-flex;gap:10px;align-items:center;font-size:12.5px;color:#5a6785;margin-inline-end:8px}
+.pxo label{display:inline-flex;gap:4px;align-items:center;cursor:pointer}
+.chrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin:12px 0}
+.chf{margin:0;border:1px solid #dde5f0;border-radius:12px;padding:10px 12px;background:var(--card,#fff);break-inside:avoid}
+.chf figcaption{font-size:13px;font-weight:700;color:var(--acc);border-inline-start:4px solid var(--gold);padding-inline-start:8px;margin-bottom:6px}
+.chs{width:100%;height:auto;display:block;direction:ltr}
+.chs text{font-family:inherit}
+.rp-sum{grid-template-columns:repeat(3,1fr)!important}
+.cp-t td:not(:first-child),.cp-t th:not(:first-child){text-align:center}
+.cp-b{background:#dff3e8;color:#14683f;font-weight:700;border-radius:6px;padding:2px 8px}
+.cp-w{background:#fbe3e3;color:#9b2c2c;border-radius:6px;padding:2px 8px}
+.cover{display:none}
+.doc .cover{display:flex;flex-direction:column;justify-content:space-between;min-height:255mm;padding:22mm 14mm 14mm;background:linear-gradient(160deg,#fff 55%,#f4efe6);border:1px solid #d9c9a8;border-radius:6px;break-after:page;position:relative;margin-bottom:12px}
+.doc.land .cover{min-height:168mm}
+.doc .cover::before{content:"";position:absolute;inset:0 0 auto 0;height:10px;background:linear-gradient(90deg,#14234b,#b8935a)}
+.cv-top{display:flex;justify-content:space-between;align-items:center}.cv-top img{height:70px;max-width:230px;object-fit:contain}.cv-pl{height:60px!important}
+.cv-mid{text-align:center}.cv-co{letter-spacing:.3px;color:#8a6d3b;font-size:13px}
+.cv-mid h1{font-size:34px;margin:10px 0 6px;color:#14234b}.cv-sub{font-size:16px;color:#4a5878;margin:0}
+.cv-rule{display:block;width:90px;height:4px;background:#b8935a;margin:20px auto;border-radius:3px}
+.cv-k{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px auto 0;max-width:640px}
+.cv-k div{border:1px solid #d6deea;border-radius:10px;padding:10px 8px;background:#fff}
+.cv-k span{display:block;font-size:11.5px;color:#6b7893}.cv-k b{font-size:19px;color:#14234b}
+.cv-note{margin-top:16px;font-size:12px;color:#6b7893}
+.cv-bot{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #b8935a;padding-top:10px;font-size:12px}
+.cv-bot span{display:block;color:#6b7893;font-size:10.5px}.cv-bot b{color:#14234b}
+@media print{.doc .chrow{grid-template-columns:repeat(2,1fr)}.doc .cover{display:flex}}
+@media screen{.pvpage .cover{min-height:480px}}
