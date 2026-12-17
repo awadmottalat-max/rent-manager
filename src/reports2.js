@@ -67,7 +67,7 @@ function autoKpis(m){
   }catch{}return k;
 }
 function listDocX(m){
-  const body=(m.pre||'')+(pxOn('charts')&&m.charts?chWrap(m.charts):'')+T(m.cols,m.rows,{print:true,foot:m.foot,footSpan:m.footSpan})+(m.post||'');
+  const body=(m.pre||'')+(pxOn('charts')&&S.pmCh&&S.pmCh.length?chWrap(S.pmCh):'')+T(m.cols,m.rows,{print:true,foot:m.foot,footSpan:m.footSpan})+(m.post||'');
   const nrows=(m.rows||[]).length,cover=pxOn('cover')&&(m.cover||nrows>=15)?coverHtml({title:m.title,sub:m.sub,kpis:m.kpis||autoKpis(m)}):'';
   return docHtml({title:m.title,sub:m.sub,land:true,body,cover});
 }
@@ -281,8 +281,68 @@ function pmCsvSave(){
 }
 /* أي شاشة تقرير (لها S.pm) بلا أزرار تصدير: تُضاف تلقائيًا */
 function rpAuto(v){
+  rpCharts(v);
   if(!S.pm||v.querySelector('.xgrp'))return;
   let b=v.querySelector('.bar');if(!b){b=document.createElement('div');b.className='bar';const h=v.querySelector('p.sub')||v.querySelector('h1');h?h.after(b):v.prepend(b)}
   b.insertAdjacentHTML('beforeend',pbtn('list'));
 }
 Object.assign(act,{rpPv:b=>{const k=b.dataset.k;docPv(RPR[k][1](),RPR[k][0],rpName(k)+'.pdf')},rpPrint:b=>printArea(RPR[b.dataset.k][1](),null),rpPdf:b=>{const k=b.dataset.k;printArea(RPR[k][1](),rpName(k)+'.pdf')},rpXlsx:b=>rpXlsx(b.dataset.k),rpCsv:b=>rpCsv(b.dataset.k)});
+
+/* ================= رسوم بيانية للتقارير القائمة ================= */
+const byP=(L,f,g)=>{const M=new Map();for(const x of L){const k=g(x);M.set(k,(M.get(k)||0)+f(x))}return[...M].sort((a,b)=>b[1]-a[1])};
+const topH=(t,A,c,o)=>chHBars(t,A.slice(0,8).map(([l,v])=>({l,v:r2(v),c})),o);
+const mKey=t=>t==null?null:iso(t).slice(0,7);
+const CHB={
+ contracts(all){
+   const L=sorted(all.filter(x=>passC(x)));if(L.length<2)return[];
+   const late=L.filter(x=>x.r.late_n).length,soon=L.filter(x=>!x.r.late_n&&x.r.soon).length;
+   const P_=byP(L,x=>x.r.paid||0,x=>x.pn).slice(0,8),tt=Object.fromEntries(byP(L,x=>x.r.total||0,x=>x.pn));
+   return[chDonut('حالة العقود',[{l:'عليها متأخرات',v:late,c:CH.red},{l:'قسط قريب الاستحقاق',v:soon,c:CH.amber},{l:'منتظمة',v:L.length-late-soon,c:CH.green}],{center:L.length,sub:'عقد',fmt:v=>v}),
+     chBars('قيمة العقود مقابل المسدَّد — حسب المشروع',P_.map(a=>a[0]),[{n:'قيمة العقود',c:CH.navy,v:P_.map(a=>tt[a[0]])},{n:'المسدَّد',c:CH.green,v:P_.map(a=>a[1])}]),
+     topH('المتأخرات حسب المشروع',byP(L,x=>x.r.late>0?x.r.late:0,x=>x.pn).filter(a=>a[1]>0),CH.red)];
+ },
+ due(all){
+   const L=(S.pm&&S.pm.L)||dueList(rowsI(),S.due);if(!L||L.length<2)return[];
+   const paid=sum(L,o=>o.paid||0),due=sum(L,o=>o.due||0);
+   const M=new Map();for(const o of L){const k=mKey(o.t);if(!k)continue;const e=M.get(k)||{d:0,p:0};e.d+=o.due||0;e.p+=o.paid||0;M.set(k,e)}
+   const ms=[...M.keys()].sort().slice(-12);
+   return[chDonut('المسدَّد مقابل غير المسدَّد',[{l:'مسدَّد',v:paid,c:CH.green},{l:'غير مسدَّد',v:due,c:CH.red}],{center:chShort(paid+due),sub:'الإجمالي'}),
+     ms.length>1?chBars('الاستحقاق حسب الشهر',ms.map(m=>m.slice(2)),[{n:'غير مسدَّد',c:CH.red,v:ms.map(m=>M.get(m).d)},{n:'مسدَّد',c:CH.green,v:ms.map(m=>M.get(m).p)}]):'',
+     topH('غير المسدَّد حسب المشروع',byP(L,o=>o.due||0,o=>o.x.pn).filter(a=>a[1]>0),CH.red)].filter(Boolean);
+ },
+ ended(all){
+   const L=endedList(all);if(L.length<2)return[];
+   const M=new Map();for(const x of L){const k=mKey(pd(x.c.end));if(k)M.set(k,(M.get(k)||0)+1)}const ms=[...M.keys()].sort().slice(-12);
+   return[topH('العقود المنتهية حسب المشروع',byP(L,()=>1,x=>x.pn),CH.navy,{fmt:v=>v}),
+     ms.length>1?chBars('العقود المنتهية حسب شهر الانتهاء',ms.map(m=>m.slice(2)),[{n:'عدد',c:CH.gold,v:ms.map(m=>M.get(m))}]):'',
+     topH('المتبقي على العقود المنتهية',byP(L,x=>x.r.rem>0?x.r.rem:0,x=>x.pn).filter(a=>a[1]>0),CH.red)].filter(Boolean);
+ },
+ renew(all){
+   const L=renList(all);if(L.length<2)return[];
+   const b=[0,0,0,0];for(const x of L){const d=x.days;b[d<0?0:d<=30?1:d<=60?2:3]++}
+   return[chDonut('العقود بانتظار قرار',[{l:'منتهية',v:b[0],c:CH.red},{l:'خلال 30 يومًا',v:b[1],c:CH.amber},{l:'31–60 يومًا',v:b[2],c:CH.blue},{l:'أكثر من 60',v:b[3],c:CH.gray}],{center:L.length,sub:'عقد',fmt:v=>v}),
+     topH('بانتظار قرار حسب المشروع',byP(L,()=>1,x=>x.pn),CH.navy,{fmt:v=>v})];
+ },
+ risk(){
+   const R=S.pmRk;if(!R||R.length<2)return[];
+   const c=g=>R.filter(m=>m.k.g===g).length;
+   return[chDonut('مستويات الخطر',[{l:'مرتفع',v:c('hi'),c:CH.red},{l:'متوسط',v:c('md'),c:CH.amber},{l:'منخفض',v:c('lo'),c:CH.green}],{center:R.length,sub:'عقد',fmt:v=>v}),
+     topH('متأخرات العقود عالية الخطر حسب المشروع',byP(R.filter(m=>m.k.g==='hi'),m=>m.x.r.late>0?m.x.r.late:0,m=>m.x.pn).filter(a=>a[1]>0),CH.red),
+     topH('عقود عالية الخطر حسب المشروع',byP(R.filter(m=>m.k.g==='hi'),()=>1,m=>m.x.pn),CH.amber,{fmt:v=>v})].filter(Boolean);
+ },
+ tscore(){
+   const R=S.pmTs;if(!R||R.length<2)return[];
+   const c=g=>R.filter(m=>m.k.g===g).length;
+   return[chDonut('التزام المستأجرين',[{l:'ملتزم',v:c('good'),c:CH.green},{l:'يتأخر أحيانًا',v:c('mid'),c:CH.amber},{l:'متعثر',v:c('bad'),c:CH.red},{l:'جديد',v:c('new'),c:CH.gray}],{center:R.length,sub:'مستأجر',fmt:v=>v}),
+     topH('أعلى المتأخرات حسب المستأجر',R.slice().sort((a,b)=>b.late-a.late).filter(m=>m.late>0.005).map(m=>[m.t,m.late]),CH.red)].filter(Boolean);
+ }
+};
+function rpCharts(v){
+  const f=CHB[S.view];if(!f)return;
+  let ch=[];try{ch=f(rows().filter(x=>!x.ext))||[]}catch(e){console.error('charts',e)}
+  S.pmCh=ch;if(!ch.length)return;
+  let open='1';try{open=localStorage.getItem('kth_chd')==='0'?'':'1'}catch{}
+  const h=`<details class="chd" ${open?'open':''}><summary>📊 الرسوم البيانية <small>(تُضاف للمطبوع من خيار «رسوم بيانية»)</small></summary>${chWrap(ch)}</details>`;
+  const k=v.querySelector('.kpis'),b=v.querySelector('.bar');(k||b)?(k||b).insertAdjacentHTML('afterend',h):v.insertAdjacentHTML('beforeend',h);
+}
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('chd')){try{localStorage.setItem('kth_chd',e.target.open?'1':'0')}catch{}}},true);

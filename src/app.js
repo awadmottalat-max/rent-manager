@@ -205,7 +205,7 @@ function render(){
   if(typeof appSync==='function')appSync(S.view);
   const allX=rows(),all=allX.filter(x=>!x.ext);renderNav(all);if(typeof renderAppBar==='function')renderAppBar();if(window.qmRefresh)window.qmRefresh();
   const v=$('#view'),kf=document.activeElement&&document.activeElement.id;
-  S.pm=null;
+  S.pm=null;S.pmCh=null;
   v.innerHTML=(VF[S.view]||vDash)(S.view==='ext'?allX.filter(x=>x.ext):all);
   uniBars(v);if(typeof rpAuto==='function')rpAuto(v);
   if(kf){const el=document.getElementById(kf);if(el&&el.matches('input[type=search]')){el.focus();const l=el.value.length;try{el.setSelectionRange(l,l)}catch{}}}

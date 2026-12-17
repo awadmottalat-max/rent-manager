@@ -968,3 +968,7 @@ html[data-dens=compact] #view>h1{margin-bottom:4px}
 .cv-bot span{display:block;color:#6b7893;font-size:10.5px}.cv-bot b{color:#14234b}
 @media print{.doc .chrow{grid-template-columns:repeat(2,1fr)}.doc .cover{display:flex}}
 @media screen{.pvpage .cover{min-height:480px}}
+
+.chd{margin:0 0 14px;border:1px solid #dde5f0;border-radius:12px;background:#fbfcfe;padding:4px 12px}
+.chd>summary{cursor:pointer;font-weight:700;color:var(--acc);padding:8px 0;list-style:none}.chd>summary small{font-weight:400;color:#8793aa;font-size:11.5px}
+.chd[open]>summary{border-bottom:1px solid #e8eef6;margin-bottom:6px}
