@@ -358,8 +358,8 @@ function rpCharts(v){
   const f=CHB[S.view];if(!f)return;
   let ch=[];try{ch=f(rows().filter(x=>!x.ext))||[]}catch(e){console.error('charts',e)}
   S.pmCh=ch;if(!ch.length)return;
-  let open='1';try{open=localStorage.getItem('kth_chd')==='0'?'':'1'}catch{}
-  const h=`<details class="chd" ${open?'open':''}><summary>📊 الرسوم البيانية <small>(تُضاف للمطبوع من خيار «رسوم بيانية»)</small></summary>${chWrap(ch)}</details>`;
+  let open='';try{open=localStorage.getItem('kth_chd2')==='1'?'1':''}catch{}
+  const h=`<details class="chd" ${open?'open':''}><summary title="الرسوم البيانية — تُضاف للمطبوع من خيار «رسوم بيانية» في قائمة التصدير">${luIco('chart-column')}<span>الرسوم</span>${luIco('chevron-down')}</summary>${chWrap(ch)}</details>`;
   const k=v.querySelector('.kpis'),b=v.querySelector('.bar');(k||b)?(k||b).insertAdjacentHTML('afterend',h):v.insertAdjacentHTML('beforeend',h);
 }
-document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('chd')){try{localStorage.setItem('kth_chd',e.target.open?'1':'0')}catch{}}},true);
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('chd')){try{localStorage.setItem('kth_chd2',e.target.open?'1':'0')}catch{}}},true);

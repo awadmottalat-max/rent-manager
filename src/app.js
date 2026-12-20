@@ -207,7 +207,7 @@ function render(){
   const v=$('#view'),kf=document.activeElement&&document.activeElement.id;
   S.pm=null;S.pmCh=null;
   v.innerHTML=(VF[S.view]||vDash)(S.view==='ext'?allX.filter(x=>x.ext):all);
-  uniBars(v);if(typeof rpAuto==='function')rpAuto(v);
+  uniBars(v);if(typeof rpAuto==='function')rpAuto(v);if(typeof uiCompact==='function')uiCompact(v);
   if(kf){const el=document.getElementById(kf);if(el&&el.matches('input[type=search]')){el.focus();const l=el.value.length;try{el.setSelectionRange(l,l)}catch{}}}
   if(S.cur&&$('#det').open)fillDet();
   if(S.view==='settings'&&native.backupExtra)native.backupExtra('get').then(d=>{const e=$('#bkxdir');if(e)e.textContent=d||'غير مفعّل'}).catch(()=>{});
