@@ -5,14 +5,16 @@ const FN=()=>S.db.fnotes=Array.isArray(S.db.fnotes)?S.db.fnotes:[];
 const FN_K=[['promise','وعد بالسداد حتى تاريخ'],['done','تم التنفيذ / تمت المعالجة'],['wait','بانتظار إدارة الأملاك / المالك'],['note','ملاحظة']];
 const FN_L=Object.fromEntries(FN_K);
 const fnOf=(pid,cid)=>FN().filter(n=>n.pid===pid&&n.cid===cid).sort((a,b)=>(b.at||0)-(a.at||0));
-/* حالة الملاحظة: ok = لا تحتاج متابعة الآن، late = انتهى الوعد */
+/* حالة الملاحظة: ok أخضر وعد لم يحل، due أصفر حلّ موعده (اليوم)، late أحمر وعد منتهٍ، done أحمر تم التنفيذ */
 function fnState(n){
-  if(!n)return'';const td=iso(TODAY);
-  if(n.kind==='done')return'ok';
-  if(n.kind==='promise'&&n.until)return n.until>=td?'ok':'late';
+  if(!n)return'none';const td=iso(TODAY);
+  if(n.kind==='done')return'done';
+  if(n.kind==='promise'&&n.until)return n.until>td?'ok':n.until===td?'due':'late';
   if(n.kind==='wait')return'wait';return'note';
 }
 const fnShort=n=>({promise:'وعد '+(n.until||''),done:'تم التنفيذ',wait:'بانتظار جهة',note:'ملاحظة'}[n.kind]||'ملاحظة')+(n.inst?' · قسط '+n.inst:'');
+const FN_F=[['','الكل'],['any','لها ملاحظة'],['none','بلا ملاحظة'],['ok','وعد لم يحل (أخضر)'],['due','حلّ موعد الوعد (أصفر)'],['late','وعد منتهٍ (أحمر)'],['done','تم التنفيذ (أحمر)'],['wait','بانتظار جهة']];
+const fnLast=(pid,cid)=>fnOf(pid,cid).find(x=>!x.closed)||null;
 function fnChip(pid,cid){
   const L=fnOf(pid,cid),n=L.find(x=>!x.closed)||null;
   const a=`data-a="fnOpen" data-p="${esc(pid)}" data-c="${esc(cid)}"`;
@@ -20,18 +22,36 @@ function fnChip(pid,cid){
   const s=fnState(n);
   return`<button class="fnb ${s}" ${a} title="${esc((FN_L[n.kind]||'')+(n.until?' — '+n.until:'')+(n.text?'\n'+n.text:''))}">${luIco('notebook-pen')}<span>${esc(fnShort(n))}</span>${L.length>1?`<i>${L.length}</i>`:''}</button>`;
 }
-function fnMark(v){
-  for(const t of v.querySelectorAll('table')){
-    const ths=[...t.querySelectorAll('thead th')];if(!ths.length)continue;
-    let ix=ths.findIndex(h=>h.textContent.trim()==='الوحدة');if(ix<0)ix=ths.findIndex(h=>/المستأجر/.test(h.textContent));if(ix<0)ix=0;
-    for(const tr of t.querySelectorAll('tbody tr[data-p][data-c]')){
-      const td=tr.children[ix];if(!td||td.querySelector('.fnb'))continue;
-      const pid=tr.dataset.p,cid=tr.dataset.c,n=fnOf(pid,cid).find(x=>!x.closed);
-      td.insertAdjacentHTML('beforeend',fnChip(pid,cid));
-      if(n&&fnState(n)==='ok')tr.classList.add('fn-ok');
-    }
-  }
+S.fnF=S.fnF||'';
+function fnPass(st,f){return !f||(f==='any'?st!=='none':st===f)}
+function fnApply(v){
+  const f=S.fnF||'';let shown=0,tot=0;
+  v.querySelectorAll('tbody tr[data-fn]').forEach(tr=>{const ok=fnPass(tr.dataset.fn,f);tr.style.display=ok?'':'none';tot++;if(ok)shown++});
+  const c=v.querySelector('.fnbar .fncnt');if(c)c.textContent=f?shown+' من '+tot:'';
 }
+function fnMark(v){
+  let first=null;
+  for(const t of v.querySelectorAll('table')){
+    const rowsD=[...t.querySelectorAll('tbody tr[data-p][data-c]')];if(!rowsD.length||t.dataset.fn)continue;
+    t.dataset.fn=1;if(!first)first=t;
+    const hr=t.querySelector('thead tr:last-child');if(hr)hr.insertAdjacentHTML('beforeend','<th>الملاحظات</th>');
+    for(const tr of t.querySelectorAll('tbody tr')){
+      if(tr.dataset.p&&tr.dataset.c){
+        const n=fnLast(tr.dataset.p,tr.dataset.c),st=fnState(n);tr.dataset.fn=st;
+        tr.insertAdjacentHTML('beforeend',`<td class="fnc">${fnChip(tr.dataset.p,tr.dataset.c)}</td>`);
+        if(st==='ok'||st==='done')tr.classList.add('fn-ok');
+      }else if(tr.children.length===1&&tr.children[0].colSpan>1)tr.children[0].colSpan++;
+      else tr.insertAdjacentHTML('beforeend','<td></td>');
+    }
+    for(const tr of t.querySelectorAll('tfoot tr'))tr.insertAdjacentHTML('beforeend','<td></td>');
+  }
+  if(first&&!v.querySelector('.fnbar')){
+    const w=v.querySelector('.kpis')||first.closest('.tw')||first;
+    w.insertAdjacentHTML('beforebegin',`<div class="fnbar"><label>${luIco('notebook-pen')} الملاحظات:</label><select id="fn_f">${FN_F.map(o=>`<option value="${o[0]}"${o[0]===(S.fnF||'')?' selected':''}>${o[1]}</option>`).join('')}</select><span class="fncnt"></span></div>`);
+  }
+  fnApply(v);
+}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='fn_f'){S.fnF=e.target.value;fnApply(document.getElementById('view'))}});
 function fnDlgHtml(pid,cid){
   const L=fnOf(pid,cid);
   if(!L.length)return'<p class="mut">لا توجد ملاحظات بعد.</p>';
