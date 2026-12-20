@@ -973,53 +973,26 @@ html[data-dens=compact] #view>h1{margin-bottom:4px}
 .chd>summary{cursor:pointer;font-weight:700;color:var(--acc);padding:8px 0;list-style:none}.chd>summary small{font-weight:400;color:#8793aa;font-size:11.5px}
 .chd[open]>summary{border-bottom:1px solid #e8eef6;margin-bottom:6px}
 
-/* ===== واجهة أخف (1.93): شريط عنوان رفيع · تصدير بأيقونات · أرقام مصغّرة · رئيسية بتطبيقات مصغّرة ===== */
-body:not(.onhome) #view>h1:first-child:has(+p.sub.hsub),body:not(.onhome) #view>h1:first-child:has(.hq){border-radius:16px!important;margin:0 0 12px!important;padding:10px 20px!important;font-size:19px;display:flex;align-items:center;gap:10px}
-body:not(.onhome) #view>h1:first-child:has(.hq)::after{display:none}
-#view>h1 .hq{all:unset;cursor:pointer;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;color:#ffffffb0;background:#ffffff1c;margin-inline-start:auto}
-#view>h1 .hq:hover{background:#ffffff3a;color:#fff}#view>h1 .hq .ic{width:15px;height:15px}
-#view>p.sub.hsub{display:none!important}
-#view.hq-open>p.sub.hsub{display:block!important;margin:-4px 0 12px!important;border-radius:12px!important;padding:12px 20px!important}
-/* قائمة التصدير */
-details.xmenu{position:relative;display:inline-block}
-details.xmenu>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
-details.xmenu>summary::-webkit-details-marker{display:none}
-details.xmenu .ic{width:16px;height:16px}
-details.xmenu[open]>summary{background:var(--fill-ghost-selected,#e8eef8)}
-.xm{position:absolute;inset-inline-end:0;top:calc(100% + 6px);z-index:30;min-width:190px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px #14234b30;padding:6px;display:flex;flex-direction:column;gap:2px}
-.xm button.xmi{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:13.5px;color:var(--acc)}
-.xm button.xmi:hover{background:#eef3fb}.xm hr{border:0;border-top:1px solid var(--line);margin:4px 0}
-.xm .pxo{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:0;padding:6px 12px;font-size:13px}
-/* أرقام مصغّرة بشريط واحد */
-body:not(.onhome) #view>.kpis:not(.dk){display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding-bottom:4px;scrollbar-width:thin}
-body:not(.onhome) #view>.kpis:not(.dk) .kp{flex:0 0 auto;min-width:112px;padding:6px 14px;border-top-width:2px;border-radius:10px;box-shadow:none}
-body:not(.onhome) #view>.kpis:not(.dk) .kp span{min-height:0;padding-inline-end:0;font-size:11.5px}
-body:not(.onhome) #view>.kpis:not(.dk) .kp b{font-size:17px;margin-top:0}
-body:not(.onhome) #view>.kpis:not(.dk) .kp i,body:not(.onhome) #view>.kpis:not(.dk) .kp .kic{display:none}
-/* الرسوم المطويّة */
-.chd>summary{display:flex;align-items:center;gap:8px;padding:6px 0}.chd>summary .ic{width:17px;height:17px}.chd>summary .ic:last-child{margin-inline-start:auto;transition:transform .2s}.chd[open]>summary .ic:last-child{transform:rotate(180deg)}
-/* الرئيسية */
-.hbrand{padding:14px 24px!important;margin-bottom:14px!important;gap:16px!important;border-radius:18px!important}
-.hbrand .hb-logo{transform:scale(.72);transform-origin:center;margin:-10px -6px}
-.hbrand .hb-txt h1{font-size:24px!important;margin:2px 0!important}.hbrand .hb-txt>p{display:none!important}
-.hbrand .ring{transform:scale(.82)}
-.atts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,230px));gap:10px;margin:0 0 16px}
-.att{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:14px;background:#fff;border:1px solid var(--line);border-inline-start:4px solid #5b8bd9;transition:transform .15s,box-shadow .15s}
-.att:hover{transform:translateY(-2px);box-shadow:0 8px 20px #14234b22}
-.att .ic{width:22px;height:22px;flex:none}.att b{font-size:22px;font-variant-numeric:tabular-nums;color:var(--acc)}.att span{font-size:12px;color:var(--mut);line-height:1.25}
-.att.bad{border-inline-start-color:#d64545;background:#fff6f5}.att.bad .ic,.att.bad b{color:#c0392b}
-.att.warn{border-inline-start-color:#e0a030;background:#fffaf0}.att.warn .ic{color:#b9770e}
-.att.info .ic{color:#2f6bb5}.att.ok{border-inline-start-color:#2f9e6a;background:#f1faf5;color:#1f7a46}.att.ok .ic{color:#2f9e6a}
-.apps3{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important;gap:12px!important;margin-bottom:18px}
-.apt3{padding:16px 12px 12px!important;align-items:center;text-align:center;gap:6px!important;border-radius:18px!important}
-.apt3 em{width:52px!important;height:52px!important;margin:0 0 2px!important}.apt3 em .ic{width:27px!important;height:27px!important}
-.apt3>b{font-size:17px!important}
-.apt3 .tb{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:4px}
-.apt3 .tb span{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:#eef3fb;color:#27427f;font-size:12px;font-weight:600}
-.apt3 .tb span .ic{width:13px;height:13px}.apt3 .tb span.bad{background:#fdecec;color:#b3261e}.apt3 .tb span.ok{background:#e6f5ec;color:#1f7a46}
-
-.apt3 .tb{flex-direction:row!important;flex-wrap:wrap;justify-content:center;align-items:center}
-.apt3 .tb span{width:auto!important;white-space:nowrap}
-.apt3{min-height:0!important}
-body:not(.onhome) #view>.kpis:not(.dk) .kp span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
-.apps3{align-items:start}
+/* ===== 1.94: ملف الوحدة داخل الجداول · تثبيت الترويسة والعمود الأول · قائمة جانبية مصغّرة ===== */
+.ulk{all:unset;cursor:pointer;display:inline-grid;place-items:center;width:22px;height:22px;margin-inline-start:6px;border-radius:7px;color:#27427f;background:#eef3fb;vertical-align:middle;opacity:.55;transition:opacity .15s,background .15s}
+tr:hover .ulk,.ulk:focus-visible{opacity:1}.ulk:hover{background:#14234b;color:#fff;opacity:1}.ulk .ic{width:14px;height:14px}
+@media screen{
+ #view .tw{max-height:calc(100vh - 190px);overflow:auto}
+ #view .tw table{border-collapse:separate;border-spacing:0}
+ #view .tw thead th{position:sticky;top:0;z-index:3}
+ #view .tw tbody td:first-child,#view .tw thead th:first-child{position:sticky;inset-inline-start:0}
+ #view .tw thead th:first-child{z-index:4}
+ #view .tw tbody td:first-child{z-index:2;background:var(--sf,#fff);box-shadow:-1px 0 0 #e3eaf5 inset}
+ #view .tw tbody tr.zb td:first-child{background:#f7f9fd}
+ #view .tw tbody tr.late td:first-child{background:#fdf0ef}#view .tw tbody tr.soon td:first-child{background:#fff8ea}
+ #view .tw tbody tr:hover td:first-child{background:#eef3fb}
+}
+/* القائمة الجانبية المصغّرة (أيقونات فقط) */
+.app.mini .side{width:72px;padding:12px 8px}
+.app.mini .brand{padding:6px;justify-content:center}.app.mini .brand .bname{display:none}.app.mini .brand img{width:44px}
+.app.mini #nav .apphd>div{display:none}.app.mini #nav .apphd{justify-content:center;padding:6px 0}
+.app.mini #nav button{justify-content:center;padding:11px 0;position:relative}
+.app.mini #nav button>span:not(.bd),.app.mini #nav .lo span,.app.mini #nav .who{display:none}
+.app.mini #nav button .bd{position:absolute;top:2px;inset-inline-start:2px;min-width:18px;padding:0 5px;font-size:10.5px;margin:0}
+.app.mini #nav .sep{margin:6px 8px}
+.app.mini .sbtg{background:#eef3fb}

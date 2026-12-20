@@ -207,7 +207,7 @@ function render(){
   const v=$('#view'),kf=document.activeElement&&document.activeElement.id;
   S.pm=null;S.pmCh=null;
   v.innerHTML=(VF[S.view]||vDash)(S.view==='ext'?allX.filter(x=>x.ext):all);
-  uniBars(v);if(typeof rpAuto==='function')rpAuto(v);if(typeof uiCompact==='function')uiCompact(v);
+  uniBars(v);if(typeof rpAuto==='function')rpAuto(v);if(typeof uiLinks==='function')uiLinks(v);
   if(kf){const el=document.getElementById(kf);if(el&&el.matches('input[type=search]')){el.focus();const l=el.value.length;try{el.setSelectionRange(l,l)}catch{}}}
   if(S.cur&&$('#det').open)fillDet();
   if(S.view==='settings'&&native.backupExtra)native.backupExtra('get').then(d=>{const e=$('#bkxdir');if(e)e.textContent=d||'غير مفعّل'}).catch(()=>{});
@@ -973,8 +973,9 @@ document.addEventListener('click',e=>{if(S._ms&&!e.target.closest('.ms')){S._ms=
 document.addEventListener('input',e=>{const i=e.target;if(!i.classList||!i.classList.contains('mss'))return;const q=i.value.trim().toLowerCase();i.closest('.msp').querySelectorAll('.msl label').forEach(l=>l.style.display=!q||l.textContent.toLowerCase().includes(q)?'':'none')});
 
 ;(function(){const A=document.querySelector('.app');if(!A)return;
-const set=v=>{A.classList.toggle('nosb',v);try{localStorage.setItem('kathib.sb',v?'1':'0')}catch{}};
-try{if(localStorage.getItem('kathib.sb')==='1')A.classList.add('nosb')}catch{}
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#sbtg'))set(!A.classList.contains('nosb'))});
-document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&(e.key==='b'||e.key==='B'||e.key==='ذ')){e.preventDefault();set(!A.classList.contains('nosb'))}});
+const set=m=>{A.classList.toggle('nosb',m===1);A.classList.toggle('mini',m===2);try{localStorage.setItem('kathib.sb',String(m))}catch{}};
+const cur=()=>A.classList.contains('nosb')?1:A.classList.contains('mini')?2:0;
+try{const m=+localStorage.getItem('kathib.sb')||0;if(m===1)A.classList.add('nosb');if(m===2)A.classList.add('mini')}catch{}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#sbtg'))set({0:2,2:1,1:0}[cur()])});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&(e.key==='b'||e.key==='B'||e.key==='ذ')){e.preventDefault();set({0:2,2:1,1:0}[cur()])}});
 })();
