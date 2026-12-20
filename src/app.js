@@ -105,7 +105,8 @@ function pcode(pid){const p=(P()||{})[pid]||{};if(p.code)return String(p.code).t
 const lgPair=pid=>`<span class="lg2"><img src="assets/logo.svg" alt="كثيب"><img class="pl" src="${esc(projLogo(pid))}" alt=""></span>`;
 function docHtml({title,sub,body,land,pid,co,cover}){
   const now=new Date(),dt=iso(todayNow())+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
-  return `<div class="doc ${land?'land':''}"><div class="pframe" aria-hidden="true"></div>${cover||''}<div class="lh"><img src="assets/logo.svg" alt="كثيب"><div class="tt"><div class="co">${co||'شركة كثيب للتشغيل والصيانة'}</div><h1>${title}</h1>${sub&&!pid?`<p>${sub}</p>`:''}</div>${pid?`<img class="plogo" src="${esc(projLogo(pid))}" alt="">`:''}</div>${body}<div class="pf"><i></i><span>كثيب — الإدارة عن كثب · ${dt}</span><i></i></div>${typeof rpPageStyle==='function'?rpPageStyle(rpRef(plain(title)),rpWho()):''}</div>`;
+  const hs=(typeof pxHs==='function'?pxHs():'classic'),sg=(typeof pxOn==='function'&&pxOn('sign')&&!/class="(rcv|lease)/.test(body))?`<div class="sgb"><div><span>أعدّه</span><b>${esc((typeof rpWho==='function'&&rpWho())||'')}</b><i></i></div><div><span>راجعه</span><i></i></div><div><span>اعتمده</span><i></i></div><div class="stp"><span>الختم</span></div></div>`:'';
+  return `<div class="doc hs-${hs} ${land?'land':''}"><div class="pframe" aria-hidden="true"></div>${cover||''}<div class="lh"><img src="assets/logo.svg" alt="كثيب"><div class="tt"><div class="co">${co||'شركة كثيب للتشغيل والصيانة'}</div><h1>${title}</h1>${sub&&!pid?`<p>${sub}</p>`:''}</div>${pid?`<img class="plogo" src="${esc(projLogo(pid))}" alt="">`:''}</div>${body}${sg}<div class="pf"><i></i><span>كثيب — الإدارة عن كثب · ${dt}</span><i></i></div>${typeof rpPageStyle==='function'?rpPageStyle(rpRef(plain(title)),rpWho()):''}</div>`;
 }
 async function printArea(html,pdfName){
   const done=()=>{document.body.classList.remove('pr');$('#printarea').innerHTML=''};

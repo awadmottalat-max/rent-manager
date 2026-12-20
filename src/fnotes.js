@@ -43,6 +43,7 @@ function fnApply(v){
   const c=v.querySelector('.fnbar .fncnt');if(c)c.textContent=f?shown+' من '+tot:'';
 }
 function fnMark(v){
+  if(S.view==='dash'||S.view==='hub')return;
   let first=null;
   for(const t of v.querySelectorAll('table')){
     const rowsD=[...t.querySelectorAll('tbody tr')].filter(r=>fnRowKey(r));if(!rowsD.length||t.dataset.fn)continue;
@@ -91,12 +92,12 @@ function fnForm(pid,cid){
 function fnOpen(pid,cid){
   const c=fnCtx(pid,cid);
   let d=document.getElementById('fnd');if(!d){d=document.createElement('dialog');d.id='fnd';d.className='dlg';document.body.appendChild(d)}
-  d.innerHTML=`<div class="dh"><div><h2>ملاحظات المتابعة</h2><p>وحدة ${esc(c.unit||'—')} · ${esc(c.tenant||'')}</p></div><button class="x" data-a="fnX" aria-label="إغلاق">×</button></div><div class="db">${fnDlgHtml(pid,cid)}<div class="acts"><button class="btn p" data-a="fnNew" data-p="${esc(pid)}" data-c="${esc(cid)}">+ ملاحظة جديدة</button></div></div>`;
+  d.innerHTML=`<div class="dh"><div><h2>ملاحظات المتابعة</h2><p>وحدة ${esc(c.unit||'—')} · ${esc(c.tenant||'')}</p></div><button class="x" data-a="fnX" aria-label="إغلاق">×</button></div><div class="db">${fnDlgHtml(pid,cid)}<div class="acts"><button class="btn p" data-a="fnNew" data-p="${esc(pid)}" data-c="${esc(cid)}">+ ملاحظة جديدة</button>${(!String(cid).startsWith('sv'))?`<button class="btn" data-a="lgDm" data-p="${esc(pid)}" data-c="${esc(cid)}">خطاب مطالبة</button><button class="btn" data-a="lgFile" data-p="${esc(pid)}" data-c="${esc(cid)}">ملف الإحالة</button>`:''}</div></div>`;
   d.dataset.p=pid;d.dataset.c=cid;if(!d.open)d.showModal();
 }
 function fnSec(pid,cid){
   const L=fnOf(pid,cid);
-  return`<h3>ملاحظات المتابعة ${L.length?'('+L.length+')':''}</h3>${fnDlgHtml(pid,cid)}<div class="acts"><button class="btn p" data-a="fnNew" data-p="${esc(pid)}" data-c="${esc(cid)}">+ ملاحظة متابعة</button></div>`;
+  return`<h3>ملاحظات المتابعة ${L.length?'('+L.length+')':''}</h3>${fnDlgHtml(pid,cid)}<div class="acts"><button class="btn p" data-a="fnNew" data-p="${esc(pid)}" data-c="${esc(cid)}">+ ملاحظة متابعة</button>${(!String(cid).startsWith('sv'))?`<button class="btn" data-a="lgDm" data-p="${esc(pid)}" data-c="${esc(cid)}">خطاب مطالبة</button><button class="btn" data-a="lgFile" data-p="${esc(pid)}" data-c="${esc(cid)}">ملف الإحالة</button>`:''}</div>`;
 }
 const fnRe=()=>{const d=document.getElementById('fnd');if(d&&d.open)fnOpen(d.dataset.p,d.dataset.c);render()};
 Object.assign(act,{

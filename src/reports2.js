@@ -4,8 +4,9 @@
 /* ================= خيارات الطباعة ================= */
 const pxGet=(k,d)=>{try{const v=localStorage.getItem('kth_px_'+k);return v==null?d:v}catch{return d}};
 const pxOn=k=>pxGet(k,k==='cover'?'1':'0')==='1';
-const pxOpts=()=>`<span class="pxo"><label title="يضيف صفحة غلاف رسمية في أول التقرير المطبوع"><input type="checkbox" data-px="cover"${pxOn('cover')?' checked':''}> غلاف</label><label title="يضيف الرسوم البيانية إلى التقرير المطبوع (تظهر دائمًا على الشاشة)"><input type="checkbox" data-px="charts"${pxOn('charts')?' checked':''}> رسوم بيانية</label></span>`;
-document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.px;if(!k)return;try{localStorage.setItem('kth_px_'+k,e.target.checked?'1':'0')}catch{}document.querySelectorAll('input[data-px="'+k+'"]').forEach(i=>i.checked=e.target.checked)});
+const pxHs=()=>{const v=pxGet('hs','classic');return['classic','modern','compact'].includes(v)?v:'classic'};
+const pxOpts=()=>`<span class="pxo"><label title="شكل ترويسة التقرير المطبوع"><select data-pxs="hs"><option value="classic"${pxHs()==='classic'?' selected':''}>ترويسة كلاسيكية</option><option value="modern"${pxHs()==='modern'?' selected':''}>ترويسة عصرية</option><option value="compact"${pxHs()==='compact'?' selected':''}>ترويسة مختصرة</option></select></label><label title="يضيف مربعات توقيع وختم في آخر التقرير"><input type="checkbox" data-px="sign"${pxOn('sign')?' checked':''}> ختم وتوقيع</label><label title="يضيف صفحة غلاف رسمية في أول التقرير المطبوع"><input type="checkbox" data-px="cover"${pxOn('cover')?' checked':''}> غلاف</label><label title="يضيف الرسوم البيانية إلى التقرير المطبوع (تظهر دائمًا على الشاشة)"><input type="checkbox" data-px="charts"${pxOn('charts')?' checked':''}> رسوم بيانية</label></span>`;
+document.addEventListener('change',e=>{const hk=e.target&&e.target.dataset&&e.target.dataset.pxs;if(hk){try{localStorage.setItem('kth_px_'+hk,e.target.value)}catch{}document.querySelectorAll('select[data-pxs="'+hk+'"]').forEach(i=>i.value=e.target.value);return}const k=e.target&&e.target.dataset&&e.target.dataset.px;if(!k)return;try{localStorage.setItem('kth_px_'+k,e.target.checked?'1':'0')}catch{}document.querySelectorAll('input[data-px="'+k+'"]').forEach(i=>i.checked=e.target.checked)});
 
 /* ================= رقم مرجعي واسم المُصدِر ================= */
 function rpRef(title){

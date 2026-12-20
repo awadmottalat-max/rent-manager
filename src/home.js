@@ -1,5 +1,19 @@
 'use strict';
 /* الواجهة الرئيسية الفاخرة: هوية كثيب للتشغيل والصيانة + بطاقات التطبيقات */
+function homePulse(all){
+  let rec=0,late=0,pr=0,ex=0;const td=iso(TODAY);
+  try{
+    for(const x of all){
+      if(x.ext)continue;late+=x.r.late||0;
+      for(const q of x.c.payments||[])if(q.date===td)rec+=+q.amount||0;
+      const e=pd(x.c.end);if(x.r.st==='ساري'&&e!=null){const d=Math.floor((e-TODAY)/864e5);if(d>=0&&d<=30)ex++}
+    }
+    if(typeof FN==='function')pr=FN().filter(n=>!n.closed&&(n.kind==='promise'||n.kind==='follow')&&n.until===td).length;
+  }catch(e){}
+  const t=(c,ic,l,v,sm,a)=>`<button class="pls ${c}" data-a="${a[0]}" data-v="${a[1]}">${'<span>'+luIco(ic)+l+'</span>'}<b>${v}</b><small>${sm}</small></button>`;
+  return `<section class="pulse" aria-label="نبض اليوم">${t('gold','hand-coins','المحصَّل اليوم',fm(rec),'دفعات مسجّلة بتاريخ اليوم',['go','flow'])}${t(late>0?'hot':'','triangle-alert','إجمالي المتأخر',fm(late),'على العقود السارية',['go','due'])}${t('','notebook-pen','وعود ومتابعات اليوم',pr,'مواعيد تحلّ اليوم',['pulseFn','due'])}${t('','door-open','عقود تنتهي خلال 30 يومًا',ex,'تحتاج قرار تجديد',['go','renew'])}</section>`;
+}
+Object.assign(act,{pulseFn:b=>{S.fnF='due';go(b.dataset.v)}});
 function homeHero(all){
   let TT=0,PP=0,late=0,n=all.length;try{TT=sum(all,x=>x.r.total||0);PP=sum(all,x=>x.r.paid||0);late=sum(all,x=>x.r.late||0)}catch(e){}
   const pct=TT?Math.round(PP/TT*100):0,hr=new Date().getHours(),R=34,C=2*Math.PI*R,off=C*(1-Math.min(1,pct/100));
@@ -10,7 +24,7 @@ function homeHero(all){
   <div class="hb-txt"><small>${hr<12?'صباح الخير':'مساء الخير'} — ${gs}${hj?' · '+esc(hj):''}</small><h1>كثيب للتشغيل والصيانة</h1><p><bdi dir="ltr">Kathib Property &amp; Facilities mng.</bdi> — الإدارة عن كثب</p>
     <div class="hb-tags"><span>${luIco('file-text')}${n} عقدًا</span><span>${luIco('landmark')}${Object.keys(P()).length} مشاريع</span>${late>0?`<span class="bad">${luIco('bell-ring')}متأخرات ${fm(late)}</span>`:`<span class="ok">${luIco('badge-check')}لا متأخرات</span>`}</div></div>
   <div class="hb-k"><div class="ring" title="نسبة التحصيل"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="${R}" class="bg"/><circle cx="40" cy="40" r="${R}" class="fg" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg><b>${pct}%</b><small>التحصيل</small></div>
-    <div class="hb-n"><span>إجمالي قيمة العقود</span><b>${fm(TT)}</b></div><div class="hb-n"><span>المحصَّل</span><b>${fm(PP)}</b></div></div></section>`;
+    <div class="hb-n"><span>إجمالي قيمة العقود</span><b>${fm(TT)}</b></div><div class="hb-n"><span>المحصَّل</span><b>${fm(PP)}</b></div></div></section>`+homePulse(all);
 }
 function homeTiles(all){
   let st={};

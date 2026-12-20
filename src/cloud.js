@@ -64,8 +64,8 @@ async function clGate(msg){
   return new Promise(res=>{
     document.getElementById('clg')?.remove();
     const g=document.createElement('div');g.id='clg';
-    g.style.cssText='position:fixed;inset:0;z-index:200;background:#edf0f3;display:flex;align-items:center;justify-content:center;direction:rtl;font-family:inherit';
-    g.innerHTML=`<form style="background:#fff;border-radius:14px;padding:26px;width:350px;box-shadow:0 8px 30px #0003;display:grid;gap:10px"><h2 style="margin:0">تسجيل الدخول</h2><p style="margin:0;color:#667">سجّل الدخول لفتح بيانات الأملاك.</p>
+    g.className='clgx';g.style.cssText='position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;direction:rtl;font-family:inherit';
+    g.innerHTML=`<form style="display:grid;gap:10px"><img class="clgl" src="assets/logo.svg" alt="كثيب"><h2 style="margin:0">تسجيل الدخول</h2><p style="margin:0;color:#667">سجّل الدخول لفتح بيانات الأملاك.</p>
 <input id="clg_e" type="email" autocomplete="username" placeholder="البريد الإلكتروني" style="direction:ltr;padding:9px" required>
 <div style="position:relative"><input id="clg_p" type="password" autocomplete="current-password" placeholder="كلمة المرور" style="direction:ltr;padding:9px;width:100%;box-sizing:border-box" required></div>
 <label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="clg_s"> إظهار كلمة المرور</label>
