@@ -2,7 +2,7 @@
 /* التطبيقات الداخلية: إيجار · صيانة · خدمات · إدارة
    تقسيم في العرض فقط — البيانات واحدة ومترابطة، وكل تطبيق مربوط بدور المستخدم وسلسلة الموافقات. */
 const APPS=[
- {k:'rent',l:'إيجار',d:'العقود والتحصيل والملاك والمشاريع',ic:'building-2',views:['contracts','avail','heat','unit360','renew','alerts','coll','ext','ended','due','dueproj','ownstmt','mgmtrep','cmpproj','profit','tscore','risk','flow','kpi','people','tenants','agr','props','owners','inv','fin'],kinds:['contract','rent_pay','fee_pay','agreement','analysis'],rep:['ov','owner','tenant','mc','tab'],reps:['pay','age','proj','own','ded','units']},
+ {k:'rent',l:'إيجار',d:'العقود والتحصيل والملاك والمشاريع',ic:'building-2',views:['hub','contracts','avail','heat','unit360','renew','alerts','coll','ext','ended','due','dueproj','ownstmt','mgmtrep','cmpproj','profit','tscore','risk','flow','kpi','people','tenants','agr','props','owners','inv','fin'],kinds:['contract','rent_pay','fee_pay','agreement','analysis'],rep:['ov','owner','tenant','mc','tab'],reps:['pay','age','proj','own','ded','units']},
  {k:'svc',l:'خدمات',d:'رسوم الخدمات ورسوم المياه — كلٌّ على حدة',ic:'droplets',views:['svc','wat','fee'],kinds:['svc_pay','other_pay'],rep:['sv','wt'],reps:[]},
  {k:'maint',l:'صيانة',d:'الصيانة والنظافة وعروض الأسعار',ic:'wrench',views:['quote','maint','pmplan','mtkpi'],kinds:['mt_quote','mt_close','mt_pay'],rep:['mt'],reps:[]},
  {k:'stock',l:'مخزون',d:'قطع الغيار والمواد — لكل مشروع مخزونه',ic:'package',views:['stk','stkmv','stkbuy'],kinds:[],rep:[],reps:[]},
@@ -30,19 +30,20 @@ const appVisible=k=>appItems(k).all.length>0;
 const appKindOk=kind=>{const A=curApp();return !A||A.kinds===null||A.kinds.includes(kind)};
 const appPend=k=>{try{const A=appBy(k);return(typeof apPendingMe==='function'?apPendingMe():[]).filter(r=>A.kinds===null||A.kinds.includes(r.kind)).length}catch{return 0}};
 const VLAB=Object.fromEntries(VIEWS);VLAB.svc='رسوم الخدمات';VLAB.wat='رسوم المياه';
-const VICO={mgmtrep:'file-text',unit360:'door-open',cmpproj:'layers',profit:'gauge',heat:'layout-grid',docexp:'calendar-clock',lock:'shield-check',risk:'gauge',dash:'layout-dashboard',alerts:'bell-ring',avail:'key-round',contracts:'file-text',ext:'building',ended:'file-x',due:'wallet',flow:'trending-up',renew:'refresh-cw',props:'building-2',owners:'user-round',tenants:'users',agr:'handshake',fin:'chart-pie',maint:'wrench',quote:'file-text',pmplan:'calendar-clock',stk:'package',stkmv:'arrow-left-right',stkbuy:'shopping-cart',dueproj:'layers',ownstmt:'file-text',tscore:'badge-check',dq:'shield-check',mtkpi:'gauge',svc:'receipt',inv:'clipboard-list',rep:'chart-column',approvals:'badge-check',audit:'history',help:'circle-help',settings:'settings'};
+const VICO={hub:'layout-grid',mgmtrep:'chart-no-axes-combined',unit360:'door-open',cmpproj:'scale',profit:'gem',heat:'layout-grid',docexp:'calendar-clock',lock:'shield-check',risk:'triangle-alert',dash:'layout-dashboard',alerts:'bell-ring',avail:'key-round',contracts:'file-signature',ext:'building',ended:'file-x',due:'wallet',flow:'trending-up',renew:'refresh-cw',props:'building-2',owners:'crown',tenants:'users',agr:'handshake',fin:'chart-pie',maint:'wrench',quote:'file-text',pmplan:'calendar-clock',stk:'package',stkmv:'arrow-left-right',stkbuy:'shopping-cart',dueproj:'layers',ownstmt:'stamp',tscore:'badge-check',dq:'shield-check',mtkpi:'gauge',svc:'receipt',inv:'clipboard-list',rep:'chart-column',approvals:'badge-check',audit:'history',help:'circle-help',settings:'settings'};
 const luIco=(n,c)=>`<svg class="ic ${c||''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LU[n]||''}</svg>`;
 {const old=ico;ico=(k,c)=>LU[k]?luIco(k,c):old(k,c)}
 function appOpen(k){
   if(k==='home'){S.app='home';go('dash');return}
   const it=appItems(k);if(!it.all.length)return;
   const last=(S.appLast||{})[k];const v=k==='rent'?(it.main[0]||it.sh[0]):(last&&it.all.includes(last)?last:(it.main[0]||it.sh[0]));
-  S.app=k;S.view=v;render();$('main').scrollTop=0;
+  if(v==='hub')S.hubG='';S.app=k;S.view=v;render();$('main').scrollTop=0;
 }
 function navHtml(bd){
   const home=S.app==='home'||!S.app;const A=home?null:curApp();
   const btn=(k,l,ic,on,extra)=>`<button data-a="go" data-v="${k}" class="${on?'on':''}">${luIco(ic)}<span>${l}</span>${extra||''}</button>`;
   if(home)return `<div class="apphd"><em>${luIco('layout-dashboard')}</em><div><b>الرئيسية</b><small>اختر التطبيق من الأعلى</small></div></div>`;
+  if(A.k==='rent')return rentNavHtml(bd,btn);
   const it=appItems(A.k),mk=v=>{let l=VLAB[v]||v;if(v==='rep')l='التقارير';if(v==='approvals'){const n=appPend(A.k);return btn(v,'الموافقات',VICO[v],S.view===v,n?`<span class="bd">${n}</span>`:'')}return btn(v,l,VICO[v],S.view===v,bd[v]||'')};
   const mainH=it.main.map(mk).join(''),shH=it.sh.map(mk).join('');
   return `<div class="apphd"><em>${luIco(A.ic)}</em><div><b>${A.l}</b><small>${A.d}</small></div></div>`+(A.k==='admin'?shH+(shH&&mainH?'<i class="sep"></i>':'')+mainH:mainH+(shH&&mainH?'<i class="sep"></i>':'')+shH);
@@ -113,3 +114,53 @@ VF.rep=function(all){
   return `<h1>تقارير ${A.k==='admin'?'التطبيقات':'ال'+A.l}</h1><p class="sub">كل تقرير يُطبع ويُحفظ PDF ويُصدَّر Excel منسّقًا.</p>${tabs.length>1?`<div class="tabs">${tabs.map(([k,l])=>`<button data-a="rpTab" data-t="${k}" class="${D.tab===k?'on':''}">${l}</button>`).join('')}</div>`:''}${body}`;
 };
 Object.assign(act,{app:b=>appOpen(b.dataset.k)});
+
+/* ---------- إيجار: مجموعات مصغّرة بدل قائمة طويلة ---------- */
+const RENT_G=[
+ {k:'ct',l:'العقود',ic:'file-signature',d:'العقود والتجديدات',v:['contracts','avail','ext','ended','renew','agr']},
+ {k:'col',l:'التحصيل والمتابعة',ic:'hand-coins',d:'المستحقات والمتأخرات والمخاطر',v:['due','dueproj','coll','alerts','flow','tscore','risk']},
+ {k:'un',l:'الوحدات والأملاك',ic:'building-2',d:'المشاريع والوحدات',v:['props','heat','unit360']},
+ {k:'pp',l:'الأشخاص',ic:'users-round',d:'الملاك والمستأجرون',v:['owners','tenants','people']},
+ {k:'rp',l:'التقارير والتحليل',ic:'chart-no-axes-combined',d:'تقارير الإدارة والأداء',v:['mgmtrep','cmpproj','profit','ownstmt','kpi','fin','rep']}
+];
+function rentGroups(){
+  const A=appBy('rent'),it=appItems('rent'),have=new Set(it.all.filter(v=>v!=='hub')),used=new Set(),G=[];
+  for(const g of RENT_G){const v=g.v.filter(x=>have.has(x));v.forEach(x=>used.add(x));if(v.length)G.push({...g,v})}
+  const rest=[...have].filter(x=>!used.has(x));if(rest.length)G.push({k:'mo',l:'المزيد',ic:'ellipsis',d:'أدوات أخرى',v:rest});
+  return G;
+}
+const rentGroupOf=v=>(rentGroups().find(g=>g.v.includes(v))||{}).k||'';
+function rentNavHtml(bd,btn){
+  const A=appBy('rent'),G=rentGroups();if(!S.ng||!G.some(g=>g.k===S.ng))S.ng=rentGroupOf(S.view)||'';
+  const cur=rentGroupOf(S.view),hubOn=S.view==='hub';
+  const num=h=>{const m=String(h||'').match(/\d+/);return m?+m[0]:0};
+  const hd=`<div class="apphd" data-a="ngAll" style="cursor:pointer" title="أقسام إيجار"><em>${luIco(A.ic)}</em><div><b>${A.l}</b><small>${A.d}</small></div></div>`;
+  const body=G.map(g=>{
+    const open=S.ng===g.k,n=g.v.reduce((a,v)=>a+num(bd[v]),0),act=cur===g.k;
+    const items=g.v.map(v=>{let l=VLAB[v]||v;if(v==='rep')l='التقارير';return btn(v,l,VICO[v],S.view===v,bd[v]||'')}).join('');
+    return `<div class="ng ${open?'open':''} ${act?'act':''}"><button class="ngh" data-a="ngOpen" data-g="${g.k}" title="${esc(g.l)}"><em>${luIco(g.ic)}</em><span>${g.l}</span>${n?`<span class="bd">${n}</span>`:''}${luIco('chevron-down','chv')}</button><div class="ngs">${items}</div></div>`}).join('');
+  return hd+body;
+}
+Object.assign(act,{ngAll:()=>{S.hubG='';S.ng='';go('hub')},ngOpen:b=>{const k=b.dataset.g;S.ng=(S.ng===k&&S.view==='hub'&&S.hubG===k)?'':k;S.hubG=k;go('hub')}});
+const HUB_ST=(v,all)=>{try{
+  switch(v){
+   case'contracts':return all.filter(x=>x.r.st==='ساري').length+' ساريًا';
+   case'avail':return unitsSummary().reduce((a,x)=>a+x.avail,0)+' متاحة';
+   case'ended':return all.filter(x=>x.r.st==='منتهي'&&endState(x.pid,x.c)==='pend').length+' بانتظار قرار';
+   case'renew':return renewalsOpen(all,90).filter(x=>x.days>=0).length+' خلال 90 يومًا';
+   case'alerts':return all.filter(x=>x.r.late_n).length+' عقدًا متأخرًا';
+   case'due':return fm(sum(all,x=>x.r.late||0))+' متأخر';
+   case'coll':return typeof coBadge==='function'?coBadge()+' للمتابعة':'';
+   case'risk':return typeof rkScore==='function'?all.filter(x=>x.r.st==='ساري'&&(()=>{try{return rkScore({c:x.c,r:x.r}).g==='hi'}catch{return false}})()).length+' عالي الخطر':'';
+   case'props':return Object.keys(P()).length+' مشاريع';
+   case'owners':return (typeof ownerStatements==='function'?ownerStatements(all).length:'')+' مالكًا';
+   case'tenants':return new Set(all.map(x=>nzs(x.c.tenant||''))).size+' مستأجرًا';
+  }}catch{}return''};
+function vHub(all){
+  const G=rentGroups();if(!G.length)return '';
+  const one=S.hubG?G.find(x=>x.k===S.hubG):null,L=one?[one]:G;
+  const tl=g=>g.v.map(v=>{const st=HUB_ST(v,all);let l=VLAB[v]||v;if(v==='rep')l='التقارير';return `<button class="hbt" data-a="go" data-v="${v}"><em>${luIco(VICO[v]||'layers')}</em><b>${l}</b>${st?`<small>${st}</small>`:''}</button>`}).join('');
+  if(one)return `<div class="hubhd"><em>${luIco(one.ic)}</em><div><h1>${one.l}</h1><p>${one.d}</p></div></div><section class="hubg">${tl(one)}</section>`;
+  return `<div class="hubhd"><em>${luIco('building-2')}</em><div><h1>إيجار</h1><p>اختر القسم — كل قسم تطبيق مصغّر لما يخصه</p></div></div>`+G.map(g=>`<h2 class="hubs"><span>${luIco(g.ic)}</span>${g.l}</h2><section class="hubg">${tl(g)}</section>`).join('');
+}
+VF.hub=vHub;
