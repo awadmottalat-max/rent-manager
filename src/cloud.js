@@ -82,11 +82,22 @@ async function clGate(msg){
 }
 
 /* ---- تحميل من السحابة ---- */
+/* شاشة تحميل واضحة أثناء الإقلاع بدل الشاشة البيضاء */
+function clLoading(t){
+  let e=document.getElementById('cld');
+  if(window.__rendered&&t!==false)return;
+  if(t===false){if(e){e.classList.add('off');setTimeout(()=>e.remove(),400)}return}
+  if(!e){e=document.createElement('div');e.id='cld';e.innerHTML='<img src="assets/logo.svg" alt=""><b></b><i></i><small></small>';document.body.appendChild(e)}
+  e.classList.remove('off');e.querySelector('b').textContent=t||'جارٍ التحميل…';
+  const sm=e.querySelector('small');clearTimeout(e._t);sm.textContent='';e._t=setTimeout(()=>{sm.textContent='الاتصال بطيء قليلًا — لحظات ويكتمل التحميل'},8000);
+}
 async function clPull(first){
+  clLoading('جارٍ تحميل بيانات الشركة من السحابة…');
   let r=await native.cloud('get');
   if(!r.ok&&r.e==='AUTH'){if(!await clGate('انتهت الجلسة، سجّل الدخول من جديد'))return false;r=await native.cloud('get')}
   if(!r.ok){toast('تعذّر الاتصال بالسحابة: '+r.m);clBadge('err');return false}
-  const rl=await native.cloud('role');if(rl.ok)S.cl.role=rl.v||'';await clLoadRoles();S.cl.ro=clIsRO(S.cl.role);try{const m=await native.cloud('me');if(m.ok&&m.v)S.ap.me=m.v}catch{}
+  clLoading('جارٍ تحميل الصلاحيات…');
+  const[rl,,m]=await Promise.all([native.cloud('role'),clLoadRoles(),native.cloud('me').catch(()=>({}))]);if(rl.ok)S.cl.role=rl.v||'';S.cl.ro=clIsRO(S.cl.role);try{if(m&&m.ok&&m.v)S.ap.me=m.v}catch{}
   if(!r.v){ // السحابة فارغة
     if(S.cl.role==='admin'){ // السحابة فارغة: رفع تلقائي لمرة واحدة (لا يستبدل شيئًا)
       clBadge('sync','رفع البيانات…');const m=await clUpload();toast(m.slice(0,160));
@@ -189,7 +200,7 @@ async function clBoot(){
     const st=(await native.cloud('status')).v||{};
     if(!st.signed){if(!await clGate(msg))continue}
     else{const rl=await native.cloud('role');if(rl.ok){const sv=(await native.cloud('saved')).v||{};S.cl.role=rl.v||'';S.cl.ro=clIsRO(S.cl.role);S.cl.name=sv.name||'';S.cl.email=st.email||S.cl.email}}
-    if(await clPull(true))return;
+    const okp=await clPull(true);clLoading(false);if(okp)return;
     msg='تعذّر تحميل البيانات من السحابة. تحقق من الإنترنت ثم سجّل الدخول من جديد.';
     await native.cloud('logout');
   }
@@ -238,7 +249,7 @@ const clRole=k=>clRoles().find(x=>x.key===k)||null;
 const clRoleL=r=>(clRole(r)||{label:'بلا دور'}).label;
 const clIsRO=r=>{if(r==='viewer')return true;if(r==='admin')return false;const o=clRole(r);return o?!o.direct:true};
 async function clLoadRoles(){
-  try{const a=await native.cloud('roles'),b=await native.cloud('chains');
+  try{const[a,b]=await Promise.all([native.cloud('roles'),native.cloud('chains')]);
     if(a.ok&&Array.isArray(a.v)&&a.v.length)S.cl.roles=a.v;if(b.ok&&Array.isArray(b.v))S.cl.chains=b.v;
     if(S.cl.role)S.cl.ro=clIsRO(S.cl.role)}catch{}}
 const clGenPw=()=>{const a='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=crypto.getRandomValues(new Uint32Array(12));return[...b].map(x=>a[x%a.length]).join('')};

@@ -39,7 +39,7 @@ function lgDlg(pid,cid){
       if(o.saveTpl==='yes'){S.db.settings['dm_'+o.kind]=o.text}
       const html=lgLetter(m,o.kind,o.deadline,o.text);
       for(const n of FN())if(n.pid===pid&&n.cid===cid&&!n.closed&&(n.kind==='promise'||n.kind==='follow'))n.closed=1;
-      FN().unshift({id:'f'+uid(),pid,cid,at:Date.now(),date:iso(TODAY),kind:'follow',until:o.deadline,inst:'',text:'أُصدر خطاب '+(o.kind==='final'?'مطالبة نهائية':'مطالبة ودّية')+' بمبلغ '+fm(m.tot)+' — المهلة حتى '+o.deadline,by:(S.cl&&S.cl.email)||''});
+      FN_W().unshift({id:'f'+uid(),pid,cid,at:Date.now(),date:iso(TODAY),kind:'follow',until:o.deadline,inst:'',text:'أُصدر خطاب '+(o.kind==='final'?'مطالبة نهائية':'مطالبة ودّية')+' بمبلغ '+fm(m.tot)+' — المهلة حتى '+o.deadline,by:(S.cl&&S.cl.email)||''});
       persist();render();setTimeout(()=>docPv(html,'خطاب مطالبة','demand-'+safe(m.x.c.unit)+'.pdf'),120);
     }});
   setTimeout(()=>{const k=document.getElementById('ff_kind'),t=document.getElementById('ff_text');if(!k||!t)return;let edited=false;t.addEventListener('input',()=>edited=true);k.addEventListener('change',()=>{if(!edited)t.value=lgTpl(k.value)})},120);

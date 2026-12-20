@@ -200,6 +200,7 @@ function uniBars(v){
   }
 }
 function render(){
+  window.__rendered=1;
   if(S.cl&&S.cl.on&&S.cl.role&&S.ap&&!S.ap.applying&&typeof clIsRO==='function')S.cl.ro=clIsRO(S.cl.role);if(typeof hdCalc==='function')hdCalc();
   if(!navOk(S.view)&&S.view!=='dash'){const f=VIEWS.find(([k])=>navOk(k)&&k!=='dash');S.view=f?f[0]:'dash'}
   if(S.view!=='dash'&&typeof appOfView==='function'){const ak=appOfView(S.view);if(ak&&typeof appVisible==='function'&&!appVisible(ak)){S.view='dash';S.app='home'}}

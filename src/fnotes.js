@@ -1,7 +1,9 @@
 'use strict';
 /* ملاحظات المتابعة على العقود والدفعات: وعد بالسداد / تم التنفيذ / بانتظار جهة / ملاحظة — تظهر في كل شاشة متابعة */
 LU['notebook-pen']='<path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/>';
-const FN=()=>{const a=S.db.fnotes=Array.isArray(S.db.fnotes)?S.db.fnotes:[];for(const n of a)if(n.kind==='done')n.kind='legal';return a};
+const FN=()=>{const a=Array.isArray(S.db.fnotes)?S.db.fnotes:null;if(!a)return FN_E;for(const n of a)if(n.kind==='done')n.kind='legal';return a};
+const FN_E=[];
+const FN_W=()=>Array.isArray(S.db.fnotes)?S.db.fnotes:(S.db.fnotes=[]);
 const FN_K=[['promise','وعد بالسداد حتى تاريخ'],['follow','موعد متابعة / مهلة حتى تاريخ'],['legal','محال للتنفيذ — الإدارة القانونية / المحكمة'],['settled','تمت التسوية / السداد'],['wait','بانتظار إدارة الأملاك / المالك'],['note','ملاحظة']];
 const FN_DATED=k=>k==='promise'||k==='follow';
 /* مفتاح الصف: عقد (data-p,data-c) أو بند رسوم/خدمات (svOpen) */
@@ -86,7 +88,7 @@ function fnForm(pid,cid){
       if(o.kind==='note'&&!(o.text||'').trim())return'اكتب نص الملاحظة';
       /* ملاحظة جديدة من نفس النوع تُغلق السابقة */
       for(const n of FN())if(n.pid===pid&&n.cid===cid&&!n.closed&&o.kind!=='note'&&(n.kind===o.kind||(FN_DATED(o.kind)&&FN_DATED(n.kind))||o.kind==='legal'||o.kind==='settled'))n.closed=1;
-      FN().unshift({id:'f'+uid(),pid,cid,at:Date.now(),date:iso(TODAY),kind:o.kind,until:FN_DATED(o.kind)?o.until:'',inst:(o.inst||'').trim(),text:(o.text||'').trim(),by:(S.cl&&S.cl.email)||''});
+      FN_W().unshift({id:'f'+uid(),pid,cid,at:Date.now(),date:iso(TODAY),kind:o.kind,until:FN_DATED(o.kind)?o.until:'',inst:(o.inst||'').trim(),text:(o.text||'').trim(),by:(S.cl&&S.cl.email)||''});
       persist();render();if(S.svId&&document.getElementById('stm')?.open&&typeof svDlg==='function')svDlg(S.svId);toast('تم حفظ الملاحظة')}});
 }
 function fnOpen(pid,cid){
