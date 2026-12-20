@@ -1,6 +1,6 @@
 {
   "name": "rent-manager",
-  "version": "1.91.2",
+  "version": "1.92.0",
   "description": "متابعة الإيجارات وإدارة الأملاك",
   "main": "main.js",
   "scripts": {

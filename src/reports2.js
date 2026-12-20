@@ -337,6 +337,23 @@ const CHB={
      topH('أعلى المتأخرات حسب المستأجر',R.slice().sort((a,b)=>b.late-a.late).filter(m=>m.late>0.005).map(m=>[m.t,m.late]),CH.red)].filter(Boolean);
  }
 };
+
+CHB.coll=function(all){
+  const A=coModel(all).all;if(!A||A.length<2)return[];
+  const b=[0,0,0,0];for(const o of A){const d=o.oldest||0;b[d<=30?0:d<=60?1:d<=90?2:3]+=o.late}
+  const c=f=>A.filter(f).length;
+  return[chDonut('أعمار المتأخرات',['حتى 30 يومًا','31–60 يومًا','61–90 يومًا','أكثر من 90'].map((l,i)=>({l,v:b[i],c:[CH.amber,'#e8833a',CH.red,'#8b1e1e'][i]})),{center:chShort(sum(A,o=>o.late)),sub:'إجمالي المتأخر'}),
+    chDonut('حالة الوعود',[{l:'وعد منتهٍ',v:c(o=>o.pst==='broken'),c:CH.red},{l:'وعد اليوم',v:c(o=>o.pst==='today'),c:CH.amber},{l:'وعد قادم',v:c(o=>o.pst==='future'),c:CH.green},{l:'بلا وعد',v:c(o=>!o.pst),c:CH.gray}],{center:A.length,sub:'مستأجر',fmt:v=>v}),
+    topH('أعلى المتأخرين',A.slice().sort((x,y)=>y.late-x.late).map(o=>[o.name,o.late]),CH.red)];
+};
+const partyCh=ow=>function(){
+  const L=S.pmL;if(!L||L.length<2)return[];
+  const t=k=>sum(L,o=>o[k]||0);
+  return[chDonut(ow?'المحصَّل مقابل المتبقي (للمُلّاك)':'المسدَّد مقابل المتبقي',[{l:'المحصَّل',v:t('paid'),c:CH.green},{l:'المتبقي (غير المتأخر)',v:Math.max(0,t('rem')-t('late')),c:CH.blue},{l:'متأخر',v:t('late'),c:CH.red}],{center:chShort(t('total')),sub:'إجمالي الإيجار'}),
+    topH(ow?'أعلى الملاك تحصيلًا':'أعلى المستأجرين سدادًا',L.slice().sort((a,b)=>b.paid-a.paid).map(o=>[o.name,o.paid]),CH.navy),
+    topH('أعلى المتأخرات',L.slice().sort((a,b)=>b.late-a.late).filter(o=>o.late>0.005).map(o=>[o.name,o.late]),CH.red)].filter(Boolean);
+};
+CHB.owners=partyCh(true);CHB.tenants=partyCh(false);
 function rpCharts(v){
   const f=CHB[S.view];if(!f)return;
   let ch=[];try{ch=f(rows().filter(x=>!x.ext))||[]}catch(e){console.error('charts',e)}
