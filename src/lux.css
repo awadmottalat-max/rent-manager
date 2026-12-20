@@ -118,7 +118,7 @@ tr.fn-legal td:first-child{box-shadow:inset -3px 0 0 #6b3fa0}
 .clgx input:focus{outline:2px solid #c9a96a;outline-offset:1px}
 @keyframes lxUp{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
 /* ===== الوضع الداكن الراقي: نُبقي العناصر الكحلية/الذهبية بلونها الأصلي ===== */
-html[data-theme="dark"] :is(#view>h1:first-child:has(+p.sub),#view>h1:first-child+p.sub,.hubhd,.hbrand,.btn.p,.xgrp .btn,.tw thead th,.fnb,.clgx form,.ngh em,.hbt em,.apt em,.apphd em,.hubs span,.ch.legal){filter:invert(1) hue-rotate(180deg)}
+html[data-theme="dark"] :is(#view>h1:first-child:has(+p.sub),#view>h1:first-child+p.sub,.hubhd,.hbrand,.btn.p,.tw thead th,.fnb,.clgx form,.ngh em,.hbt em,.apt em,.apphd em,.hubs span,.ch.legal){filter:invert(1) hue-rotate(180deg)}
 html[data-theme="dark"] .tw thead{filter:none}
 /* ===== حركات هادئة ===== */
 @media (prefers-reduced-motion:no-preference){
