@@ -1,17 +1,22 @@
 'use strict';
 /* الواجهة الرئيسية الفاخرة: هوية كثيب للتشغيل والصيانة + بطاقات التطبيقات */
 function homePulse(all){
-  let rec=0,late=0,pr=0,ex=0;const td=iso(TODAY);
+  const all0=()=>typeof rows==='function'?rows().filter(x=>x.ext):[];
+  let rec=0,late=0,pr=0,ex=0,rr=0,sv=0,mt=0,fe=0;const td=iso(TODAY);
   try{
     for(const x of all){
       if(x.ext)continue;late+=x.r.late||0;
-      for(const q of x.c.payments||[])if(q.date===td)rec+=+q.amount||0;
+      for(const q of x.c.payments||[])if(q.date===td)rr+=+q.amount||0;
       const e=pd(x.c.end);if(x.r.st==='ساري'&&e!=null){const d=Math.floor((e-TODAY)/864e5);if(d>=0&&d<=30)ex++}
     }
+    for(const x of all0())for(const k of['feePays','cfeePays'])for(const q of x.c[k]||[])if(q.date===td)fe+=+q.amount||0;
+    for(const x of S.db.svc||[])for(const q of x.pays||[])if(q.date===td)sv+=+q.amount||0;
+    for(const x of S.db.mreq||[])for(const q of x.pays||[])if(q.date===td)mt+=+q.amount||0;
+    rec=rr+sv+mt+fe;
     if(typeof FN==='function')pr=FN().filter(n=>!n.closed&&(n.kind==='promise'||n.kind==='follow')&&n.until===td).length;
   }catch(e){}
   const t=(c,ic,l,v,sm,a)=>`<button class="pls ${c}" data-a="${a[0]}" data-v="${a[1]}">${'<span>'+luIco(ic)+l+'</span>'}<b>${v}</b><small>${sm}</small></button>`;
-  return `<section class="pulse" aria-label="نبض اليوم">${t('gold','hand-coins','المحصَّل اليوم',fm(rec),'دفعات مسجّلة بتاريخ اليوم',['go','flow'])}${t(late>0?'hot':'','triangle-alert','إجمالي المتأخر',fm(late),'على العقود السارية',['go','due'])}${t('','notebook-pen','وعود ومتابعات اليوم',pr,'مواعيد تحلّ اليوم',['pulseFn','due'])}${t('','door-open','عقود تنتهي خلال 30 يومًا',ex,'تحتاج قرار تجديد',['go','renew'])}</section>`;
+  return `<section class="pulse" aria-label="نبض اليوم">${t('gold','hand-coins','المحصَّل اليوم',fm(rec),'إيجار '+fm(rr)+' · خدمات ومياه '+fm(sv)+' · صيانة '+fm(mt)+(fe?' · رسوم عقود خارجية '+fm(fe):''),['go','flow'])}${t(late>0?'hot':'','triangle-alert','إجمالي المتأخر',fm(late),'على العقود السارية',['go','due'])}${t('','notebook-pen','وعود ومتابعات اليوم',pr,'مواعيد تحلّ اليوم',['pulseFn','due'])}${t('','door-open','عقود تنتهي خلال 30 يومًا',ex,'تحتاج قرار تجديد',['go','renew'])}</section>`;
 }
 Object.assign(act,{pulseFn:b=>{S.fnF='due';go(b.dataset.v)}});
 function homeHero(all){
