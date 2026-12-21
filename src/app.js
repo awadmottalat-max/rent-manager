@@ -646,7 +646,7 @@ function unitInfo(p,u){
   return{st,act,last};
 }
 function unitsSummary(){
-  return Object.entries(P()).map(([pid,p])=>{let t=0,r=0,a=0,n=0,w=0;for(const u of p.units||[]){t++;const i=unitInfo(p,u).st;if(i==='rented')r++;else if(i==='avail')a++;else if(i==='pend')w++;else n++}return{pid,name:p.name,total:r+a,all:t,rented:r,avail:a,unavail:n,pend:w}}).sort((x,y)=>y.avail-x.avail||x.name.localeCompare(y.name,'ar'));
+  return Object.entries(P()).map(([pid,p])=>{let t=0,r=0,a=0,n=0,w=0;for(const u of p.units||[]){t++;const i=unitInfo(p,u).st;if(i==='rented')r++;else if(i==='avail')a++;else if(i==='pend')w++;else n++}return{pid,name:p.name,total:r+w+a,all:t,rented:r+w,avail:a,unavail:n,pend:w}}).sort((x,y)=>y.avail-x.avail||x.name.localeCompare(y.name,'ar'));
 }
 const AVST={avail:'متاحة للإيجار',rented:'مؤجرة',pend:'منتهية بانتظار القرار',unavail:'خارج الإيجار (مستلمة من المالك)',all:'كل الوحدات'};
 function availList(A0){
