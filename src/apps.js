@@ -52,7 +52,7 @@ function navHtml(bd){
 function renderAppBar(){
   const el=document.getElementById('appbar');if(!el)return;
   const home=S.app==='home'||!S.app;document.body.classList.toggle('onhome',home);
-  el.innerHTML=`<button data-a="app" data-k="home" class="${home?'on':''}">${luIco('layout-dashboard')}<span>الرئيسية</span></button>`+APPS.filter(a=>appVisible(a.k)).map(a=>{const n=appPend(a.k);return `<button data-a="app" data-k="${a.k}" class="${S.app===a.k?'on':''}">${luIco(a.ic)}<span>${a.l}</span>${n?`<i class="bd">${n}</i>`:''}</button>`}).join('')+(home&&S.cl&&S.cl.on?`<button data-a="clLogout" class="lo2" title="${esc(S.cl.email||'')}">${luIco('log-out')}<span>خروج</span></button>`:'');
+  el.innerHTML=`<button data-a="app" data-k="home" class="${home?'on':''}">${luIco('layout-dashboard')}<span>الرئيسية</span></button>`+ordSort('apps',APPS.filter(a=>appVisible(a.k)),a=>a.k).map(a=>{const n=appPend(a.k);return `<button${ordAttr('apps',a.k)} data-a="app" data-k="${a.k}" class="${S.app===a.k?'on':''}">${luIco(a.ic)}<span>${a.l}</span>${n?`<i class="bd">${n}</i>`:''}</button>`}).join('')+(home&&S.cl&&S.cl.on?`<button data-a="clLogout" class="lo2" title="${esc(S.cl.email||'')}">${luIco('log-out')}<span>خروج</span></button>`:'');
 }
 /* ---------- الشاشة الرئيسية: بطاقات التطبيقات ---------- */
 function homeTiles(all){
@@ -129,21 +129,21 @@ function rentGroups(){
   const A=appBy('rent'),it=appItems('rent'),have=new Set(it.all.filter(v=>v!=='hub')),used=new Set(),G=[];
   for(const g of RENT_G){const v=g.v.filter(x=>have.has(x));v.forEach(x=>used.add(x));if(v.length)G.push({...g,v})}
   const rest=[...have].filter(x=>!used.has(x)&&x!=='projfile');if(rest.length)G.push({k:'mo',l:'المزيد',ic:'ellipsis',d:'أدوات أخرى',v:rest});
-  return G;
+  return ordSort('rg',G,g=>g.k);
 }
 const rentGroupOf=v=>v==='projfile'?'pj':(rentGroups().find(g=>g.v.includes(v))||{}).k||'';
 function rentNavHtml(bd,btn){
-  const A=appBy('rent'),G=rentGroups();if(!S.ng||!G.some(g=>g.k===S.ng))S.ng=rentGroupOf(S.view)||'';
+  const A=appBy('rent'),G=rentGroups();if((!S.ng&&S.ngC!==S.view)||(S.ng&&!G.some(g=>g.k===S.ng)))S.ng=rentGroupOf(S.view)||'';
   const cur=rentGroupOf(S.view),hubOn=S.view==='hub';
   const num=h=>{const m=String(h||'').match(/\d+/);return m?+m[0]:0};
   const hd=`<div class="apphd" data-a="ngAll" style="cursor:pointer" title="أقسام إيجار"><em>${luIco(A.ic)}</em><div><b>${A.l}</b><small>${A.d}</small></div></div>`;
   const body=G.map(g=>{
     const open=S.ng===g.k,n=g.v.reduce((a,v)=>a+num(bd[v]),0),act=cur===g.k;
-    const items=g.k==='pj'?btn('projects','كل المشاريع','gem',S.view==='projects','')+Object.entries(P()).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'ar')).map(([pid,p])=>`<button data-a="pfOpen" data-p="${esc(pid)}" class="${S.view==='projfile'&&S.pf&&S.pf.pid===pid?'on':''}">${luIco('building-2')}<span>${esc(p.name)}</span></button>`).join(''):g.v.map(v=>{let l=VLAB[v]||v;if(v==='rep')l='التقارير';return btn(v,l,VICO[v],S.view===v,bd[v]||'')}).join('');
-    return `<div class="ng ${open?'open':''} ${act?'act':''}"><button class="ngh" data-a="ngOpen" data-g="${g.k}" title="${esc(g.l)}"><em>${luIco(g.ic)}</em><span>${g.l}</span>${n?`<span class="bd">${n}</span>`:''}${luIco('chevron-down','chv')}</button><div class="ngs">${items}</div></div>`}).join('');
+    const items=g.k==='pj'?btn('projects','كل المشاريع','gem',S.view==='projects','')+pjSorted().map(([pid,p])=>`<button${ordAttr('proj',pid)} data-a="pfOpen" data-p="${esc(pid)}" class="${S.view==='projfile'&&S.pf&&S.pf.pid===pid?'on':''}">${luIco('building-2')}<span>${esc(p.name)}</span></button>`).join(''):g.v.map(v=>{let l=VLAB[v]||v;if(v==='rep')l='التقارير';return btn(v,l,VICO[v],S.view===v,bd[v]||'')}).join('');
+    return `<div class="ng ${open?'open':''} ${act?'act':''}"${ordAttr('rg',g.k)}><button class="ngh" data-a="ngOpen" data-g="${g.k}" title="${esc(g.l)}"><em>${luIco(g.ic)}</em><span>${g.l}</span>${n?`<span class="bd">${n}</span>`:''}${luIco('chevron-down','chv')}</button><div class="ngs">${items}</div></div>`}).join('');
   return hd+body;
 }
-Object.assign(act,{ngAll:()=>{S.hubG='';S.ng='';go('hub')},ngOpen:b=>{const k=b.dataset.g;if(k==='pj'){S.ng='pj';go('projects');return}S.ng=(S.ng===k&&S.view==='hub'&&S.hubG===k)?'':k;S.hubG=k;go('hub')}});
+Object.assign(act,{ngAll:()=>{S.hubG='';S.ng='';go('hub')},ngOpen:b=>{const k=b.dataset.g;if(k==='pj'){if(S.ng==='pj'&&(S.view==='projects'||S.view==='projfile')){S.ng='';S.ngC=S.view;render();return}S.ng='pj';go('projects');return}S.ng=(S.ng===k&&S.view==='hub'&&S.hubG===k)?'':k;S.hubG=k;go('hub')}});
 const HUB_ST=(v,all)=>{try{
   switch(v){
    case'contracts':return all.filter(x=>x.r.st==='ساري').length+' ساريًا';
