@@ -2,7 +2,7 @@
 /* التطبيقات الداخلية: إيجار · صيانة · خدمات · إدارة
    تقسيم في العرض فقط — البيانات واحدة ومترابطة، وكل تطبيق مربوط بدور المستخدم وسلسلة الموافقات. */
 const APPS=[
- {k:'rent',l:'إيجار',d:'العقود والتحصيل والملاك والمشاريع',ic:'building-2',views:['hub','projects','projfile','chances','contracts','avail','heat','unit360','renew','alerts','coll','ext','ended','due','dueproj','ownstmt','mgmtrep','cmpproj','profit','tscore','risk','flow','kpi','people','tenants','agr','props','owners','inv','fin'],kinds:['contract','rent_pay','fee_pay','agreement','analysis'],rep:['ov','owner','tenant','mc','tab'],reps:['pay','age','proj','own','ded','units']},
+ {k:'rent',l:'إيجار',d:'العقود والتحصيل والملاك والمشاريع',ic:'building-2',views:['hub','projects','projfile','desk','chances','contracts','avail','heat','unit360','renew','alerts','coll','ext','ended','due','dueproj','ownstmt','mgmtrep','cmpproj','profit','tscore','risk','flow','kpi','people','tenants','agr','props','owners','inv','fin'],kinds:['contract','rent_pay','fee_pay','agreement','analysis'],rep:['ov','owner','tenant','mc','tab'],reps:['pay','age','proj','own','ded','units']},
  {k:'svc',l:'خدمات',d:'رسوم الخدمات ورسوم المياه — كلٌّ على حدة',ic:'droplets',views:['svc','wat','fee'],kinds:['svc_pay','other_pay'],rep:['sv','wt'],reps:[]},
  {k:'maint',l:'صيانة',d:'الصيانة والنظافة وعروض الأسعار',ic:'wrench',views:['quote','maint','pmplan','mtkpi'],kinds:['mt_quote','mt_close','mt_pay'],rep:['mt'],reps:[]},
  {k:'stock',l:'مخزون',d:'قطع الغيار والمواد — لكل مشروع مخزونه',ic:'package',views:['stk','stkmv','stkbuy'],kinds:[],rep:[],reps:[]},
@@ -120,7 +120,7 @@ const RENT_G=[
  {k:'pj',l:'المشاريع',ic:'gem',d:'ملف كل مشروع: إيجار وخدمات ومياه وصيانة ونظافة',v:['projects']},
  {k:'ct',l:'العقود',ic:'file-signature',d:'العقود والتجديدات',v:['contracts','avail','ext','ended','renew','agr']},
  {k:'col',l:'التحصيل والمتابعة',ic:'hand-coins',d:'المستحقات والمتأخرات والمخاطر',v:['due','dueproj','coll','chances','alerts','flow','tscore','risk']},
- {k:'un',l:'الوحدات والأملاك',ic:'building-2',d:'المشاريع والوحدات',v:['props','heat','unit360']},
+ {k:'un',l:'الوحدات والأملاك',ic:'building-2',d:'المشاريع والوحدات',v:['props','desk','heat','unit360']},
  {k:'pp',l:'الأشخاص',ic:'users-round',d:'الملاك والمستأجرون',v:['owners','tenants','people']},
  {k:'rp',l:'التقارير والتحليل',ic:'chart-no-axes-combined',d:'تقارير الإدارة والأداء',v:['mgmtrep','cmpproj','profit','ownstmt','kpi','fin','rep']}
 ];
@@ -154,6 +154,7 @@ const HUB_ST=(v,all)=>{try{
    case'chances':return typeof fnPeople==='function'?[...fnPeople().values()].filter(o=>o.n>=2).length+' وعدوا أكثر من مرة':'';
    case'coll':return typeof coBadge==='function'?coBadge()+' للمتابعة':'';
    case'risk':return typeof rkScore==='function'?all.filter(x=>x.r.st==='ساري'&&(()=>{try{return rkScore({c:x.c,r:x.r}).g==='hi'}catch{return false}})()).length+' عالي الخطر':'';
+   case'desk':return typeof DK==='function'?DK().filter(x=>x.kind==='parcel'&&x.status==='desk').length+' طرد لدى الاستقبال':'';
    case'projects':return Object.keys(P()).length+' مشاريع';
    case'props':return Object.keys(P()).length+' مشاريع';
    case'owners':return (typeof ownerStatements==='function'?ownerStatements(all).length:'')+' مالكًا';

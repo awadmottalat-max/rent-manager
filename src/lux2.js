@@ -11,17 +11,18 @@ function pjImgPick(pid){
       im.onerror=()=>toast('تعذّر قراءة الصورة');im.src=rd.result};rd.readAsDataURL(f)};
   i.click();
 }
-Object.assign(act,{pjImg:b=>pjImgPick(b.dataset.p),pjImgDel:b=>{const p=P()[b.dataset.p];if(p){delete p.img;persist();render();if($('#stm').open)projDlg(b.dataset.p)}}});
+const pjOwner=()=>!(S.cl&&S.cl.on&&S.cl.role!=='admin');
+Object.assign(act,{pjImg:b=>pjOwner()&&pjImgPick(b.dataset.p),pjImgDel:b=>{const p=P()[b.dataset.p];if(p){delete p.img;persist();render();if($('#stm').open)projDlg(b.dataset.p)}}});
 function pjStrip(all){
   const sm=Object.fromEntries(unitsSummary().map(x=>[x.pid,x])),L=Object.entries(P()).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'ar'));
   if(!L.length)return'';
   return`<section class="pjs">${L.map(([pid,p])=>{
     const m=sm[pid]||{total:0,rented:0,avail:0},rs=all.filter(x=>x.pid===pid),late=sum(rs,x=>x.r.late||0),occ=m.total?Math.round(100*m.rented/m.total):0;
-    return`<div class="pjc"><div data-a="pfOpen" data-p="${esc(pid)}" class="pjph${p.img?' has':''}" style="cursor:pointer${p.img?`;background-image:url(${p.img})`:''}">${p.img?'':`<span class="pji">${luIco('building-2')}</span>`}<span class="pjbd">${occ}% إشغال</span><button class="pjcam" data-a="pjImg" data-p="${esc(pid)}" title="${p.img?'تغيير':'إضافة'} صورة المشروع" aria-label="صورة المشروع">${luIco('image')}</button></div>
+    return`<div class="pjc"><div data-a="pfOpen" data-p="${esc(pid)}" class="pjph${p.img?' has':''}" style="cursor:pointer${p.img?`;background-image:url(${p.img})`:''}">${p.img?'':`<span class="pji">${luIco('building-2')}</span>`}<span class="pjbd">${occ}% إشغال</span>${S.cl&&S.cl.on&&S.cl.role!=='admin'?'':`<button class="pjcam" data-a="pjImg" data-p="${esc(pid)}" title="${p.img?'تغيير':'إضافة'} صورة المشروع" aria-label="صورة المشروع">${luIco('image')}</button>`}</div>
 <button class="pjo" data-a="pfOpen" data-p="${esc(pid)}"><b>${esc(p.name)}</b><small>${esc(p.address||'')}</small><div class="pjbar"><i style="width:${occ}%"></i></div><div class="pjst"><span><em>${m.total}</em>وحدة</span><span><em>${m.rented}</em>مؤجرة</span><span><em>${m.avail}</em>متاحة</span><span class="${late>0?'lt':''}"><em>${fm(late)}</em>متأخر</span></div></button></div>`}).join('')}</section>`;
 }
 {const _p=VF.props;VF.props=function(...a){const h=_p.apply(this,a);if(S.pr&&S.pr.tab==='units')return h;const i=h.indexOf('<div class="bar">');return i<0?h:h.slice(0,i)+pjStrip(a[0]||rows())+h.slice(i)}}
-{const _d=window.projDlg;if(typeof _d==='function'){projDlg=function(pid){_d(pid);const p=P()[pid];const a=document.querySelector('#stm .db .acts');if(a&&p&&!a.querySelector('[data-a=pjImg]'))a.insertAdjacentHTML('beforeend',`<button class="btn" data-a="pjImg" data-p="${esc(pid)}">${luIco('image')} ${p.img?'تغيير الصورة':'صورة المشروع'}</button>${p.img?`<button class="btn" data-a="pjImgDel" data-p="${esc(pid)}">إزالة الصورة</button>`:''}`)}}}
+{const _d=window.projDlg;if(typeof _d==='function'){projDlg=function(pid){_d(pid);const p=P()[pid];const a=document.querySelector('#stm .db .acts');if(a&&p&&pjOwner()&&!a.querySelector('[data-a=pjImg]'))a.insertAdjacentHTML('beforeend',`<button class="btn" data-a="pjImg" data-p="${esc(pid)}">${luIco('image')} ${p.img?'تغيير الصورة':'صورة المشروع'}</button>${p.img?`<button class="btn" data-a="pjImgDel" data-p="${esc(pid)}">إزالة الصورة</button>`:''}`)}}}
 /* ---------- كشف حساب المالك الفاخر ---------- */
 function osDoc2(){
   const D=osData(),E=S.os,pid=D.pids[0],P0=P()[pid]||{};
