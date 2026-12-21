@@ -236,7 +236,7 @@ function vFee(){
   for(const m of FEE_ORD){const G=L.filter(o=>o.method===m);if(!G.length)continue;
     const s=f=>fm(T3(G,f));
     const hd=[`<b>${FEE_ML[m]}</b> — ${G.length} بندًا`,s(o=>o.pd),s(o=>o.pp),s(o=>o.pr),s(o=>o.cd),s(o=>o.cp),s(o=>o.cr),'<b>'+s(o=>o.rem)+'</b>','',''];
-    rws.push({cls:'grp',span:5,hdr:1,cells:hd});pmr.push({cls:'grp',span:5,hdr:1,cells:hd.map(x=>String(x).replace(/<[^>]+>/g,''))});
+    rws.push({cls:'grp',span:5,hdr:1,cells:hd});pmr.push({cls:'grp',span:5,hdr:1,ctx:[{h:'طريقة التحصيل',v:FEE_ML[m]}],cells:hd.map(x=>String(x).replace(/<[^>]+>/g,''))});
     for(const o of G){const cs=['<b>'+esc(pn(o.pid))+'</b>','<b>'+esc(o.unit)+'</b>'+(o.ex?` <span class="ch warn" title="${esc(o.ex)}">معفاة؟</span>`:''),esc(o.owner||o.who)||'—',FEE_DL[o.dom],o.party==='tenant'?'مستأجر':'مالك',fm(o.pd),fm(o.pp),o.pr>0.005?'<b style="color:var(--late)">'+fm(o.pr)+'</b>':fm(o.pr),fm(o.cd),fm(o.cp),fm(o.cr),'<b>'+fm(o.rem)+'</b>',dedCell(o),stCell(o)];
       rws.push({cls:o.late?'late':'',attrs:` data-a="feeOpen" data-k="${esc(o.k)}"`,cells:cs});pmr.push({cls:o.late?'late':'',cells:cs.map(x=>String(x).replace(/<br>/g,' ').replace(/<[^>]+>/g,''))})}}
   const ft=['الإجمالي ('+L.length+')','','','','',fm(T3(L,o=>o.pd)),fm(T3(L,o=>o.pp)),fm(T3(L,o=>o.pr)),fm(T3(L,o=>o.cd)),fm(T3(L,o=>o.cp)),fm(T3(L,o=>o.cr)),fm(T3(L,o=>o.rem)),'',''];

@@ -215,7 +215,7 @@ function vSvc(dom){
       if(coI.length&&cu){const yy=Math.max(...coI.map(x=>+x.year)),b=sum(coI.filter(x=>+x.year===yy),x=>+x.base||0);share=' — على الشركة المالكة — '+cu+' وحدة — نصيب الوحدة '+fm(r2(b/cu))+' قبل الضريبة ('+yy+')'}
       const ttl=`<b>${esc(pn(g.pid))}</b> — ${g.items.length>10?g.items.length+' بندًا':g.items.length===1?'بند واحد':g.items.length+' بنود'}${coI.length?'':' — '+g.units.size+' وحدة'}${share}${g.late?' — <b>متأخر ('+g.late+')</b>':''}`;
       const hc=[ttl,'<b>'+fm(g.t)+'</b>','<b>'+fm(g.p)+'</b>','<b>'+(g.u>0.005?fm(g.u):'—')+'</b>','<b>'+fm(g.r)+'</b>','',''];
-      rws.push({cls:'grp'+(g.late?' late':''),span:7,hdr:1,cells:hc});pmRows.push({cls:'grp'+(g.late?' late':''),span:7,hdr:1,cells:hc.map(c=>String(c).replace(/<[^>]+>/g,''))});
+      rws.push({cls:'grp'+(g.late?' late':''),span:7,hdr:1,cells:hc});pmRows.push({cls:'grp'+(g.late?' late':''),span:7,hdr:1,ctx:[{h:'المشروع',v:pn(g.pid)}],cells:hc.map(c=>String(c).replace(/<[^>]+>/g,''))});
       for(const x of g.items){rws.push({cls:svLate(x)?'late':'',attrs:` data-a="svOpen" data-i="${esc(x.id)}"`,cells:row(x)});pmRows.push({cls:svLate(x)?'late':'',cells:row(x).map(c=>String(c).replace(/<[^>]+>/g,''))})}
     }
     pcols=fcols;foot0=['الإجمالي ('+G.size+' مشروعًا — '+L.length+' بندًا)',fm(tt),fm(tp),fm(tu),fm(tr),'',''];fsp=7;

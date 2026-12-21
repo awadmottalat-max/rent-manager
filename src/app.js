@@ -133,12 +133,12 @@ function pmGroup(m){
     const rows=[];
     for(const n of names){
       const L=m.rows.filter(r=>nm(r)===n);
-      rows.push({cls:'grp pj',hdr:1,span:N,cells:['<b>المشروع: '+esc(n)+'</b> <small>— '+L.length+(L.length===1?' سجل':' سجلًّا')+'</small>']});
+      rows.push({cls:'grp pj',hdr:1,span:N,ctx:[{h:'المشروع',v:n}],cells:['<b>المشروع: '+esc(n)+'</b> <small>— '+L.length+(L.length===1?' سجل':' سجلًّا')+'</small>']});
       L.forEach(r=>rows.push({...r,cells:drop(r.cells)}));
       if(sumCols.length&&L.length>1){
         const cells=Array(N).fill('');cells[0]='إجمالي '+esc(n)+' ('+L.length+')';
         let ok=false;sumCols.forEach(i=>{let t=0,good=true;L.forEach(r=>{const c=drop(r.cells)[i];if(c===''||c==null)return;const v=num(c);if(v===null)good=false;else t+=v});if(good){cells[i]=fm(Math.round(t*100)/100);ok=true}});
-        const f0=sumCols[0];if(ok)rows.push(f0>=2?{cls:'grp sub',hdr:1,span:f0,cells:[cells[0],...cells.slice(f0)]}:{cls:'grp sub',hdr:1,cells})}
+        const f0=sumCols[0];if(ok)rows.push(f0>=2?{cls:'grp sub',hdr:1,sub:1,span:f0,cells:[cells[0],...cells.slice(f0)]}:{cls:'grp sub',hdr:1,sub:1,cells})}
     }
     return{...m,sub:String(m.sub||'').replace(/المشروع:[^—]*—\s*/,'').replace(/\s*—?\s*المشروع:[^—]*$/,'').trim(),cols,rows,foot,footSpan:foot&&idx===0&&m.footSpan?0:m.footSpan,grouped:true};
   }catch(e){return m}
@@ -500,7 +500,7 @@ function dueModel(all,D){
     for(const g of arr){
       if(shown>=lim){trunc=true;break}
       const st=g.late?'متأخر ('+g.late+')':g.open?'مستحق ('+g.open+')':'مسدد';
-      rows.push({cls:'grp'+(g.late?' late':''),span:3,hdr:1,cells:[`<b>${esc(g.x.c.tenant)||'—'}</b> — وحدة <bdi>${esc(g.x.c.unit)||'—'}</bdi> — ${esc(g.x.pn)} — المالك: ${esc(g.x.c.owner)||'—'} — <b>${st}</b>`,'<b>'+fm(g.amount)+'</b>','<b>'+fm(g.paid)+'</b>','<b>'+fm(g.due)+'</b>','']});
+      rows.push({cls:'grp'+(g.late?' late':''),span:3,hdr:1,ctx:[{h:'المستأجر',v:g.x.c.tenant||'—'},{h:'الوحدة',v:g.x.c.unit||'—'},{h:'المشروع',v:g.x.pn},{h:'المالك',v:g.x.c.owner||'—'}],cells:[`<b>${esc(g.x.c.tenant)||'—'}</b> — وحدة <bdi>${esc(g.x.c.unit)||'—'}</bdi> — ${esc(g.x.pn)} — المالك: ${esc(g.x.c.owner)||'—'} — <b>${st}</b>`,'<b>'+fm(g.amount)+'</b>','<b>'+fm(g.paid)+'</b>','<b>'+fm(g.due)+'</b>','']});
       for(const o of g.items){if(shown>=lim){trunc=true;break}
         rows.push({cls:o.i.late?'late':o.i.soon?'soon':'',attrs:open_(o.x),cells:[fd(o.t),o.n,chip(o.i),fm(o.amount),fm(o.paid),'<b>'+fm(o.due)+'</b>',o.i.status!=='paid'?`<button class="btn sm p" data-a="qpay" data-p="${esc(o.x.pid)}" data-c="${esc(o.x.c.id)}" data-v="${o.due}" data-n="${o.n}">دفعة</button>`+(o.i.late||o.i.soon?` <button class="btn sm" data-a="remind" data-p="${esc(o.x.pid)}" data-c="${esc(o.x.c.id)}" data-n="${o.n}">تذكير</button>`:''):'']});shown++}
     }

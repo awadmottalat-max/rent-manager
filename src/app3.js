@@ -2,22 +2,32 @@
 'use strict';
 Object.assign(S,{rp:{tab:'ov',p:'',owner:'',tenant:'',from:'',to:'',rep:'pay',fo:'',ft:'',kd:''}});
 const plain=h=>{const d=document.createElement('div');d.innerHTML=String(h??'').replace(/<small/g,' <small');d.querySelectorAll('button').forEach(b=>b.remove());return d.textContent.replace(/\s+/g,' ').trim()};
-async function exportXlsx(name,m){
-  if(!m){toast('لا يوجد تقرير لتصديره');return}
+function xlModel(m){
   m=pmGroup(m);
   const cols=m.cols.filter(c=>c.k!=='ac');
   const cv=(c,h)=>{if(typeof h==='number')return h;const t=tr(plain(h));if(c&&c.k==='n'){const n=Number(t.replace(/[,٬\s]/g,''));if(t!==''&&isFinite(n))return n}return t};
   const exp=(cells,sp)=>{if(sp>1)cells=[cells[0],...Array(sp-1).fill(''),...cells.slice(1)];return cols.map((c,i)=>cv(c,cells[i]??''))};
   const rows=[];
+  const flat=m.rows.some(r=>r.hdr&&r.ctx);let ctxH=[],ctxV=[];
+  if(flat){const seen=[];for(const r of m.rows)if(r.hdr&&r.ctx)for(const c of r.ctx)if(!seen.includes(c.h))seen.push(c.h);ctxH=seen}
   for(const r of m.rows){
+    if(flat){if(r.hdr){if(r.ctx&&!r.sub){ctxV=ctxH.map(h=>{const c=r.ctx.find(z=>z.h===h);return c?tr(String(c.v)):''})}continue}
+      if((r.cls||'').includes('grp'))continue;
+      rows.push({cells:[...ctxV,...exp(r.cells,r.span||0)],late:(r.cls||'').includes('late')});continue}
     if((r.cls||'').includes('grp')){if(r.hdr){rows.push({hdr:true,span:r.span||0,late:(r.cls||'').includes('late'),cells:exp(r.cells,r.span||0)});continue}if(!m.keepGrp)continue;rows.push({grp:true,cells:[tr(plain(r.cells[0]))]});continue}
     rows.push({cells:exp(r.cells,r.span||0),late:(r.cls||'').includes('late')})}
-  const foot=m.foot?exp(m.foot,m.footSpan||0):null;
-  const model={sheets:[{name:plain(m.title).slice(0,28)||'تقرير',title:tr(m.title),sub:tr(plain(m.sub||'')),cols:cols.map(c=>({h:tr(plain(c.h)),k:c.k,max:c.max,min:c.min})),rows,foot}]};
+  let foot=m.foot?exp(m.foot,m.footSpan||0):null;
+  if(flat&&foot){foot=[...ctxH.map((_,i)=>i?'':foot[0]),...foot.map((v,i)=>i===0?'':v)]}
+  const model={sheets:[{name:plain(m.title).slice(0,28)||'تقرير',title:tr(m.title),sub:tr(plain(m.sub||'')),cols:[...ctxH.map(h=>({h:tr(h),k:'t'})),...cols.map(c=>({h:tr(plain(c.h)),k:c.k,max:c.max,min:c.min}))],rows,foot}]};
+  return{model,cols,rows,foot};
+}
+async function exportXlsx(name,m){
+  if(!m){toast('لا يوجد تقرير لتصديره');return}
+  const{model,cols,rows,foot}=xlModel(m);
   let bytes;try{bytes=await native.xlsxBuild(model)}catch(e){bytes=null}
   if(bytes){const f=await native.saveFile(safe(name)+'-'+iso(TODAY)+'.xlsx',new Uint8Array(bytes));if(f)toast('تم الحفظ');return}
-  const aoa=[[model.sheets[0].title],[model.sheets[0].sub],[],cols.map(c=>tr(plain(c.h))),...rows.filter(r=>!r.grp).map(r=>r.cells)];if(foot)aoa.push(foot);
-  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=cols.map(()=>({wch:18}));
+  const aoa=[[model.sheets[0].title],[model.sheets[0].sub],[],model.sheets[0].cols.map(c=>c.h),...rows.filter(r=>!r.grp).map(r=>r.cells)];if(foot)aoa.push(foot);
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=model.sheets[0].cols.map(()=>({wch:18}));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,model.sheets[0].name);wb.Workbook={Views:[{RTL:true}]};
   await saveWb(safe(name)+'-'+iso(TODAY)+'.xlsx',wb);
 }
