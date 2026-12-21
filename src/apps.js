@@ -142,7 +142,7 @@ function rentNavHtml(bd,btn){
     return `<div class="ng ${open?'open':''} ${act?'act':''}"><button class="ngh" data-a="ngOpen" data-g="${g.k}" title="${esc(g.l)}"><em>${luIco(g.ic)}</em><span>${g.l}</span>${n?`<span class="bd">${n}</span>`:''}${luIco('chevron-down','chv')}</button><div class="ngs">${items}</div></div>`}).join('');
   return hd+body;
 }
-Object.assign(act,{ngAll:()=>{S.hubG='';S.ng='';go('hub')},ngOpen:b=>{const k=b.dataset.g;S.ng=(S.ng===k&&S.view==='hub'&&S.hubG===k)?'':k;S.hubG=k;go('hub')}});
+Object.assign(act,{ngAll:()=>{S.hubG='';S.ng='';go('hub')},ngOpen:b=>{const k=b.dataset.g;if(k==='pj'){S.ng='pj';go('projects');return}S.ng=(S.ng===k&&S.view==='hub'&&S.hubG===k)?'':k;S.hubG=k;go('hub')}});
 const HUB_ST=(v,all)=>{try{
   switch(v){
    case'contracts':return all.filter(x=>x.r.st==='ساري').length+' ساريًا';
