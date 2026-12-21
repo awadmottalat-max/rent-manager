@@ -3,7 +3,7 @@
 (function(){
   const K='kth_skin',KD='kth_dens';
   const LS=(k,d)=>{try{return localStorage.getItem(k)||d}catch{return d}};
-  const SKINS={navy:{n:'كحلي وذهبي'},emerald:{n:'زمردي',nh:160,ns:.92,nl:-.01},slate:{n:'رمادي هادئ',nh:214,ns:.16,gh:206,gs:.30}};
+  const SKINS={navy:{n:'كحلي وذهبي'},emerald:{n:'زمردي',nh:160,ns:.92,nl:-.01},slate:{n:'رمادي هادئ',nh:214,ns:.16,gh:206,gs:.30},burgundy:{n:'بورجندي وذهبي',nh:350,ns:.78,nl:-.02},petrol:{n:'أزرق نفطي',nh:192,ns:.9,nl:-.02},amethyst:{n:'أرجواني ملكي',nh:272,ns:.62},graphite:{n:'جرافيت وذهبي',nh:222,ns:.1,nl:-.01}};
   window.SKINS=SKINS;
   const h2=(h)=>{h=h.slice(1);if(h.length<=4)h=[...h].map(c=>c+c).join('');const r=parseInt(h.slice(0,2),16)/255,g=parseInt(h.slice(2,4),16)/255,b=parseInt(h.slice(4,6),16)/255,a=h.length===8?h.slice(6,8):'';return{r,g,b,a}};
   function toHsl({r,g,b}){const M=Math.max(r,g,b),m=Math.min(r,g,b),l=(M+m)/2;let h=0,s=0;if(M!==m){const d=M-m;s=l>.5?d/(2-M-m):d/(M+m);h=M===r?(g-b)/d+(g<b?6:0):M===g?(b-r)/d+2:(r-g)/d+4;h*=60}return{h,s,l}}

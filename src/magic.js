@@ -73,7 +73,7 @@
       for(const q of Qs){try{if(navOk(q[1])&&!(S.cl&&S.cl.ro))add(q[0],'إجراء سريع',q[2],q[3])}catch{}}
     }
     add('تراجع عن آخر تغيير','إجراء',()=>{window.unLast&&unLast()},'undo-2');
-    add('تغيير الهوية اللونية (كحلي ← زمردي ← رمادي)','إعداد',()=>{const o=['navy','emerald','slate'];skSet(o[(o.indexOf(skGet())+1)%3])},'palette');
+    add('تغيير الهوية اللونية (التالية)','إعداد',()=>{const o=Object.keys(SKINS);skSet(o[(o.indexOf(skGet())+1)%o.length])},'palette');
     add('كثافة الجداول (مريحة / مضغوطة)','إعداد',()=>{dnSet(dnGet()==='compact'?'cozy':'compact')},'settings');
     add('تبديل المؤثرات (الاحتفال والعدّادات)','إعداد',()=>{SS('kth_fx',LS('kth_fx','1')==='0'?'1':'0');toast(LS('kth_fx','1')==='0'?'أُوقفت المؤثرات':'فُعّلت المؤثرات');if(LS('kth_fx','1')!=='0')burst()},'sparkles');
     add('تبديل الوضع الليلي','إعداد',()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';if(typeof thSet==='function')thSet(t)},'settings');
