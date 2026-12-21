@@ -1,7 +1,8 @@
 'use strict';
 /* ملف المشروع: صفحة متكاملة لكل مشروع (إيجار + رسوم خدمات + مياه + صيانة ونظافة) بتبويبات وبحث وفلاتر */
 S.pf=S.pf||{pid:'',tab:'ov',q:'',st:'',k:''};
-const PF_TABS=[['ov','نظرة عامة','layout-dashboard'],['ct','العقود','file-signature'],['late','المتأخرات','triangle-alert'],['un','الوحدات','building-2'],['fee','الخدمات والمياه','droplets'],['mt','الصيانة والنظافة','wrench'],['acc','الصلاحيات','shield-check']];
+const PF_TABS=[['ov','الرئيسية','layout-dashboard'],['ct','العقود','file-signature'],['late','المتأخرات','triangle-alert'],['un','الوحدات','building-2'],['svc','رسوم الخدمات','hand-coins'],['wat','رسوم المياه','droplets'],['mt','الصيانة','wrench'],['cl','النظافة','sparkles'],['acc','الصلاحيات','shield-check']];
+const PF_NOCL=x=>x.kind!=='clean';
 const pfAmt=()=>!window.__hideAmt;
 const pfPlain=h=>String(h).replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').trim();
 function pfData(pid){return{all:rows().filter(x=>x.pid===pid),sv:(S.db.svc||[]).filter(x=>x.pid===pid),mt:(S.db.mreq||[]).filter(x=>x.pid===pid&&x.status!=='cancel')}}
@@ -42,19 +43,19 @@ function pfTab(pid,p,D){
     return pfTable(nm0+' — '+(F.tab==='late'?'المتأخرات':'العقود'),L.length+' عقدًا',cols,rws,plain,A?['الإجمالي ('+L.length+')','','','','',fm(sum(L,x=>x.r.total||0)),fm(sum(L,x=>x.r.paid||0)),fm(sum(L,x=>x.r.late||0)),'']:null);
   }
   if(F.tab==='un')return projUnits(pid,false);
-  if(F.tab==='fee'){
-    let L=D.sv;if(q)L=L.filter(x=>smartHit(q,x.name,x.unit,x.type));if(F.k)L=L.filter(x=>x.type===F.k);if(F.st)L=L.filter(x=>F.st==='due'?svRem(x)>0.005:svRem(x)<=0.005);
+  if(F.tab==='svc'||F.tab==='wat'){
+    let L=D.sv.filter(x=>x.type===SV_TYPES[F.tab==='wat'?1:0]);if(q)L=L.filter(x=>smartHit(q,x.name,x.unit,x.type));if(F.st)L=L.filter(x=>F.st==='due'?svRem(x)>0.005:svRem(x)<=0.005);
     const cols=[{h:'الوحدة',k:'t'},{h:'النوع',k:'t'},{h:'السنة',k:'d'},{h:'الجهة',k:'t'},...(A?[{h:'الإجمالي',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'}]:[]),{h:'الاستحقاق',k:'d'}];
     const cell=x=>[esc(x.unit),esc(x.type||''),esc(x.year||''),esc(x.name||'—'),...(A?[fm(x.total),fm(svPaid(x)),svRem(x)>0.005?'<b>'+fm(svRem(x))+'</b>':'—']:[]),esc(x.due||'—')];
     const rws=L.map(x=>({cls:typeof svLate==='function'&&svLate(x)?'late':'',attrs:` data-a="svOpen" data-i="${esc(x.id)}"`,cells:cell(x)})),plain=L.map(x=>({cells:cell(x).map(pfPlain)}));
-    return pfTable(nm0+' — رسوم الخدمات والمياه',L.length+' بندًا',cols,rws,plain,A?['الإجمالي ('+L.length+')','','','',fm(sum(L,x=>+x.total||0)),fm(sum(L,x=>svPaid(x))),fm(sum(L,x=>svRem(x))),'']:null);
+    return pfTable(nm0+' — '+SV_TYPES[F.tab==='wat'?1:0],L.length+' بندًا',cols,rws,plain,A?['الإجمالي ('+L.length+')','','','',fm(sum(L,x=>+x.total||0)),fm(sum(L,x=>svPaid(x))),fm(sum(L,x=>svRem(x))),'']:null);
   }
-  if(F.tab==='mt'){
-    let L=D.mt;if(q)L=L.filter(x=>smartHit(q,x.unit,x.cat,x.desc,x.no));if(F.k)L=L.filter(x=>x.kind===F.k);if(F.st)L=L.filter(x=>x.status===F.st);
+  if(F.tab==='mt'||F.tab==='cl'){
+    let L=D.mt.filter(x=>F.tab==='cl'?x.kind==='clean':PF_NOCL(x));if(q)L=L.filter(x=>smartHit(q,x.unit,x.cat,x.desc,x.no));if(F.k)L=L.filter(x=>x.kind===F.k);if(F.st)L=L.filter(x=>x.status===F.st);
     const cols=[{h:'رقم',k:'d'},{h:'الوحدة',k:'t'},{h:'النوع',k:'t'},{h:'التصنيف',k:'t'},{h:'الحالة',k:'t'},{h:'التاريخ',k:'d'},...(A?[{h:'التكلفة',k:'n'}]:[])];
     const cell=x=>[esc(x.no||''),esc(x.unit||''),esc(mtKindL(x)),esc(x.cat||''),esc((MT_ST.find(s=>s[0]===x.status)||[])[1]||''),esc(x.date||''),...(A?[fm(mtCost(x))]:[])];
     const rws=L.map(x=>({cls:mtOpenQ(x)&&x.prio==='urgent'?'late':'',attrs:` data-a="mtOpen" data-i="${esc(x.id)}"`,cells:cell(x)})),plain=L.map(x=>({cells:cell(x).map(pfPlain)}));
-    return pfTable(nm0+' — الصيانة والنظافة',L.length+' طلبًا',cols,rws,plain,null);
+    return pfTable(nm0+(F.tab==='cl'?' — النظافة':' — الصيانة'),L.length+' طلبًا',cols,rws,plain,null);
   }
   if(F.tab==='acc'){
     const me=S.cl&&S.cl.on?`<p>دورك الحالي: <b>${esc(typeof clRoleL==='function'?clRoleL(S.cl.role):S.cl.role||'')}</b>${scopeSet()?' — مقيَّد بمشاريعك المسندة':' — يرى كل المشاريع'}</p>`:'<p class="mut">الصلاحيات تعمل عند الدخول بحساب السحابة.</p>';
@@ -63,21 +64,33 @@ function pfTab(pid,p,D){
   }
   return'';
 }
+function pfTiles(pid,D){
+  const A=pfAmt(),sm=(unitsSummary().find(z=>z.pid===pid))||{total:0,rented:0,avail:0},open=D.mt.filter(mtOpenQ),late=sum(D.all.filter(x=>!x.ext),x=>x.r.late||0);
+  const svc=D.sv.filter(x=>x.type===SV_TYPES[0]),wat=D.sv.filter(x=>x.type===SV_TYPES[1]);
+  const T_=[['ct','file-signature','العقود',D.all.filter(x=>x.r.st==='ساري').length+' ساريًا'],['late','triangle-alert','المتأخرات',A?fm(late):D.all.filter(x=>x.r.late>0).length+' عقدًا'],['un','building-2','الوحدات',sm.total+' وحدة · '+sm.avail+' متاحة'],['svc','hand-coins','رسوم الخدمات',A?fm(sum(svc,x=>svcRem(x)))+' مستحق':svc.length+' بندًا'],['wat','droplets','رسوم المياه',A?fm(sum(wat,x=>svcRem(x)))+' مستحق':wat.length+' بندًا'],['mt','wrench','الصيانة',open.filter(x=>PF_NOCL(x)).length+' مفتوحًا'],['cl','sparkles','النظافة',open.filter(x=>!PF_NOCL(x)).length+' مفتوحًا'],['acc','shield-check','الصلاحيات','الأدوار والمستخدمون']];
+  return`<section class="hubg pftl">${T_.map(([k,ic,l,st])=>`<button class="hbt" data-a="pfTab" data-t="${k}"><em>${luIco(ic)}</em><b>${l}</b><small>${esc(st)}</small></button>`).join('')}</section>`;
+}
+const svcRem=x=>svRem(x);
 function vProjFile(all){
   const PS=P(),ids=Object.keys(PS).sort((a,b)=>String(PS[a].name).localeCompare(String(PS[b].name),'ar'));
   if(!ids.length)return'<div class="card empty">لا توجد مشاريع.</div>';
-  const F=S.pf;if(!PS[F.pid])F.pid=ids[0];const pid=F.pid,p=PS[pid],D=pfData(pid);
-  const sel=`<div class="pfsw"><label>المشروع</label><select id="pf_p">${ids.map(i=>`<option value="${esc(i)}"${i===pid?' selected':''}>${esc(PS[i].name)}</option>`).join('')}</select><button class="btn" data-a="pfDlg" data-p="${esc(pid)}">${luIco('building-2')} إدارة الوحدات والتعديل</button></div>`;
+  const F=S.pf;if(!PS[F.pid])F.pid=ids[0];const pid=F.pid,p=PS[pid],D=pfData(pid),tn=(PF_TABS.find(t=>t[0]===F.tab)||[])[1]||'';
+  const crumb=`<div class="pfcr"><button class="btn" data-a="go" data-v="projects">${luIco('chevron-right')} المشاريع</button>${F.tab!=='ov'?`<button class="btn" data-a="pfTab" data-t="ov">${luIco('chevron-right')} ${esc(p.name)}</button><span class="pfcur">${esc(tn)}</span>`:`<span class="pfcur">${esc(p.name)}</span>`}<span class="pfsp"></span><select id="pf_p" aria-label="المشروع">${ids.map(i=>`<option value="${esc(i)}"${i===pid?' selected':''}>${esc(PS[i].name)}</option>`).join('')}</select><button class="btn" data-a="pfDlg" data-p="${esc(pid)}">${luIco('building-2')} تعديل المشروع</button></div>`;
   const tabs=`<nav class="pftabs" role="tablist">${PF_TABS.map(([k,l,ic])=>`<button role="tab" aria-selected="${F.tab===k}" class="${F.tab===k?'on':''}" data-a="pfTab" data-t="${k}">${luIco(ic)}<span>${l}</span></button>`).join('')}</nav>`;
   const stCt=[['','كل الحالات'],['ساري','ساري'],['منتهي','منتهي'],['late','متأخر'],['ext','عقود خارجية']];
-  const bars={ct:pfBar('ct',[{k:'st',o:stCt}]),late:pfBar('late',[]),fee:pfBar('fee',[{k:'k',o:[['','الرسوم والمياه'],...SV_TYPES.map(t=>[t,t])]},{k:'st',o:[['','كل الحالات'],['due','مستحق'],['paid','مسدد']]}]),mt:pfBar('mt',[{k:'k',o:[['','صيانة ونظافة'],...MT_KIND.map(k=>[k[0],k[1]])]},{k:'st',o:[['','كل الحالات'],...MT_ST.map(s=>[s[0],s[1]])]}])};
+  const stF=[['','كل الحالات'],['due','مستحق'],['paid','مسدد']];
+  const bars={ct:pfBar('ct',[{k:'st',o:stCt}]),late:pfBar('late',[]),svc:pfBar('svc',[{k:'st',o:stF}]),wat:pfBar('wat',[{k:'st',o:stF}]),mt:pfBar('mt',[{k:'k',o:[['','كل أنواع الصيانة'],...MT_KIND.filter(k=>k[0]!=='clean').map(k=>[k[0],k[1]])]},{k:'st',o:[['','كل الحالات'],...MT_ST.map(s=>[s[0],s[1]])]}]),cl:pfBar('cl',[{k:'st',o:[['','كل الحالات'],...MT_ST.map(s=>[s[0],s[1]])]}])};
   S.pm=null;const body=pfTab(pid,p,D);
-  return sel+pfHead(pid,p,D)+pfKpis(pid,D)+tabs+(bars[F.tab]||'')+`<div class="pfbody">${body}</div>`;
+  return crumb+(F.tab==='ov'?pfHead(pid,p,D)+pfTiles(pid,D)+pfKpis(pid,D):tabs)+(bars[F.tab]||'')+`<div class="pfbody">${body}</div>`;
 }
+function vProjects(all){
+  return`<div class="hubhd"><em>${luIco('building-2')}</em><div><h1>المشاريع</h1><p>اختر المشروع لتفتح ملفه: العقود والمتأخرات والخدمات والمياه والصيانة والنظافة</p></div></div>`+(typeof pjStrip==='function'?pjStrip(all||rows()):'');
+}
+VF.projects=vProjects;VLAB.projects='المشاريع';VICO.projects='gem';
 VF.projfile=vProjFile;VLAB.projfile='ملف المشروع';VICO.projfile='gem';
 document.addEventListener('input',e=>{if(e.target.id==='pf_q'){S.pf.q=e.target.value;render()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='pf_p'){S.pf={pid:t.value,tab:S.pf.tab,q:'',st:'',k:''};render()}else if(t.dataset&&t.dataset.pf){S.pf[t.dataset.pf]=t.value;render()}});
 Object.assign(act,{
-  pfOpen:b=>{S.pf={pid:b.dataset.p,tab:'ov',q:'',st:'',k:''};go('projfile')},
+  pfOpen:b=>{S.pf={pid:b.dataset.p,tab:'ov',q:'',st:'',k:''};S.ng='pj';go('projfile')},
   pfTab:b=>{S.pf.tab=b.dataset.t;S.pf.q='';S.pf.st='';S.pf.k='';render()},
   pfDlg:b=>projDlg(b.dataset.p)});

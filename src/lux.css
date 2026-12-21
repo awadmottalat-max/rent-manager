@@ -214,3 +214,5 @@ html[data-theme="dark"] .tw thead{filter:none}
 .pfk em svg,.pfsw .btn svg,.pftabs svg,.pfbar svg{width:18px!important;height:18px!important;flex:none}
 .pfk em{display:inline-flex;width:30px;height:30px;align-items:center;justify-content:center;border-radius:50%;background:#c9a24a22}
 .pfsw .btn{display:inline-flex;gap:6px;align-items:center;width:auto;height:auto}
+.pfcr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.pfcr .btn{display:inline-flex;gap:5px;align-items:center}.pfcr svg{width:16px;height:16px}
+.pfcur{font-weight:800;font-size:17px;padding:0 6px;color:#8a6a1f}.pfsp{flex:1}.pftl{margin-bottom:18px}

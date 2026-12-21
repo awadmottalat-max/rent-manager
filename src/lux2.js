@@ -17,7 +17,7 @@ function pjStrip(all){
   if(!L.length)return'';
   return`<section class="pjs">${L.map(([pid,p])=>{
     const m=sm[pid]||{total:0,rented:0,avail:0},rs=all.filter(x=>x.pid===pid),late=sum(rs,x=>x.r.late||0),occ=m.total?Math.round(100*m.rented/m.total):0;
-    return`<div class="pjc"><div class="pjph${p.img?' has':''}"${p.img?` style="background-image:url(${p.img})"`:''}>${p.img?'':`<span class="pji">${luIco('building-2')}</span>`}<span class="pjbd">${occ}% إشغال</span><button class="pjcam" data-a="pjImg" data-p="${esc(pid)}" title="${p.img?'تغيير':'إضافة'} صورة المشروع" aria-label="صورة المشروع">${luIco('image')}</button></div>
+    return`<div class="pjc"><div data-a="pfOpen" data-p="${esc(pid)}" class="pjph${p.img?' has':''}" style="cursor:pointer${p.img?`;background-image:url(${p.img})`:''}">${p.img?'':`<span class="pji">${luIco('building-2')}</span>`}<span class="pjbd">${occ}% إشغال</span><button class="pjcam" data-a="pjImg" data-p="${esc(pid)}" title="${p.img?'تغيير':'إضافة'} صورة المشروع" aria-label="صورة المشروع">${luIco('image')}</button></div>
 <button class="pjo" data-a="pfOpen" data-p="${esc(pid)}"><b>${esc(p.name)}</b><small>${esc(p.address||'')}</small><div class="pjbar"><i style="width:${occ}%"></i></div><div class="pjst"><span><em>${m.total}</em>وحدة</span><span><em>${m.rented}</em>مؤجرة</span><span><em>${m.avail}</em>متاحة</span><span class="${late>0?'lt':''}"><em>${fm(late)}</em>متأخر</span></div></button></div>`}).join('')}</section>`;
 }
 {const _p=VF.props;VF.props=function(...a){const h=_p.apply(this,a);if(S.pr&&S.pr.tab==='units')return h;const i=h.indexOf('<div class="bar">');return i<0?h:h.slice(0,i)+pjStrip(a[0]||rows())+h.slice(i)}}

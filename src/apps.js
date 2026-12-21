@@ -2,9 +2,9 @@
 /* التطبيقات الداخلية: إيجار · صيانة · خدمات · إدارة
    تقسيم في العرض فقط — البيانات واحدة ومترابطة، وكل تطبيق مربوط بدور المستخدم وسلسلة الموافقات. */
 const APPS=[
- {k:'rent',l:'إيجار',d:'العقود والتحصيل والملاك والمشاريع',ic:'building-2',views:['hub','projfile','chances','contracts','avail','heat','unit360','renew','alerts','coll','ext','ended','due','dueproj','ownstmt','mgmtrep','cmpproj','profit','tscore','risk','flow','kpi','people','tenants','agr','props','owners','inv','fin'],kinds:['contract','rent_pay','fee_pay','agreement','analysis'],rep:['ov','owner','tenant','mc','tab'],reps:['pay','age','proj','own','ded','units']},
+ {k:'rent',l:'إيجار',d:'العقود والتحصيل والملاك والمشاريع',ic:'building-2',views:['hub','projects','projfile','chances','contracts','avail','heat','unit360','renew','alerts','coll','ext','ended','due','dueproj','ownstmt','mgmtrep','cmpproj','profit','tscore','risk','flow','kpi','people','tenants','agr','props','owners','inv','fin'],kinds:['contract','rent_pay','fee_pay','agreement','analysis'],rep:['ov','owner','tenant','mc','tab'],reps:['pay','age','proj','own','ded','units']},
  {k:'svc',l:'خدمات',d:'رسوم الخدمات ورسوم المياه — كلٌّ على حدة',ic:'droplets',views:['svc','wat','fee'],kinds:['svc_pay','other_pay'],rep:['sv','wt'],reps:[]},
- {k:'maint',l:'صيانة',d:'الصيانة والنظافة وعروض الأسعار',ic:'wrench',views:['projfile','quote','maint','pmplan','mtkpi'],kinds:['mt_quote','mt_close','mt_pay'],rep:['mt'],reps:[]},
+ {k:'maint',l:'صيانة',d:'الصيانة والنظافة وعروض الأسعار',ic:'wrench',views:['quote','maint','pmplan','mtkpi'],kinds:['mt_quote','mt_close','mt_pay'],rep:['mt'],reps:[]},
  {k:'stock',l:'مخزون',d:'قطع الغيار والمواد — لكل مشروع مخزونه',ic:'package',views:['stk','stkmv','stkbuy'],kinds:[],rep:[],reps:[]},
  {k:'admin',l:'إدارة',d:'الموافقات والإعدادات وسجل التعديلات',ic:'shield-check',views:['audit','dq','docexp','lock','settings'],kinds:null,rep:['ov','owner','tenant','mc','tab','mt','sv','wt'],reps:['pay','age','proj','own','ded','units']}
 ];
@@ -117,19 +117,20 @@ Object.assign(act,{app:b=>appOpen(b.dataset.k)});
 
 /* ---------- إيجار: مجموعات مصغّرة بدل قائمة طويلة ---------- */
 const RENT_G=[
+ {k:'pj',l:'المشاريع',ic:'gem',d:'ملف كل مشروع: إيجار وخدمات ومياه وصيانة ونظافة',v:['projects']},
  {k:'ct',l:'العقود',ic:'file-signature',d:'العقود والتجديدات',v:['contracts','avail','ext','ended','renew','agr']},
  {k:'col',l:'التحصيل والمتابعة',ic:'hand-coins',d:'المستحقات والمتأخرات والمخاطر',v:['due','dueproj','coll','chances','alerts','flow','tscore','risk']},
- {k:'un',l:'الوحدات والأملاك',ic:'building-2',d:'المشاريع والوحدات',v:['projfile','props','heat','unit360']},
+ {k:'un',l:'الوحدات والأملاك',ic:'building-2',d:'المشاريع والوحدات',v:['props','heat','unit360']},
  {k:'pp',l:'الأشخاص',ic:'users-round',d:'الملاك والمستأجرون',v:['owners','tenants','people']},
  {k:'rp',l:'التقارير والتحليل',ic:'chart-no-axes-combined',d:'تقارير الإدارة والأداء',v:['mgmtrep','cmpproj','profit','ownstmt','kpi','fin','rep']}
 ];
 function rentGroups(){
   const A=appBy('rent'),it=appItems('rent'),have=new Set(it.all.filter(v=>v!=='hub')),used=new Set(),G=[];
   for(const g of RENT_G){const v=g.v.filter(x=>have.has(x));v.forEach(x=>used.add(x));if(v.length)G.push({...g,v})}
-  const rest=[...have].filter(x=>!used.has(x));if(rest.length)G.push({k:'mo',l:'المزيد',ic:'ellipsis',d:'أدوات أخرى',v:rest});
+  const rest=[...have].filter(x=>!used.has(x)&&x!=='projfile');if(rest.length)G.push({k:'mo',l:'المزيد',ic:'ellipsis',d:'أدوات أخرى',v:rest});
   return G;
 }
-const rentGroupOf=v=>(rentGroups().find(g=>g.v.includes(v))||{}).k||'';
+const rentGroupOf=v=>v==='projfile'?'pj':(rentGroups().find(g=>g.v.includes(v))||{}).k||'';
 function rentNavHtml(bd,btn){
   const A=appBy('rent'),G=rentGroups();if(!S.ng||!G.some(g=>g.k===S.ng))S.ng=rentGroupOf(S.view)||'';
   const cur=rentGroupOf(S.view),hubOn=S.view==='hub';
@@ -137,7 +138,7 @@ function rentNavHtml(bd,btn){
   const hd=`<div class="apphd" data-a="ngAll" style="cursor:pointer" title="أقسام إيجار"><em>${luIco(A.ic)}</em><div><b>${A.l}</b><small>${A.d}</small></div></div>`;
   const body=G.map(g=>{
     const open=S.ng===g.k,n=g.v.reduce((a,v)=>a+num(bd[v]),0),act=cur===g.k;
-    const items=g.v.map(v=>{let l=VLAB[v]||v;if(v==='rep')l='التقارير';return btn(v,l,VICO[v],S.view===v,bd[v]||'')}).join('');
+    const items=g.k==='pj'?btn('projects','كل المشاريع','gem',S.view==='projects','')+Object.entries(P()).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'ar')).map(([pid,p])=>`<button data-a="pfOpen" data-p="${esc(pid)}" class="${S.view==='projfile'&&S.pf&&S.pf.pid===pid?'on':''}">${luIco('building-2')}<span>${esc(p.name)}</span></button>`).join(''):g.v.map(v=>{let l=VLAB[v]||v;if(v==='rep')l='التقارير';return btn(v,l,VICO[v],S.view===v,bd[v]||'')}).join('');
     return `<div class="ng ${open?'open':''} ${act?'act':''}"><button class="ngh" data-a="ngOpen" data-g="${g.k}" title="${esc(g.l)}"><em>${luIco(g.ic)}</em><span>${g.l}</span>${n?`<span class="bd">${n}</span>`:''}${luIco('chevron-down','chv')}</button><div class="ngs">${items}</div></div>`}).join('');
   return hd+body;
 }
@@ -153,7 +154,7 @@ const HUB_ST=(v,all)=>{try{
    case'chances':return typeof fnPeople==='function'?[...fnPeople().values()].filter(o=>o.n>=2).length+' وعدوا أكثر من مرة':'';
    case'coll':return typeof coBadge==='function'?coBadge()+' للمتابعة':'';
    case'risk':return typeof rkScore==='function'?all.filter(x=>x.r.st==='ساري'&&(()=>{try{return rkScore({c:x.c,r:x.r}).g==='hi'}catch{return false}})()).length+' عالي الخطر':'';
-   case'projfile':return Object.keys(P()).length+' مشاريع';
+   case'projects':return Object.keys(P()).length+' مشاريع';
    case'props':return Object.keys(P()).length+' مشاريع';
    case'owners':return (typeof ownerStatements==='function'?ownerStatements(all).length:'')+' مالكًا';
    case'tenants':return new Set(all.map(x=>nzs(x.c.tenant||''))).size+' مستأجرًا';
