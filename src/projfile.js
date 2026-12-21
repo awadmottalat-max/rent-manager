@@ -79,11 +79,6 @@ function pfTab(pid,p,D){
     const rws=L.map(x=>({cls:mtOpenQ(x)&&x.prio==='urgent'?'late':'',attrs:` data-a="mtOpen" data-i="${esc(x.id)}"`,cells:cell(x)})),plain=L.map(x=>({cells:cell(x).map(pfPlain)}));
     return pfTable(nm0+(F.tab==='cl'?' — النظافة':' — الصيانة'),L.length+' طلبًا',cols,rws,plain,null);
   }
-  if(F.tab==='acc'){
-    const me=S.cl&&S.cl.on?`<p>دورك الحالي: <b>${esc(typeof clRoleL==='function'?clRoleL(S.cl.role):S.cl.role||'')}</b>${scopeSet()?' — مقيَّد بمشاريعك المسندة':' — يرى كل المشاريع'}</p>`:'<p class="mut">الصلاحيات تعمل عند الدخول بحساب السحابة.</p>';
-    const adm=S.cl&&S.cl.role==='admin'?`<div class="acts"><button class="btn p" data-a="clUsers">${luIco('users')} المستخدمون والمشاريع المسندة</button><button class="btn" data-a="clRolesDlg">الأدوار والصلاحيات</button><button class="btn" data-a="clChainsDlg">سلاسل الاعتماد</button></div><p class="sub">لإسناد هذا المشروع لموظف: افتح «المستخدمون» واختر مشاريعه. الدور المقيَّد بالمشاريع (مثل مدير المشروع والمحاسب والاستقبال) لا يرى إلا مشاريعه، ويشمل ذلك الإيجار والخدمات والمياه والصيانة والنظافة. وكل عملية يقدّمها من لا يعدّل مباشرة تمر بسلسلة الاعتماد.</p>`:'<p class="sub">لتعديل الصلاحيات تواصل مع المالك.</p>';
-    return`<div class="card">${me}${adm}</div>`;
-  }
   return'';
 }
 function pfTiles(pid,D){

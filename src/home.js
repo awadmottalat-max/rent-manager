@@ -37,6 +37,7 @@ function homeTiles(all){
     const act=all.filter(x=>x.r.st==='ساري'||x.r.st==='active').length,late=sum(all,x=>x.r.late||0);
     const mt=(typeof MT==='function'?MT():[]),mo=mt.filter(x=>!['done','cancel'].includes(x.status));
     const sv=(typeof SV==='function'?SV():[]),sl=sv.filter(x=>svLate(x));
+    if(typeof DK==='function')st.rcpt=[[DK().filter(x=>x.kind==='parcel'&&x.status==='desk').length+' طرد لدى الاستقبال','package'],[DK().filter(x=>x.date===iso(TODAY)).length+' حركة اليوم','history']];
     st.rent=[[all.length+' عقد','file-text'],[late>0?fm(late)+' متأخرات':'لا متأخرات',late>0?'bell-ring':'badge-check',late>0?'bad':'ok'],[Object.keys(P()).length+' مشروع','landmark']];
     const n_=x=>String(x).replace(/\B(?=(\d{3})+(?!\d))/g,',');
     const cnt=k=>mt.filter(x=>x.status===k).length,closed=mt.filter(x=>['done','cancel'].includes(x.status)).length;
@@ -48,7 +49,7 @@ function homeTiles(all){
     st.admin=[[appPend('admin')+' موافقة بانتظارك','badge-check',appPend('admin')?'bad':'ok']];
   }catch(e){}
   const arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
-  return homeHero(all)+(typeof pjStrip==='function'&&Object.keys(P()).length?`<h2 class="sect"><span>المشاريع</span></h2>`+pjStrip(all):'')+`<h2 class="sect"><span>التطبيقات</span></h2><section class="apps" aria-label="التطبيقات">${APPS.filter(a=>appVisible(a.k)).map(a=>`<button class="apt apt2 apt-${a.k}" data-a="app" data-k="${a.k}"><div class="th"><em>${luIco(a.ic)}</em><div><b>${a.l}</b><small>${a.d}</small></div></div><div class="tb">${(st[a.k]||[]).map(([t,i,c])=>`<span class="${c||''}">${luIco(i)}${t}</span>`).join('')}</div><div class="tf">فتح التطبيق ${arrow}</div></button>`).join('')}</section>`;
+  return homeHero(all)+(typeof pjStrip==='function'&&navOk('projects')&&Object.keys(P()).length?`<h2 class="sect"><span>المشاريع</span></h2>`+pjStrip(all):'')+`<h2 class="sect"><span>التطبيقات</span></h2><section class="apps" aria-label="التطبيقات">${APPS.filter(a=>appVisible(a.k)).map(a=>`<button class="apt apt2 apt-${a.k}" data-a="app" data-k="${a.k}"><div class="th"><em>${luIco(a.ic)}</em><div><b>${a.l}</b><small>${a.d}</small></div></div><div class="tb">${(st[a.k]||[]).map(([t,i,c])=>`<span class="${c||''}">${luIco(i)}${t}</span>`).join('')}</div><div class="tf">فتح التطبيق ${arrow}</div></button>`).join('')}</section>`;
 }
 
 /* لون التطبيق الحالي لترويسات الصفحات */

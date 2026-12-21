@@ -3,6 +3,7 @@
    تقسيم في العرض فقط — البيانات واحدة ومترابطة، وكل تطبيق مربوط بدور المستخدم وسلسلة الموافقات. */
 const APPS=[
  {k:'rent',l:'إيجار',d:'العقود والتحصيل والملاك والمشاريع',ic:'building-2',views:['hub','projects','projfile','desk','chances','contracts','avail','heat','unit360','renew','alerts','coll','ext','ended','due','dueproj','ownstmt','mgmtrep','cmpproj','profit','tscore','risk','flow','kpi','people','tenants','agr','props','owners','inv','fin'],kinds:['contract','rent_pay','fee_pay','agreement','analysis'],rep:['ov','owner','tenant','mc','tab'],reps:['pay','age','proj','own','ded','units']},
+ {k:'rcpt',l:'الاستقبال',d:'تسجيل الطرود والمبالغ وطلبات الصيانة والنظافة',ic:'concierge-bell',views:['rcpt'],kinds:['other_pay','mt_quote'],rep:[],reps:[]},
  {k:'svc',l:'خدمات',d:'رسوم الخدمات ورسوم المياه — كلٌّ على حدة',ic:'droplets',views:['svc','wat','fee'],kinds:['svc_pay','other_pay'],rep:['sv','wt'],reps:[]},
  {k:'maint',l:'صيانة',d:'الصيانة والنظافة وعروض الأسعار',ic:'wrench',views:['quote','maint','pmplan','mtkpi'],kinds:['mt_quote','mt_close','mt_pay'],rep:['mt'],reps:[]},
  {k:'stock',l:'مخزون',d:'قطع الغيار والمواد — لكل مشروع مخزونه',ic:'package',views:['stk','stkmv','stkbuy'],kinds:[],rep:[],reps:[]},
@@ -68,7 +69,7 @@ function homeTiles(all){
   }catch(e){}
   return `<section class="apps" aria-label="التطبيقات">${APPS.filter(a=>appVisible(a.k)).map(a=>`<button class="apt apt-${a.k}" data-a="app" data-k="${a.k}"><em>${luIco(a.ic)}</em><b>${a.l}</b><p>${a.d}</p><div class="chips">${(st[a.k]||[]).map(([t,i,c])=>`<span class="${c||''}">${luIco(i)}${t}</span>`).join('')}</div><i class="go">${luIco('layers')}</i></button>`).join('')}</section>`;
 }
-{const _d=VF.dash||vDash;VF.dash=function(all){if(!S._autoApp){const vis=APPS.filter(a=>appVisible(a.k));if(vis.length===1&&!['alerts','contracts','due','flow','props'].some(navOk)){S._autoApp=1;setTimeout(()=>appOpen(vis[0].k),0)}else if(vis.length>1)S._autoApp=1}
+{const _d=VF.dash||vDash;VF.dash=function(all){if(!S._autoApp&&S.cl&&S.cl.role==='reception'&&appVisible('rcpt')){S._autoApp=1;setTimeout(()=>appOpen('rcpt'),0)}if(!S._autoApp){const vis=APPS.filter(a=>appVisible(a.k));if(vis.length===1&&!['alerts','contracts','due','flow','props'].some(navOk)){S._autoApp=1;setTimeout(()=>appOpen(vis[0].k),0)}else if(vis.length>1)S._autoApp=1}
   return homeTiles(all)+(['alerts','contracts','due','flow','props'].some(navOk)?_d(all):'')}}
 /* ---------- التقارير الخاصة بكل تطبيق ---------- */
 const RTALL=[...RT,['mt','ربحية الصيانة والنظافة'],['sv','تقرير رسوم الخدمات'],['wt','تقرير رسوم المياه']];

@@ -67,3 +67,30 @@ function vDesk(){
 VF.desk=vDesk;VLAB.desk='الاستقبال';VICO.desk='package';
 document.addEventListener('input',e=>{if(e.target.id==='dk_q'){S.dk.q=e.target.value;render()}});
 Object.assign(act,{dkNew:b=>dkForm(b.dataset.k,S.view==='projfile'?S.pf.pid:''),dkDeliver:b=>dkDeliver(b.dataset.i)});
+
+/* ---------- شاشة الاستقبال لموظف الاستقبال: مشروعه + تطبيقات مصغّرة + سجله ---------- */
+S.rc=S.rc||{pid:''};
+function vRcpt(all){
+  const PS=P(),sc=scopeSet(),ids=Object.keys(PS).filter(i=>!sc||sc.has(i)).sort((a,b)=>String(PS[a].name).localeCompare(String(PS[b].name),'ar'));
+  if(!ids.length)return'<div class="card empty">لا يوجد مشروع مُسنَد لحسابك. تواصل مع المالك.</div>';
+  if(!PS[S.rc.pid])S.rc.pid=ids[0];const pid=S.rc.pid,p=PS[pid],td=iso(TODAY),A=!window.__hideAmt;
+  S.dk.p=pid;const L=DK().filter(x=>x.pid===pid),mts=(S.db.mreq||[]).filter(x=>x.pid===pid&&x.status!=='cancel');
+  const inDesk=L.filter(x=>x.kind==='parcel'&&x.status==='desk').length,today=L.filter(x=>x.date===td),cashT=sum(today.filter(x=>x.kind==='cash'),x=>+x.amt||0);
+  const tile=(a,ic,t,s)=>`<button class="rcx" data-a="${a}"><em>${luIco(ic)}</em><b>${t}</b><small>${s}</small></button>`;
+  const can=dkCan();
+  const sw=ids.length>1?`<div class="rcsw">${ids.map(i=>`<button class="${i===pid?'on':''}" data-a="rcPick" data-p="${esc(i)}">${esc(PS[i].name)}</button>`).join('')}</div>`:'';
+  const hero=`<div class="rch${p.img?' has':''}"${p.img?` style="background-image:linear-gradient(100deg,#06231fee 35%,#06231f55),url(${p.img})"`:''}><img class="pfl" src="${esc(projLogo(pid))}" alt=""><div class="pft"><small>${esc(S.cl&&S.cl.name?S.cl.name+' — ':'')}الاستقبال</small><h1>${esc(p.name)}</h1><p>${esc(p.address||'')}</p></div><div class="rcd"><b>${fd(td)}</b><span>${inDesk} طرد لدى الاستقبال</span></div></div>`;
+  const tiles=can?`<section class="rcxs">${tile('rcParcel','package','تسجيل طرد','طرد وصل لمالك أو مستأجر')}${tile('rcCash','hand-coins','استلام مبلغ','نقدًا أو شبكة — يُرسَل للمحاسب')}${tile('rcMaint','wrench','طلب صيانة','يذهب لمشرف الصيانة')}${tile('rcClean','sparkles','طلب نظافة','يذهب لمشرف الصيانة')}</section>`:'';
+  const kp=(l,v,c)=>`<div class="kp static ${c||''}"><span>${l}</span><b>${v}</b></div>`;
+  const kpis=`<div class="kpis sm">${kp('طرود لدى الاستقبال',inDesk)}${kp('حركات اليوم',today.length)}${A?kp('مستلم اليوم',fm(cashT),'g'):''}${kp('طلبات صيانة مفتوحة',mts.filter(x=>x.kind!=='clean'&&mtOpenQ(x)).length)}${kp('طلبات نظافة مفتوحة',mts.filter(x=>x.kind==='clean'&&mtOpenQ(x)).length)}</div>`;
+  const cols=[{h:'رقم',k:'d'},{h:'التاريخ',k:'d'},{h:'الوحدة',k:'t'},{h:'النوع',k:'t'},{h:'العميل',k:'t'},...(A?[{h:'المبلغ',k:'n'}]:[]),{h:'الحالة',k:'t'},{h:'اعتماد',k:'d'},{h:'',k:'ac'}];
+  const cell=x=>[x.no,esc(x.date),'<b>'+esc(x.unit)+'</b>',DK_KL[x.kind]+(x.kind==='cash'?' — '+esc(x.purpose||''):''),esc((DK_WL[x.who]||'')+(x.name?' — '+x.name:'')+(x.kind==='parcel'?(x.present==='no'?' (غير موجود)':''):'')),...(A?[x.kind==='cash'?fm(x.amt):'—']:[]),x.kind==='cash'?DK_ML[x.method]:(x.status==='delivered'?'سُلِّم '+esc(x.deliv||''):'لدى الاستقبال'),esc(x.ap?'#'+x.ap:'—'),x.kind==='parcel'&&x.status==='desk'&&can?`<button class="btn sm" data-a="dkDeliver" data-i="${esc(x.id)}">تسليم</button>`:''];
+  const t1=L.length?T(cols,L.slice(0,50).map(x=>({cls:x.kind==='parcel'&&x.status==='desk'?'soon':'',cells:cell(x)})),{}):'<div class="card empty">لا توجد حركات بعد. ابدأ بتسجيل طرد أو استلام مبلغ.</div>';
+  const mc=[{h:'رقم',k:'d'},{h:'الوحدة',k:'t'},{h:'النوع',k:'t'},{h:'الحالة',k:'t'},{h:'التاريخ',k:'d'}];
+  const mr=mts.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,20).map(x=>({attrs:` data-a="mtOpen" data-i="${esc(x.id)}"`,cells:[x.no,'<b>'+esc(x.unit)+'</b>',esc(mtKindL(x)+(x.cat?' — '+x.cat:'')),esc((MT_ST.find(s=>s[0]===x.status)||[])[1]||''),esc(x.date||'')]}));
+  S.pm=null;
+  return sw+hero+tiles+kpis+`<h3>سجل الطرود والمبالغ</h3>${t1}<h3>طلبات الصيانة والنظافة</h3>${mr.length?T(mc,mr,{}):'<div class="card empty">لا توجد طلبات.</div>'}`;
+}
+VF.rcpt=vRcpt;VLAB.rcpt='الاستقبال';VICO.rcpt='concierge-bell';
+Object.assign(act,{rcPick:b=>{S.rc.pid=b.dataset.p;render()},rcParcel:()=>dkForm('parcel',S.rc.pid),rcCash:()=>dkForm('cash',S.rc.pid),
+  rcMaint:()=>mtForm(null,{pid:S.rc.pid,kind:'maint',req:'reception'}),rcClean:()=>mtForm(null,{pid:S.rc.pid,kind:'clean',req:'reception'})});
