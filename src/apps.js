@@ -140,7 +140,7 @@ function rentNavHtml(bd,btn){
   const body=G.map(g=>{
     const open=S.ng===g.k,n=g.v.reduce((a,v)=>a+num(bd[v]),0),act=cur===g.k;
     const items=g.k==='pj'?btn('projects','كل المشاريع','gem',S.view==='projects','')+pjSorted().map(([pid,p])=>`<button${ordAttr('proj',pid)} data-a="pfOpen" data-p="${esc(pid)}" class="${S.view==='projfile'&&S.pf&&S.pf.pid===pid?'on':''}">${luIco('building-2')}<span>${esc(p.name)}</span></button>`).join(''):g.v.map(v=>{let l=VLAB[v]||v;if(v==='rep')l='التقارير';return btn(v,l,VICO[v],S.view===v,bd[v]||'')}).join('');
-    return `<div class="ng ${open?'open':''} ${act?'act':''}"${ordAttr('rg',g.k)}><button class="ngh" data-a="ngOpen" data-g="${g.k}" title="${esc(g.l)}"><em>${luIco(g.ic)}</em><span>${g.l}</span>${n?`<span class="bd">${n}</span>`:''}${luIco('chevron-down','chv')}</button><div class="ngs">${items}</div></div>`}).join('');
+    return `<div class="ng ${open?'open':''} ${act?'act':''}"${ordAttr('rg',g.k)}><button class="ngh" data-a="ngOpen" data-g="${g.k}" title="${esc(g.l)}"><em>${luIco(g.ic)}</em><span>${g.l}</span>${luIco('chevron-down','chv')}</button><div class="ngs">${items}</div></div>`}).join('');
   return hd+body;
 }
 Object.assign(act,{ngAll:()=>{S.hubG='';S.ng='';go('hub')},ngOpen:b=>{const k=b.dataset.g;if(k==='pj'){if(S.ng==='pj'&&(S.view==='projects'||S.view==='projfile')){S.ng='';S.ngC=S.view;render();return}S.ng='pj';go('projects');return}S.ng=(S.ng===k&&S.view==='hub'&&S.hubG===k)?'':k;S.hubG=k;go('hub')}});

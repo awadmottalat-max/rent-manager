@@ -12,7 +12,7 @@ const ordAttr=(key,id)=>` draggable="true" data-ord="${key}" data-oid="${String(
  document.addEventListener('drop',e=>{if(!drag)return;const t=e.target.closest&&e.target.closest('[data-ord="'+drag.dataset.ord+'"]');if(!t||t===drag)return;e.preventDefault();
   const key=drag.dataset.ord,r=t.getBoundingClientRect(),d=drag.getBoundingClientRect(),rtl=document.documentElement.dir==='rtl';
   const sameRow=Math.abs((r.top+r.height/2)-(d.top+d.height/2))<Math.max(r.height,d.height)*.6;
-  const before=sameRow&&r.width>r.height*.9&&Math.abs(r.width-d.width)<4?(rtl?e.clientX>r.left+r.width/2:e.clientX<r.left+r.width/2):(sameRow&&Math.abs(r.width-d.width)<4&&r.height<60?(rtl?e.clientX>r.left+r.width/2:e.clientX<r.left+r.width/2):e.clientY<r.top+r.height/2);
+  const before=sameRow?(rtl?e.clientX>r.left+r.width/2:e.clientX<r.left+r.width/2):e.clientY<r.top+r.height/2;
   const ids=[...document.querySelectorAll('[data-ord="'+key+'"]')].map(x=>x.dataset.oid).filter(x=>x!==drag.dataset.oid);
   const at=ids.indexOf(t.dataset.oid);ids.splice(before?at:at+1,0,drag.dataset.oid);
   const old=(ORD[key]||[]).filter(x=>!ids.includes(x));ORD[key]=[...ids,...old];ordSave();drag=null;render()});
