@@ -52,7 +52,7 @@ function svUnitDlg(pid,unit,dom){
     return{attrs:` data-a="svOpen" data-i="${esc(x.id)}"`,cls:svLate(x)?'late':'',cells:[x.year+(svCarry(x)||+x.year<svCur()&&r_>0.005?' <small>سابق</small>':''),esc(svLab(x)),fm(x.total),fm(svPaid(x)),fm(r_),fs_(x.due),pays.map(q=>fs_(q.date)+': '+fm(q.amount)).join('<br>')||'—',`<span class="ch ${svCls(x)}">${r_<=0.005?'مسدد بالكامل':svSt(x)}</span>`,
       `<span class="acs">${r_>0.005?`<button class="btn sm p" data-a="svPayQ" data-i="${esc(x.id)}" data-p="${esc(pid)}" data-u="${esc(unit)}" data-d="${dom}">سداد</button><button class="btn sm" data-a="svWa" data-i="${esc(x.id)}">تذكير</button>`:''}${rc.map(q=>`<button class="btn sm" data-a="svRc" data-i="${esc(x.id)}" data-q="${esc(q.id)}" title="سند قبض ${fs_(q.date)}">سند قبض${rc.length>1?' '+fs_(q.date):''}</button>`).join('')}</span>`]}});
   $('#stm').innerHTML=`<div class="dh"><div><h2>${DM.l} — وحدة ${esc(unit)}</h2><p>${esc(P()[pid]?.name||'')} · ${esc((L.find(x=>x.name)||{}).name||'')}</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div>
-<div class="db"><div class="acts"><button class="btn" data-a="svUnitEdit" data-p="${esc(pid)}" data-u="${esc(unit)}" data-d="${dom}">تعديل الوحدة / المالك</button></div><div class="mtk"><div><span>الإجمالي</span><b>${fm(tot)}</b></div><div><span>المسدد</span><b>${fm(pd_)}</b></div><div><span>المتبقي</span><b>${fm(rem)}</b></div></div>${rem>0.005?`<div class="acts"><button class="btn" data-a="claimSv" data-p="${esc(pid)}" data-u="${esc(unit)}" data-d="${dom}">مطالبة مالية</button><button class="btn" data-a="claimLog">سجل المطالبات</button></div>`:''}
+<div class="db">${svRO()?'':`<div class="acts"><button class="btn" data-a="svUnitEdit" data-p="${esc(pid)}" data-u="${esc(unit)}" data-d="${dom}">تعديل الوحدة / المالك</button></div>`}<div class="mtk"><div><span>الإجمالي</span><b>${fm(tot)}</b></div><div><span>المسدد</span><b>${fm(pd_)}</b></div><div><span>المتبقي</span><b>${fm(rem)}</b></div></div>${rem>0.005?`<div class="acts"><button class="btn" data-a="claimSv" data-p="${esc(pid)}" data-u="${esc(unit)}" data-d="${dom}">مطالبة مالية</button><button class="btn" data-a="claimLog">سجل المطالبات</button></div>`:''}
 ${L.length?T([{h:'العام',k:'d'},{h:'الرسم',k:'t'},{h:'الإجمالي',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'},{h:'الاستحقاق',k:'d'},{h:'تواريخ السداد',k:'t'},{h:'الحالة',k:'d'},{h:'إجراءات',k:'ac'}],rws):'<p class="empty">لا توجد رسوم.</p>'}</div>`;
   $('#stm').dataset.ou='';if(!$('#stm').open)$('#stm').showModal();
 }
@@ -63,7 +63,7 @@ Object.assign(act,{svVw:b=>{S[SV_DOM[b.dataset.d].pf].vw=b.dataset.v==='sum'?'su
 function svTools(dom,all,det){
   const DM=SV_DOM[dom],PF=DM.pf,E=S[PF];all=all||SV().filter(x=>svIn(x,dom));const un=sum(all,svUnion)>0.005;
   return `<div class="bar">${svFilt(dom,all)}<input type="search" id="${PF}_q" placeholder="بحث: وحدة، مالك، مشروع، نوع الرسم، سنة…" value="${esc(E.q)}"></div>
-<div class="bar bar2">${svVwBar(dom)}<button class="btn p" data-a="svIssue" data-d="${dom}">${dom==='wat'?'+ إصدار رسوم المياه':'+ إصدار رسوم الخدمات'}</button><button class="btn" data-a="svNew" data-d="${dom}">+ ${DM.one} منفرد</button><button class="btn" data-a="svUnitNew" data-d="${dom}">+ وحدة / مالك</button><button class="btn" data-a="svPrev" data-d="${dom}">+ مديونية سابقة</button>${dom==='wat'?'<button class="btn" data-a="watSetup">⚙ إعداد الرسوم</button><button class="btn" data-a="watImp">استيراد أرصدة (Excel)</button>':'<button class="btn" data-a="svCoSet">مشاريع على الشركة المالكة</button>'}${det&&un?'<button class="btn" data-a="svUniRecv">استلام تحويل اتحاد الملاك</button>':''}${det?`<button class="btn" data-a="svGrp" data-d="${dom}" title="تبديل طريقة العرض">${E.g==='flat'?'عرض مجمّع حسب المشروع':'عرض مسطّح'}</button>`:''}${pbtn('list')}</div>`;
+<div class="bar bar2">${svVwBar(dom)}<button class="btn p" data-a="svPayPick" data-d="${dom}">+ تسجيل سداد</button>${svRO()?'':`<button class="btn" data-a="svIssue" data-d="${dom}">${dom==='wat'?'+ إصدار رسوم المياه':'+ إصدار رسوم الخدمات'}</button><button class="btn" data-a="svNew" data-d="${dom}">+ ${DM.one} منفرد</button><button class="btn" data-a="svUnitNew" data-d="${dom}">+ وحدة / مالك</button><button class="btn" data-a="svPrev" data-d="${dom}">+ مديونية سابقة</button>${dom==='wat'?'<button class="btn" data-a="watSetup">⚙ إعداد الرسوم</button><button class="btn" data-a="watImp">استيراد أرصدة (Excel)</button>':'<button class="btn" data-a="svCoSet">مشاريع على الشركة المالكة</button>'}${det&&un?'<button class="btn" data-a="svUniRecv">استلام تحويل اتحاد الملاك</button>':''}`}${det?`<button class="btn" data-a="svGrp" data-d="${dom}" title="تبديل طريقة العرض">${E.g==='flat'?'عرض مجمّع حسب المشروع':'عرض مسطّح'}</button>`:''}${pbtn('list')}</div>`;
 }
 /* إضافة / تعديل وحدة ومالك من داخل رسوم الخدمات والمياه */
 function svUnitForm(dom,pid,unit){
@@ -84,3 +84,15 @@ function svUnitForm(dom,pid,unit){
       persist();render();toast((ed?'تم تعديل الوحدة والمالك':'تمت إضافة الوحدة والمالك')+(n?' — حُدّثت '+n+' رسوم':''))}});
 }
 Object.assign(act,{svUnitNew:b=>svUnitForm(b.dataset.d),svUnitEdit:b=>svUnitForm(b.dataset.d,b.dataset.p,b.dataset.u)});
+
+/* «+ تسجيل سداد» من الشاشة الرئيسية للرسوم/المياه: اختيار الرسم المفتوح ثم نموذج السداد (يمرّ بالاعتماد لحسابات الاعتماد) */
+function svPayPick(dom){
+  const L=SV().filter(x=>svIn(x,dom)&&svRem(x)>0.005).sort((a,b)=>String((P()[a.pid]||{}).name).localeCompare(String((P()[b.pid]||{}).name),'ar')||String(a.unit).localeCompare(String(b.unit),'ar',{numeric:true})||+a.year-+b.year);
+  if(!L.length){toast('لا توجد رسوم غير مسددة');return}
+  formDlg({title:'تسجيل سداد — '+SV_DOM[dom].l,save:'التالي',vals:{id:L[0].id},fields:[{k:'id',l:'الرسم (مشروع — وحدة — مالك — المتبقي)',t:'select',opts:L.map(x=>[x.id,((P()[x.pid]||{}).name||'')+' — وحدة '+x.unit+' — '+(x.name||'—')+' — '+svLab(x)+' '+x.year+' — متبقي '+fm(svRem(x))]),full:1}],
+    onSave:o=>{if(!o.id||!svById(o.id))return 'اختر الرسم';setTimeout(()=>svPayForm(o.id),80)}});
+}
+Object.assign(act,{svPayPick:b=>svPayPick(b.dataset.d)});
+/* ما يخص المالك فقط: تُخفى أزرار الحفظ المباشر عن الحسابات التي لا تملك تعديلًا مباشرًا (تمرّ عملياتها عبر الاعتماد) */
+const RO_HIDE=['newProj','partyNew','partyEdit','partyDel','availAdd','editUnit2','usgBulk','remTpl','dxAdd'];
+{const _r=render;render=function(...a){const r=_r.apply(this,a);try{if(S.cl&&S.cl.on&&S.cl.ro)document.querySelectorAll(RO_HIDE.map(k=>'[data-a="'+k+'"]').join(',')).forEach(e=>e.remove())}catch{}return r}}
