@@ -55,9 +55,10 @@ function navHtml(bd){
   return `<div class="apphd"><em>${luIco(A.ic)}</em><div><b>${A.l}</b><small>${A.d}</small></div></div>`+(A.k==='admin'?shH+(shH&&mainH?'<i class="sep"></i>':'')+mainH:mainH+(shH&&mainH?'<i class="sep"></i>':'')+shH);
 }
 function renderAppBar(){
+  bellRender();
   const el=document.getElementById('appbar');if(!el)return;
   const home=S.app==='home'||!S.app;document.body.classList.toggle('onhome',home);
-  el.innerHTML=`<button data-a="app" data-k="home" class="${home?'on':''}">${luIco('layout-dashboard')}<span>الرئيسية</span></button>`+ordSort('apps',APPS.filter(a=>appVisible(a.k)),a=>a.k).map(a=>{const n=appPend(a.k);return `<button${ordAttr('apps',a.k)} data-a="app" data-k="${a.k}" class="${S.app===a.k?'on':''}">${luIco(a.ic)}<span>${a.l}</span>${n?`<i class="bd">${n}</i>`:''}</button>`}).join('')+(S.cl&&S.cl.on&&navOk('approvals')?`<button data-a="go" data-v="approvals" class="bell${S.view==='approvals'?' on':''}" title="الموافقات" aria-label="الموافقات">${luIco('bell-ring')}${bellN()?`<i class="bd">${bellN()}</i>`:''}</button>`:'')+(home&&S.cl&&S.cl.on?`<button data-a="clLogout" class="lo2" title="${esc(S.cl.email||'')}">${luIco('log-out')}<span>خروج</span></button>`:'');
+  el.innerHTML=`<button data-a="app" data-k="home" class="${home?'on':''}">${luIco('layout-dashboard')}<span>الرئيسية</span></button>`+ordSort('apps',APPS.filter(a=>appVisible(a.k)),a=>a.k).map(a=>{const n=appPend(a.k);return `<button${ordAttr('apps',a.k)} data-a="app" data-k="${a.k}" class="${S.app===a.k?'on':''}">${luIco(a.ic)}<span>${a.l}</span>${n?`<i class="bd">${n}</i>`:''}</button>`}).join('')+(home&&S.cl&&S.cl.on?`<button data-a="clLogout" class="lo2" title="${esc(S.cl.email||'')}">${luIco('log-out')}<span>خروج</span></button>`:'');
 }
 /* ---------- الشاشة الرئيسية: بطاقات التطبيقات ---------- */
 function homeTiles(all){
@@ -174,3 +175,31 @@ function vHub(all){
   return `<div class="hubhd"><em>${luIco('building-2')}</em><div><h1>إيجار</h1><p>اختر القسم — كل قسم تطبيق مصغّر لما يخصه</p></div></div>`+G.map(g=>`<h2 class="hubs"><span>${luIco(g.ic)}</span>${g.l}</h2><section class="hubg">${tl(g)}</section>`).join('');
 }
 VF.hub=vHub;
+
+/* جرس الموافقات في الشريط العلوي (بين اللغة والتاريخ): واحد ← يفتحه مباشرة، أكثر ← قائمة بطاقات بإجراءات الاعتماد/الرفض/الإرجاع */
+function bellRender(){
+  const b=document.getElementById('bell'),pn=document.getElementById('bellp');if(!b)return;
+  const on=!!(S.cl&&S.cl.on&&typeof navOk==='function'&&navOk('approvals'));b.hidden=!on;if(!on){if(pn)pn.hidden=true;return}
+  const n=bellN();b.className='bellb'+(n?' has':'')+(pn&&!pn.hidden?' open':'');
+  b.title=n?n+' طلب بانتظار قرارك':'لا موافقات معلّقة';
+  b.innerHTML=luIco('bell-ring')+(n?`<i class="bd">${n>99?'99+':n}</i>`:'');
+  if(pn&&!pn.hidden)bellPanel();
+}
+function bellPanel(){
+  const pn=document.getElementById('bellp'),b=document.getElementById('bell');if(!pn||!b)return;
+  const L=apPendingMe(),pj=id=>(P()[id]||{}).name||'';
+  const card=r=>{const fl=(r.files||[]).length;return `<div class="bc"><div class="bh"><b>${esc(AP_KIND[r.kind]||r.kind)}</b><span>#${esc(r.no)}</span></div><p>${esc(r.title||'')}</p><small>${esc(pj(r.project_id))}${r.project_id?' · ':''}${esc(r.created_name||'')}${r.amount?' · <strong>'+fm(+r.amount)+'</strong>':''}</small><div class="ba"><button class="btn sm p" data-a="apOk" data-i="${esc(r.id)}"${fl?'':' disabled title="لا يُعتمد بلا مرفقات"'}>اعتماد</button><button class="btn sm dng" data-a="apNo" data-i="${esc(r.id)}">رفض</button><button class="btn sm" data-a="apRet" data-i="${esc(r.id)}">إرجاع</button><button class="btn sm" data-a="apOpen" data-i="${esc(r.id)}">عرض</button></div>${fl?'':'<em>لا مرفقات — أرجعه لمقدّمه</em>'}</div>`};
+  pn.innerHTML=`<div class="bt"><b>الموافقات</b><span>${L.length?L.length+' بانتظار قرارك':'لا شيء معلّق'}</span></div><div class="bl">${L.length?L.map(card).join(''):'<p class="empty">لا توجد طلبات بانتظارك الآن.</p>'}</div><button class="btn sm bf" data-a="go" data-v="approvals">كل الموافقات ←</button>`;
+  const r=b.getBoundingClientRect(),w=Math.min(400,innerWidth-16);pn.style.width=w+'px';pn.style.top=(r.bottom+8)+'px';pn.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left-12))+'px';
+}
+document.addEventListener('click',e=>{
+  const b=document.getElementById('bell'),pn=document.getElementById('bellp');if(!b||!pn)return;
+  if(e.target.closest('#bell')){e.stopPropagation();const L=apPendingMe();
+    if(L.length===1){pn.hidden=true;apDlg(L[0].id);bellRender();return}
+    pn.hidden=!pn.hidden;bellRender();if(!pn.hidden)bellPanel();return}
+  if(pn.hidden)return;
+  if(e.target.closest('#bellp')){if(e.target.closest('[data-a]')){pn.hidden=true;bellRender()}return}
+  pn.hidden=true;bellRender();
+},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const pn=document.getElementById('bellp');if(pn&&!pn.hidden){pn.hidden=true;bellRender()}}});
+window.addEventListener('resize',()=>{const pn=document.getElementById('bellp');if(pn&&!pn.hidden)bellPanel()});
