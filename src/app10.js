@@ -30,6 +30,8 @@ const svSt=x=>svRem(x)<=0.005?(svUnion(x)>0.005?'محصَّل عبر الاتح�
 const svCls=x=>({'مسدد':'ok','محصَّل عبر الاتحاد':'warn','متأخر':'late','سداد جزئي':'warn','مستحق':''}[svSt(x)]);
 const svLog=(x,t)=>{(x.log=x.log||[]).push({at:mtTime(),text:t})};
 const svTen=(pid,unit)=>{const c=mtCtx(pid,unit);return c.hasAct?c.tenant:''};
+/* الوحدة غير المباعة (بلا مالك أو باسم الشركة المالكة): لا تُحمَّل رسوم مياه — تبدأ بعد البيع للمالك الجديد */
+const watUnsold=o=>{const n=String(o||'').replace(/ة/g,'ه').trim();return !n||/شركه?\s*السليمان\s*العقار/.test(n)};
 function svPartyName(pid,unit,party){const c=mtCtx(pid,unit);return party==='tenant'?(c.hasAct?c.tenant:''):c.owner}
 function svDefs(){const d=S.db.settings.svcDef=S.db.settings.svcDef||{};return d}
 function svIssueDlg(dom){
@@ -64,7 +66,7 @@ function svIssueDlg(dom){
     const pid=g('pid').value,party=g('party').value,type=g('type').value.trim(),def=svDefs()[pid+'|'+type]||'';
     const co=dom==='svc'?svCoOf(pid):null;
     if(co){g('party').value='owner';document.getElementById('sv_rows').innerHTML=`<div class="tw"><table><thead><tr><th></th><th>البند</th><th>المالك</th><th>المبلغ قبل الضريبة</th></tr></thead><tbody><tr class="svr" data-u="${esc(SV_CO_UNIT)}" data-n="${esc(co)}"><td><input type="checkbox" class="svc" checked></td><td><b>${esc(SV_CO_UNIT)}</b></td><td>${esc(co)}</td><td><input type="number" step="0.01" class="sva" value="${def}" style="width:140px"></td></tr><tr><td></td><td colspan="3">نظام الدفع: <select id="sv_sch"><option value="">دفعة واحدة (سنوي)</option><option value="q">أرباع متساوية (1/1 · 1/4 · 1/7 · 1/10)</option></select> <small id="sv_schn"></small></td></tr></tbody></table></div><p class="sub">المبلغ أعلاه هو إجمالي العام (قبل الضريبة) ويُقسَّم على 4 أقساط متساوية عند اختيار الأرباع. هذا المشروع مُعدّ «على الشركة المالكة»: يُصدر رسم واحد باسمها للمشروع كاملًا (تُضاف الضريبة ${svVat()}% تلقائيًا).</p>`;return}
-    const us=mtUnits(pid).filter(u=>!(typeof feeExempt==='function'&&feeExempt(pid,u,mtCtx(pid,u).owner))).map(u=>({u,n:svPartyName(pid,u,party)})).filter(o=>party==='owner'?true:o.n);
+    const us=mtUnits(pid).filter(u=>!(typeof feeExempt==='function'&&feeExempt(pid,u,mtCtx(pid,u).owner))&&!(dom==='wat'&&watUnsold(mtCtx(pid,u).owner))).map(u=>({u,n:svPartyName(pid,u,party)})).filter(o=>party==='owner'?true:o.n);
     document.getElementById('sv_rows').innerHTML=us.length?`<div class="tw"><table><thead><tr><th></th><th>الوحدة</th><th>${party==='owner'?'المالك':'المستأجر'}</th><th>المبلغ قبل الضريبة</th></tr></thead><tbody>${us.map(o=>`<tr class="svr" data-u="${esc(o.u)}" data-n="${esc(o.n)}"><td><input type="checkbox" class="svc" checked></td><td><b>${esc(o.u)}</b></td><td>${esc(o.n)||'—'}</td><td><input type="number" step="0.01" class="sva" value="${(FU().find(f=>f.pid===pid&&normU(f.no)===normU(o.u))||{}).amt||def}" style="width:120px"></td></tr>`).join('')}</tbody></table></div><p class="sub">تُضاف ضريبة القيمة المضافة (${svVat()}%) تلقائيًا. للمبالغ المختلفة حسب الوحدة عدّل الخانة بجانب كل وحدة.</p>`:'<p class="empty">لا توجد وحدات مناسبة في هذا المشروع.</p>'};
   const pay=()=>{const d=(S.db.settings.svcPayee||{})[g('pid').value];if(d)g('payee').value=d};
   g('pid').addEventListener('change',()=>{pay();build()});g('party').addEventListener('change',build);g('type').addEventListener('change',build);g('type').addEventListener('input',build);
@@ -83,6 +85,7 @@ function watPlan(per,pno,year){
     const ex=watEx(c),us=mtUnits(pid);let n=0,exn=0,dup=0,nob=0;const rows=[];
     for(const u of us){
       if(ex.has(normU(u))||(typeof feeExempt==='function'&&feeExempt(pid,u,mtCtx(pid,u).owner))){exn++;continue}
+      if(watUnsold(mtCtx(pid,u).owner)){exn++;continue}
       const nmv=svPartyName(pid,u,c.party||'owner');
       if((c.party||'owner')==='tenant'&&!nmv){nob++;continue}
       const o={pid,unit:u,type:SV_DOM.wat.type,year,party:c.party||'owner',per:per==='سنوي'?'':per,pno:per==='سنوي'?'':pno};
@@ -329,3 +332,14 @@ function svUniDlg(){
 }
 
 Object.assign(act,{svClr:b=>{const E=S[b.dataset.pf];if(!E)return;for(const k of Object.keys(E)){if(k==='g')continue;E[k]=Array.isArray(E[k])?[]:''}render()}});
+
+/* تنظيف: حذف رسوم المياه المسجّلة على وحدات غير مباعة (بلا مالك / باسم الشركة) — ما عليه سداد يبقى ويُنبَّه عليه */
+function watCleanDlg(){
+  const all=SV().filter(x=>svDom(x)==='wat'&&x.party==='owner'&&watUnsold(x.name||svPartyName(x.pid,x.unit,'owner')));
+  const del=all.filter(x=>!(x.pays||[]).length),keep=all.length-del.length;
+  if(!all.length){toast('لا توجد رسوم مياه على وحدات غير مباعة');return}
+  const by={};for(const x of del)by[x.pid]=(by[x.pid]||0)+1;
+  formDlg({title:'حذف رسوم المياه لغير المباعة',save:'حذف '+del.length+' رسم',vals:{},fields:[{t:'info',k:'i',html:`<div class="sum"><div><span>رسوم ستُحذف</span><b>${del.length}</b></div><div><span>مبلغها</span><b>${fm(sum(del,x=>+x.total||0))}</b></div><div><span>تبقى (عليها سداد مسجّل)</span><b>${keep}</b></div></div><p class="sub">الوحدات غير المباعة (بلا مالك أو باسم شركة السليمان العقارية) لا تُحمَّل رسوم مياه؛ تبدأ الرسوم بعد البيع للمالك الجديد. المشاريع: ${Object.entries(by).map(([k,n])=>esc((P()[k]||{}).name||'')+' ('+n+')').join('، ')||'—'}.</p>`}],
+    onSave:()=>{const ids=new Set(del.map(x=>x.id));S.db.svc=SV().filter(x=>!ids.has(x.id));persist();render();toast('تم حذف '+del.length+' رسم مياه لوحدات غير مباعة'+(keep?' — وبقي '+keep+' عليها سداد':''))}});
+}
+Object.assign(act,{watClean:()=>watCleanDlg()});

@@ -25,10 +25,11 @@ async function watImport(pre){
   const TYPE=SV_DOM.wat.type,year=+(good[0].until||'2026').slice(0,4);
   const exist=o=>{const p=P()[o.pid];return(p.units||[]).some(u=>normU(u.no)===normU(o.unit))||(p.contracts||[]).some(c=>normU(c.unit)===normU(o.unit))||FU().some(z=>z.pid===o.pid&&normU(z.no)===normU(o.unit))};
   const dupF=o=>SV().some(x=>x.pid===o.pid&&normU(x.unit)===normU(o.unit)&&x.type===TYPE&&+x.year===year&&x.party==='owner'&&(x.per||'سنوي')==='سنوي');
-  const todo=good.filter(o=>o.acc>0&&!dupF(o)),dups=good.filter(o=>o.acc>0&&dupF(o)).length,newU=new Set(good.filter(o=>!exist(o)).map(o=>o.pid+'|'+normU(o.unit))).size;
+  const unsoldO=o=>watUnsold(o.owner||svPartyName(o.pid,o.unit,'owner')),unsold=good.filter(o=>o.acc>0&&unsoldO(o)).length;
+  const todo=good.filter(o=>o.acc>0&&!dupF(o)&&!unsoldO(o)),dups=good.filter(o=>o.acc>0&&dupF(o)).length,newU=new Set(good.filter(o=>!exist(o)).map(o=>o.pid+'|'+normU(o.unit))).size;
   const tAcc=r2(sum(todo,o=>o.acc)),tPaid=r2(sum(todo,o=>o.paid)),tCr=r2(sum(good,o=>0));
   const html=`<div class="sum"><div><span>وحدات في الملف</span><b>${good.length}</b></div><div><span>رسوم ستُصدَر</span><b>${todo.length}</b></div><div><span>المستحق (حتى ${esc(good[0].until)})</span><b>${fm(tAcc)}</b></div><div><span>المسدد</span><b>${fm(tPaid)}</b></div><div><span>المتبقي للتحصيل</span><b>${fm(r2(tAcc-tPaid))}</b></div></div>
-<p class="sub">الوحدات المعفاة أو بلا مستحق: ${zero} (لا يُصدَر لها رسم). وحدات جديدة ستُضاف لسجل الوحدات: ${newU}. رسوم مكررة ستُتخطى: ${dups}.</p>
+<p class="sub">الوحدات المعفاة أو بلا مستحق: ${zero} (لا يُصدَر لها رسم). وحدات جديدة ستُضاف لسجل الوحدات: ${newU}. رسوم مكررة ستُتخطى: ${dups}. وحدات غير مباعة (بلا مالك) لا تُحمَّل رسومًا وتُتخطى: ${unsold}.</p>
 <p class="sub"><b>الرصيد الدائن:</b> ${fm(credit)} في الملف — <b>لا يُستورد</b> (يُعتبر صفرًا): يُسجَّل المسدد بحد أقصى المستحق، فلا يظهر على أي وحدة رصيد زائد أو مبلغ مطلوب ردّه.</p>
 <p class="sub">المشاريع: ${Object.entries(pm).map(([k,n])=>esc(P()[k].name)+' ('+n+')').join('، ')}</p>${bad.length?'<div class="admsg"><span class="ai">!</span><div><b>صفوف لن تُستورد ('+bad.length+')</b><br>'+bad.slice(0,6).map(esc).join('<br>')+'</div></div>':''}`;
   formDlg({title:'مراجعة استيراد رسوم المياه',save:'استيراد '+todo.length+' رسم',vals:{},fields:[{t:'info',k:'i',html}],onSave:()=>{
@@ -37,7 +38,7 @@ async function watImport(pre){
       let fu=FU().find(z=>z.pid===o.pid&&normU(z.no)===normU(o.unit));
       if(!exist(o)){fu={id:'f'+uid(),pid:o.pid,no:o.unit,owner:'',phone:'',amt:0};FU().push(fu);nu++}
       if(fu){if(o.owner&&!fu.owner)fu.owner=o.owner;if(o.phone&&!fu.phone)fu.phone=o.phone}
-      if(!(o.acc>0)||dupF(o))continue;
+      if(!(o.acc>0)||dupF(o)||unsoldO(o))continue;
       const no=S.db.settings.nextSvc||1;S.db.settings.nextSvc=no+1;const vr=svVat();
       const x={id:'s'+uid(),no,pid:o.pid,unit:o.unit,type:TYPE,year,per:'سنوي',party:'owner',name:o.owner||svPartyName(o.pid,o.unit,'owner'),base:r2(o.acc/(1+vr/100)),vat:vr,total:o.acc,payee:'company',due:o.until,note:'مستحق حتى '+o.until+' — مرحَّل من ملف رسوم المياه المعتمد',pays:[],log:[{at:mtTime(),text:'استيراد رصيد رسوم المياه حتى '+o.until+': مستحق '+fm(o.acc)+'، مسدد '+fm(o.paid)}],created:today};
       if(o.paid>0)x.pays.push({id:'q'+uid(),rno:'',date:today,amount:o.paid,note:'',method:'',imp:1,sap:'',by:'owner'});
