@@ -4,8 +4,8 @@
 const APPS=[
  {k:'rent',l:'إيجار',d:'العقود والتحصيل والملاك والمشاريع',ic:'building-2',views:['hub','projects','projfile','desk','chances','contracts','avail','heat','unit360','renew','alerts','coll','ext','ended','due','dueproj','ownstmt','mgmtrep','cmpproj','profit','tscore','risk','flow','kpi','people','tenants','agr','props','owners','inv','fin'],kinds:['contract','rent_pay','fee_pay','agreement','analysis'],rep:['ov','owner','tenant','mc','tab'],reps:['pay','age','proj','own','ded','units']},
  {k:'rcpt',l:'الاستقبال',d:'تسجيل الطرود والمبالغ وطلبات الصيانة والنظافة',ic:'concierge-bell',views:['rcpt'],kinds:['other_pay','mt_quote'],rep:[],reps:[]},
- {k:'wat',l:'رسوم المياه',d:'رسوم المياه على الوحدات — إصدار وتحصيل وسداد',ic:'droplets',views:['wat'],kinds:['svc_pay','other_pay'],rep:['wt'],reps:[]},
- {k:'svc',l:'رسوم الخدمات',d:'رسوم الخدمات واتحاد الملاك — إصدار وتحصيل ومتابعة',ic:'receipt',views:['svc','fee'],kinds:['svc_pay','other_pay'],rep:['sv'],reps:[]},
+ {k:'wat',l:'رسوم المياه',d:'رسوم المياه على الوحدات — إصدار وتحصيل وسداد',ic:'droplets',views:['wat'],kinds:['svc_pay'],rep:['wt'],reps:[]},
+ {k:'svc',l:'رسوم الخدمات',d:'رسوم الخدمات واتحاد الملاك — إصدار وتحصيل ومتابعة',ic:'receipt',views:['svc','fee'],kinds:['svc_pay'],rep:['sv'],reps:[]},
  {k:'maint',l:'صيانة',d:'الصيانة والنظافة وعروض الأسعار',ic:'wrench',views:['quote','maint','pmplan','mtkpi'],kinds:['mt_quote','mt_close','mt_pay'],rep:['mt'],reps:[]},
  {k:'stock',l:'مخزون',d:'قطع الغيار والمواد — لكل مشروع مخزونه',ic:'package',views:['stk','stkmv','stkbuy'],kinds:[],rep:[],reps:[]},
  {k:'admin',l:'إدارة',d:'الموافقات والإعدادات وسجل التعديلات',ic:'shield-check',views:['audit','dq','docexp','lock','settings'],kinds:null,rep:['ov','owner','tenant','mc','tab','mt','sv','wt'],reps:['pay','age','proj','own','ded','units']}
@@ -29,8 +29,12 @@ function appItems(k){
   return{main,sh,all:[...main,...sh]};
 }
 const appVisible=k=>appItems(k).all.length>0;
-const appKindOk=kind=>{const A=curApp();return !A||A.kinds===null||A.kinds.includes(kind)};
-const appPend=k=>{try{const A=appBy(k);return(typeof apPendingMe==='function'?apPendingMe():[]).filter(r=>A.kinds===null||A.kinds.includes(r.kind)).length}catch{return 0}};
+/* الطلب يتبع التطبيق حسب نوعه، وسداد الرسوم يتبع المياه أو الخدمات حسب نوع الرسم */
+const appHas=(A,kind,r)=>{if(!A||A.kinds===null)return true;if(!A.kinds.includes(kind))return false;
+  if(kind==='svc_pay'&&r&&(A.k==='wat'||A.k==='svc')){let w=false;try{const x=svById(r.payload&&r.payload.id);w=!!x&&svDom(x)==='wat'}catch{}return A.k==='wat'?w:!w}return true};
+const appKindOk=(kind,r)=>appHas(curApp(),kind,r);
+const appPend=k=>{try{const A=appBy(k);if(A.kinds===null)return 0;return(typeof apPendingMe==='function'?apPendingMe():[]).filter(r=>appHas(A,r.kind,r)).length}catch{return 0}};
+const bellN=()=>{try{return typeof apPendingMe==='function'?apPendingMe().length:0}catch{return 0}};
 const VLAB=Object.fromEntries(VIEWS);VLAB.svc='رسوم الخدمات';VLAB.wat='رسوم المياه';
 const VICO={hub:'layout-grid',mgmtrep:'chart-no-axes-combined',unit360:'door-open',cmpproj:'scale',profit:'gem',heat:'layout-grid',docexp:'calendar-clock',lock:'shield-check',risk:'triangle-alert',dash:'layout-dashboard',alerts:'bell-ring',avail:'key-round',contracts:'file-signature',ext:'building',ended:'file-x',due:'wallet',flow:'trending-up',renew:'refresh-cw',props:'building-2',owners:'crown',tenants:'users',agr:'handshake',fin:'chart-pie',maint:'wrench',quote:'file-text',pmplan:'calendar-clock',stk:'package',stkmv:'arrow-left-right',stkbuy:'shopping-cart',dueproj:'layers',ownstmt:'stamp',tscore:'badge-check',dq:'shield-check',mtkpi:'gauge',svc:'receipt',inv:'clipboard-list',rep:'chart-column',approvals:'badge-check',audit:'history',help:'circle-help',settings:'settings'};
 const luIco=(n,c)=>`<svg class="ic ${c||''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LU[n]||''}</svg>`;
@@ -53,7 +57,7 @@ function navHtml(bd){
 function renderAppBar(){
   const el=document.getElementById('appbar');if(!el)return;
   const home=S.app==='home'||!S.app;document.body.classList.toggle('onhome',home);
-  el.innerHTML=`<button data-a="app" data-k="home" class="${home?'on':''}">${luIco('layout-dashboard')}<span>الرئيسية</span></button>`+ordSort('apps',APPS.filter(a=>appVisible(a.k)),a=>a.k).map(a=>{const n=appPend(a.k);return `<button${ordAttr('apps',a.k)} data-a="app" data-k="${a.k}" class="${S.app===a.k?'on':''}">${luIco(a.ic)}<span>${a.l}</span>${n?`<i class="bd">${n}</i>`:''}</button>`}).join('')+(home&&S.cl&&S.cl.on?`<button data-a="clLogout" class="lo2" title="${esc(S.cl.email||'')}">${luIco('log-out')}<span>خروج</span></button>`:'');
+  el.innerHTML=`<button data-a="app" data-k="home" class="${home?'on':''}">${luIco('layout-dashboard')}<span>الرئيسية</span></button>`+ordSort('apps',APPS.filter(a=>appVisible(a.k)),a=>a.k).map(a=>{const n=appPend(a.k);return `<button${ordAttr('apps',a.k)} data-a="app" data-k="${a.k}" class="${S.app===a.k?'on':''}">${luIco(a.ic)}<span>${a.l}</span>${n?`<i class="bd">${n}</i>`:''}</button>`}).join('')+(S.cl&&S.cl.on&&navOk('approvals')?`<button data-a="go" data-v="approvals" class="bell${S.view==='approvals'?' on':''}" title="الموافقات" aria-label="الموافقات">${luIco('bell-ring')}${bellN()?`<i class="bd">${bellN()}</i>`:''}</button>`:'')+(home&&S.cl&&S.cl.on?`<button data-a="clLogout" class="lo2" title="${esc(S.cl.email||'')}">${luIco('log-out')}<span>خروج</span></button>`:'');
 }
 /* ---------- الشاشة الرئيسية: بطاقات التطبيقات ---------- */
 function homeTiles(all){
@@ -66,7 +70,7 @@ function homeTiles(all){
     st.maint=[[mo.length+' طلب مفتوح','wrench'],[mt.length+' إجمالي الطلبات','clipboard-list']];
     const sw=sv.filter(x=>svDom(x)==='wat'),ss=sv.filter(x=>svDom(x)==='svc');const slW=sl.filter(x=>svDom(x)==='wat'),slS=sl.filter(x=>svDom(x)!=='wat');st.svc=[[ss.length+' رسم خدمات','receipt'],[slS.length?slS.length+' متأخر':'لا متأخرات',slS.length?'bell-ring':'badge-check',slS.length?'bad':'ok']];st.wat=[[sw.length+' رسم مياه','droplets'],[slW.length?slW.length+' متأخر':'لا متأخرات',slW.length?'bell-ring':'badge-check',slW.length?'bad':'ok']];
     const sk=typeof STK==='function'?STK().filter(z=>!z.off):[],lw=typeof stkLow==='function'?stkLow().length:0;st.stock=[[sk.length+' صنف','package'],[lw?lw+' يلزم شراؤه':'لا نقص',lw?'bell-ring':'badge-check',lw?'bad':'ok']];
-    st.admin=[[appPend('admin')+' موافقة بانتظارك','badge-check',appPend('admin')?'bad':'ok']];
+    st.admin=[[bellN()+' موافقة بانتظارك','badge-check',bellN()?'bad':'ok']];
   }catch(e){}
   return `<section class="apps" aria-label="التطبيقات">${APPS.filter(a=>appVisible(a.k)).map(a=>`<button class="apt apt-${a.k}" data-a="app" data-k="${a.k}"><em>${luIco(a.ic)}</em><b>${a.l}</b><p>${a.d}</p><div class="chips">${(st[a.k]||[]).map(([t,i,c])=>`<span class="${c||''}">${luIco(i)}${t}</span>`).join('')}</div><i class="go">${luIco('layers')}</i></button>`).join('')}</section>`;
 }

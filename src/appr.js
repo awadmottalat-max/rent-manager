@@ -141,7 +141,7 @@ async function apSubmit(kind,pid,title,amount,payload,files,optional){
 /* ---------- الصفحة ---------- */
 function apChain(r){return(r.chain||[]).map((x,i)=>{const done=r.status==='approved'||i<r.step,cur=r.status==='pending'&&i===r.step,rej=r.status==='rejected'&&i===r.step;return`<span class="ch ${done?'ok':rej?'bad':cur?'warn':''}">${done?'✓ ':rej?'✕ ':''}${esc(apRoleL(x))}</span>`}).join(' ← ')}
 function vApprovals(){
-  const A=S.ap,q=A.q.toLowerCase(),all=A.list.filter(r=>appKindOk(r.kind)),AP_A=curApp();
+  const A=S.ap,q=A.q.toLowerCase(),all=A.list.filter(r=>appKindOk(r.kind,r)),AP_A=curApp();
   const tabs=[['me','بانتظار اعتمادي',all.filter(apCanDecide).length],['mine','طلباتي',all.filter(apMine).length],['ret','مُرجَعة للتعديل',all.filter(r=>apMine(r)&&r.status==='returned').length],['all','كل الطلبات',all.length]];
   const base=A.tab==='me'?all.filter(apCanDecide):A.tab==='mine'?all.filter(apMine):A.tab==='ret'?all.filter(r=>apMine(r)&&r.status==='returned'):all;
   const pn=id=>(P()[id]||{}).name||'';

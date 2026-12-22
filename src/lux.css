@@ -239,3 +239,8 @@ html[data-theme="dark"] .tw thead{filter:none}
 .spk-o:hover{border-color:#b8933f;box-shadow:0 2px 10px rgba(20,35,75,.1)}
 .spk-o span{display:grid;gap:2px}.spk-o small{opacity:.7;font-size:12px}.spk-o strong{font-variant-numeric:tabular-nums;color:#14234b}
 .spk-o em.bad{color:#b42318;font-style:normal}
+
+.appbar .bell{margin-inline-start:auto;position:relative}
+.appbar .bell svg{width:20px;height:20px}
+.appbar .bell .bd{position:absolute;top:-4px;inset-inline-start:-4px}
+.appbar .bell.on{background:linear-gradient(135deg,#14234b,#2a3f7a);color:#fff}
