@@ -224,6 +224,16 @@ function apAnalysis(o){
    +(k.over?'<p class="mut" style="color:#a12b2b;font-weight:700">⚠ الاستقطاعات تتجاوز الدفعة المسددة.</p>':'')
    +(o.note?`<p><b>ملاحظات:</b> ${esc(o.note)}</p>`:'')+'<p><button class="btn p" data-a="apAnView" type="button">معاينة التحليل كاملاً (صفحة)</button></p>';
 }
+/* مركز المبلغ: الإجمالي / المسدد سابقًا / هذه الدفعة / المتبقي بعد الاعتماد */
+function apPos(r){
+  const pl=r.payload||{},py=pl.pay;if(!py||!['rent_pay','svc_pay','mt_pay'].includes(r.kind))return '';
+  try{let tot=0,paid=0,done=false,lab='المبلغ المستحق';
+    if(r.kind==='svc_pay'){const x=svById(pl.id);if(!x)return '';tot=+x.total||0;paid=svPaid(x);done=(x.pays||[]).some(y=>y.id===py.id)}
+    else if(r.kind==='mt_pay'){const x=mtById(pl.id);if(!x)return '';tot=mtCost(x);paid=mtPaid(x);done=(x.pays||[]).some(y=>y.id===py.id)}
+    else{const o=rows().find(z=>z.pid===pl.pid&&z.c.id===pl.cid);if(!o)return '';const c=o.c;tot=o.r.total;paid=o.r.paid;done=((c.payments||[]).some(y=>y.id===py.id));lab='إجمالي العقد'}
+    const amt=+py.amount||0,before=done?paid-amt:paid,after=Math.max(0,Math.round((tot-before-amt)*100)/100);
+    return `<h3>موقف المبلغ</h3><div class="mtk"><div><small>${lab}</small><b>${fm(tot)}</b></div><div><small>المسدد سابقًا</small><b>${fm(before)}</b></div><div><small>هذه الدفعة</small><b>${fm(amt)}</b></div><div><small>المتبقي بعد الاعتماد</small><b style="color:${after>0.005?'#b42318':'#067647'}">${fm(after)}</b></div></div>`}catch(e){return ''}
+}
 function apDetail(r){
   const pl=r.payload||{};let h='';
   if(r.kind==='analysis'&&pl.obj){h=apAnalysis(pl.obj)}
@@ -237,6 +247,7 @@ function apDetail(r){
   }else{
     const L=apFlat(pl);if(L.length)h='<h3>تفاصيل الطلب</h3><div class="mtk">'+L.filter(x=>AP_LB[x.k]||/[\u0600-\u06FF]/.test(x.k)).map(x=>`<div><small>${esc(AP_LB[x.k]||x.k)}</small><b>${esc(String(x.v))}</b></div>`).join('')+'</div>';
   }
+  h=apPos(r)+h;
   const rv_=apRcv(r);if(rv_){_rcV=rv_;h+='<p><button class="btn p" data-a="apRcView" type="button">عرض سند القبض (معاينة)</button></p>'}
   return h;
 }

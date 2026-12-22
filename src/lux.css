@@ -233,3 +233,9 @@ html[data-theme="dark"] .tw thead{filter:none}
 .rcsw{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.rcsw button{all:unset;cursor:pointer;padding:8px 16px;border-radius:20px;border:1px solid #c9a24a88;background:#fff}.rcsw button.on{background:#0f4a40;color:#f6eccf;font-weight:700}
 [data-ord]{cursor:grab;-webkit-user-drag:element!important}.ordg{opacity:.45;transform:scale(.97)}.ordo{outline:2px dashed #c9a24a;outline-offset:3px;border-radius:14px}
 .pjst .pjw em{color:#b8860b}
+
+.spk-l{display:grid;gap:6px;max-height:52vh;overflow:auto;padding:2px}
+.spk-o{display:flex;justify-content:space-between;align-items:center;gap:14px;text-align:right;width:100%;padding:10px 14px;border:1px solid var(--line,#d6e0ee);border-radius:12px;background:var(--card,#fff);color:inherit;cursor:pointer;font:inherit}
+.spk-o:hover{border-color:#b8933f;box-shadow:0 2px 10px rgba(20,35,75,.1)}
+.spk-o span{display:grid;gap:2px}.spk-o small{opacity:.7;font-size:12px}.spk-o strong{font-variant-numeric:tabular-nums;color:#14234b}
+.spk-o em.bad{color:#b42318;font-style:normal}

@@ -163,7 +163,7 @@ function svDlg(id){
   if(!$('#stm').open)$('#stm').showModal();
 }
 const svRefresh=()=>{persist();render();if($('#stm').open&&S.svId&&svById(S.svId))svDlg(S.svId)};
-function svAfter(id){const b=S._svBack;S._svBack=null;if(b)svUnitDlg(b.pid,b.unit,b.dom);else svDlg(id)}
+function svAfter(id){const b=S._svBack;S._svBack=null;if(b&&b.spk){if(SPK.own)spkRender();else $('#stm').open&&$('#stm').close()}else if(b)svUnitDlg(b.pid,b.unit,b.dom);else svDlg(id)}
 function svPayForm(id){
   const x=svById(id);if(!x)return;
   formDlg({title:'تسجيل سداد — '+svLab(x)+' '+x.year+' وحدة '+x.unit,save:'تسجيل',vals:{date:iso(TODAY),amount:svRem(x)||'',by:'owner',via:'direct',method:'حوالة'},fields:[{k:'date',l:'تاريخ السداد',t:'date'},{k:'via',l:'جهة السداد',t:'select',opts:[['direct','مستلم لدى كثيب (تحليل / شبكة / حوالة لكثيب)'],['union','حُوِّل لحساب اتحاد الملاك — لم يُستلم بعد']]},{k:'by',l:'سُدِّد بواسطة (يُحتسب على المالك)',t:'select',opts:[['owner','المالك'],['tenant','المستأجر نيابةً عن المالك']]},{k:'amount',l:'المبلغ (شامل الضريبة)',t:'number'},{k:'method',l:'نوع السداد',t:'select',opts:[['حوالة','حوالة'],['خصم من التحليل','حوالة — خصم من التحليل المالي'],['نقدًا','نقدًا'],['شبكة','شبكة'],['شيك','شيك']]},SAPF,{k:'note',l:'ملاحظة / رقم الحوالة',full:1},attF()],

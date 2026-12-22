@@ -85,14 +85,47 @@ function svUnitForm(dom,pid,unit){
 }
 Object.assign(act,{svUnitNew:b=>svUnitForm(b.dataset.d),svUnitEdit:b=>svUnitForm(b.dataset.d,b.dataset.p,b.dataset.u)});
 
-/* «+ تسجيل سداد» من الشاشة الرئيسية للرسوم/المياه: اختيار الرسم المفتوح ثم نموذج السداد (يمرّ بالاعتماد لحسابات الاعتماد) */
-function svPayPick(dom){
-  const L=SV().filter(x=>svIn(x,dom)&&svRem(x)>0.005).sort((a,b)=>String((P()[a.pid]||{}).name).localeCompare(String((P()[b.pid]||{}).name),'ar')||String(a.unit).localeCompare(String(b.unit),'ar',{numeric:true})||+a.year-+b.year);
-  if(!L.length){toast('لا توجد رسوم غير مسددة');return}
-  formDlg({title:'تسجيل سداد — '+SV_DOM[dom].l,save:'التالي',vals:{id:L[0].id},fields:[{k:'id',l:'الرسم (مشروع — وحدة — مالك — المتبقي)',t:'select',opts:L.map(x=>[x.id,((P()[x.pid]||{}).name||'')+' — وحدة '+x.unit+' — '+(x.name||'—')+' — '+svLab(x)+' '+x.year+' — متبقي '+fm(svRem(x))]),full:1}],
-    onSave:o=>{if(!o.id||!svById(o.id))return 'اختر الرسم';setTimeout(()=>svPayForm(o.id),80)}});
+/* «+ تسجيل سداد» من الشاشة الرئيسية: المشروع أولًا ← بحث واختيار المالك (بالاسم أو الوحدة) ← قائمة رسومه غير المسددة ← نموذج السداد */
+const SPK={dom:'svc',pid:'',q:'',own:''};
+const spkN=t=>String(t||'').toLowerCase().replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
+const spkOpen=dom=>SV().filter(x=>svIn(x,dom)&&svRem(x)>0.005);
+function spkOwners(){
+  const m=new Map();
+  for(const x of spkOpen(SPK.dom)){if(SPK.pid&&x.pid!==SPK.pid)continue;
+    const k=x.pid+'|'+(x.name||'');let o=m.get(k);if(!o){o={k,pid:x.pid,name:x.name||'',units:new Set(),n:0,rem:0,late:0};m.set(k,o)}
+    o.units.add(String(x.unit));o.n++;o.rem+=svRem(x);if(svLate(x))o.late++}
+  const toks=spkN(SPK.q).split(' ').filter(Boolean);
+  return [...m.values()].filter(o=>{if(!toks.length)return true;const h=spkN(o.name+' '+[...o.units].join(' ')+' '+((P()[o.pid]||{}).name||''));return toks.every(t=>h.includes(t))})
+    .sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar')||String((P()[a.pid]||{}).name).localeCompare(String((P()[b.pid]||{}).name),'ar'));
 }
-Object.assign(act,{svPayPick:b=>svPayPick(b.dataset.d)});
+function spkList(){
+  const L=spkOwners(),lim=150;
+  if(!L.length)return '<p class="empty">لا توجد نتائج — جرّب اسمًا أو رقم وحدة آخر، أو غيّر المشروع.</p>';
+  return L.slice(0,lim).map(o=>`<button type="button" class="spk-o" data-a="spkOwn" data-k="${esc(o.k)}"><span><b>${esc(o.name)||'— بلا اسم —'}</b><small>${esc((P()[o.pid]||{}).name||'')} · وحدة ${esc([...o.units].sort((a,b)=>a.localeCompare(b,'ar',{numeric:true})).join('، '))} · ${o.n} ${o.n>1?'رسوم':'رسم'}${o.late?' · <em class="bad">'+o.late+' متأخر</em>':''}</small></span><strong>${fm(o.rem)}</strong></button>`).join('')+(L.length>lim?`<p class="mut">يظهر أول ${lim} من ${L.length} — حدّد البحث أكثر.</p>`:'');
+}
+function spkRender(){
+  const DM=SV_DOM[SPK.dom],pids=[...new Set(spkOpen(SPK.dom).map(x=>x.pid))].filter(k=>P()[k]).sort((a,b)=>String(P()[a].name).localeCompare(String(P()[b].name),'ar'));
+  let body;
+  if(!SPK.own){
+    body=`<div class="bar"><select id="spk_p" aria-label="المشروع"><option value="">كل المشاريع</option>${pids.map(k=>`<option value="${esc(k)}"${k===SPK.pid?' selected':''}>${esc(P()[k].name)}</option>`).join('')}</select><input type="search" id="spk_q" placeholder="ابحث باسم المالك أو المستأجر أو رقم الوحدة…" value="${esc(SPK.q)}" autocomplete="off"></div><p class="sub">١) المشروع ٢) اختر المالك ٣) اختر الرسم وسجّل السداد.</p><div class="spk-l" id="spk_l">${spkList()}</div>`;
+  }else{
+    const [pid,name]=[SPK.own.split('|')[0],SPK.own.slice(SPK.own.indexOf('|')+1)];
+    const L=spkOpen(SPK.dom).filter(x=>x.pid===pid&&(x.name||'')===name).sort((a,b)=>String(a.unit).localeCompare(String(b.unit),'ar',{numeric:true})||+a.year-+b.year||(a.no-b.no));
+    const rem=sum(L,svRem);
+    body=`<div class="acts"><button class="btn" data-a="spkBack">→ رجوع لقائمة الملاك</button></div><div class="mtk"><div><span>المالك</span><b>${esc(name)||'—'}</b></div><div><span>المشروع</span><b>${esc((P()[pid]||{}).name||'')}</b></div><div><span>إجمالي المتبقي</span><b>${fm(rem)}</b></div></div>
+${L.length?T([{h:'الوحدة',k:'t'},{h:'الرسم',k:'t'},{h:'العام',k:'d'},{h:'الاستحقاق',k:'d'},{h:'المتبقي',k:'n'},{h:'الحالة',k:'d'},{h:'',k:'ac'}],L.map(x=>({cls:svLate(x)?'late':'',cells:[esc(x.unit),esc(svLab(x)),x.year,fs_(x.due),fm(svRem(x)),`<span class="ch ${svCls(x)}">${svSt(x)}</span>`,`<button class="btn sm p" data-a="spkPay" data-i="${esc(x.id)}">سداد</button>`]}))):'<p class="empty">لا توجد رسوم غير مسددة لهذا المالك.</p>'}`;
+  }
+  $('#stm').innerHTML=`<div class="dh"><div><h2>تسجيل سداد — ${DM.l}</h2><p>${SPK.own?'اختر الرسم المراد تسجيل سداده':'اختر المشروع ثم ابحث عن المالك'}</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div><div class="db">${body}</div>`;
+  $('#stm').dataset.ou='';if(!$('#stm').open)$('#stm').showModal();
+}
+function svPayPick(dom){
+  if(!spkOpen(dom).length){toast('لا توجد رسوم غير مسددة');return}
+  Object.assign(SPK,{dom,pid:'',q:'',own:''});spkRender();setTimeout(()=>document.getElementById('spk_q')?.focus(),60);
+}
+Object.assign(act,{svPayPick:b=>svPayPick(b.dataset.d),spkOwn:b=>{SPK.own=b.dataset.k;spkRender()},spkBack:()=>{SPK.own='';spkRender();setTimeout(()=>document.getElementById('spk_q')?.focus(),40)},
+  spkPay:b=>{S._svBack={spk:1};svPayForm(b.dataset.i)}});
+document.addEventListener('input',e=>{if(e.target.id==='spk_q'){SPK.q=e.target.value;const l=document.getElementById('spk_l');if(l)l.innerHTML=spkList()}});
+document.addEventListener('change',e=>{if(e.target.id==='spk_p'){SPK.pid=e.target.value;const l=document.getElementById('spk_l');if(l)l.innerHTML=spkList()}});
 /* ما يخص المالك فقط: تُخفى أزرار الحفظ المباشر عن الحسابات التي لا تملك تعديلًا مباشرًا (تمرّ عملياتها عبر الاعتماد) */
 const RO_HIDE=['newProj','partyNew','partyEdit','partyDel','availAdd','editUnit2','usgBulk','remTpl','dxAdd'];
 {const _r=render;render=function(...a){const r=_r.apply(this,a);try{if(S.cl&&S.cl.on&&S.cl.ro)document.querySelectorAll(RO_HIDE.map(k=>'[data-a="'+k+'"]').join(',')).forEach(e=>e.remove())}catch{}return r}}
