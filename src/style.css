@@ -515,7 +515,7 @@ dialog::backdrop{background:#0b153580;backdrop-filter:blur(3px)}
 .apt .chips span{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:#eef3fb;color:#27427f;font-size:12px;font-weight:600}
 .apt .chips span .ic{width:14px;height:14px}.apt .chips span.bad{background:#fdecec;color:#b3261e}.apt .chips span.ok{background:#e6f5ec;color:#1f7a46}
 .apt .go{position:absolute;inset-block-start:16px;inset-inline-end:16px;opacity:.12}.apt .go .ic{width:38px;height:38px}
-.apt-rent{--ac1:#14234b;--ac2:#3a5aa5}.apt-maint{--ac1:#9a5b14;--ac2:#d9962b}.apt-svc{--ac1:#0b6e8a;--ac2:#2bb3c9}.apt-prop{--ac1:#1f6b4a;--ac2:#4cb184}.apt-admin{--ac1:#4a2c6b;--ac2:#8a62b8}
+.apt-rent{--ac1:#14234b;--ac2:#3a5aa5}.apt-maint{--ac1:#9a5b14;--ac2:#d9962b}.apt-svc{--ac1:#5a3a8a;--ac2:#9a72d0}.apt-wat{--ac1:#0b6e8a;--ac2:#2bb3c9}.apt-prop{--ac1:#1f6b4a;--ac2:#4cb184}.apt-admin{--ac1:#4a2c6b;--ac2:#8a62b8}
 @media print{.appbar,.apps{display:none!important}}
 
 /* 1.37.1 الصفحة الرئيسية بلا قائمة جانبية */

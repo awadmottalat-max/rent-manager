@@ -45,7 +45,9 @@ function homeTiles(all){
     const sw=sv.filter(x=>svDom(x)==='wat'),ss=sv.filter(x=>svDom(x)==='svc');
     const co=Object.entries(typeof svCoMap==='function'?svCoMap():{}).filter(([k,v])=>v.on&&P()[k]),coU=sum(co,([k])=>(P()[k].units||[]).length);
     const rem=sum(ss,svRem),remW=sum(sw,svRem);
-    st.svc=[[rem>0?fm(rem)+' متبقٍ — رسوم الخدمات':'رسوم الخدمات: لا متبقي','receipt',sl.length?'bad':''],[co.length?co.length+' مشاريع على الشركة ('+coU+' وحدة)':'لا مشاريع على الشركة المالكة','landmark'],[sw.length?sw.length+' رسم مياه — متبقٍ '+fm(remW):'رسوم المياه: لم تُصدر بعد','droplets'],...(sl.length?[[sl.length+' متأخر','bell-ring','bad']]:[])];
+    const slW=sl.filter(x=>svDom(x)==='wat'),slS=sl.filter(x=>svDom(x)!=='wat');
+    st.svc=[[rem>0?fm(rem)+' متبقٍ — رسوم الخدمات':'رسوم الخدمات: لا متبقي','receipt',slS.length?'bad':''],[co.length?co.length+' مشاريع على الشركة ('+coU+' وحدة)':'لا مشاريع على الشركة المالكة','landmark'],...(slS.length?[[slS.length+' متأخر','bell-ring','bad']]:[])];
+    st.wat=[[sw.length?sw.length+' رسم مياه — متبقٍ '+fm(remW):'رسوم المياه: لم تُصدر بعد','droplets'],...(slW.length?[[slW.length+' متأخر','bell-ring','bad']]:[])];
     st.admin=[[appPend('admin')+' موافقة بانتظارك','badge-check',appPend('admin')?'bad':'ok']];
   }catch(e){}
   const arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
