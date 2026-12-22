@@ -241,11 +241,11 @@ html[data-theme="dark"] .tw thead{filter:none}
 .spk-o em.bad{color:#b42318;font-style:normal}
 
 
-.bellb{position:relative;width:38px;height:38px;border-radius:12px;border:1px solid var(--line,#d6e0ee);background:var(--card,#fff);color:#14234b;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:none;transition:.15s}
+.bellb{position:relative;width:32px;height:32px;border-radius:10px;border:1px solid var(--line,#d6e0ee);background:var(--card,#fff);color:#14234b;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:none;transition:.15s}
 .bellb:hover,.bellb.open{border-color:#b8933f;box-shadow:0 2px 10px rgba(20,35,75,.14)}
-.bellb svg{width:20px;height:20px}.bellb[hidden]{display:none}
+.bellb svg{width:17px;height:17px}.bellb[hidden]{display:none}
 .bellb.has svg{color:#9a6b12;animation:bellr 2.4s ease-in-out infinite;transform-origin:50% 12%}
-.bellb .bd{position:absolute;top:-5px;inset-inline-end:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#b42318;color:#fff;font:700 10px/18px inherit;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--card,#fff)}
+.bellb .bd{position:absolute;top:-5px;inset-inline-end:-5px;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:#b42318;color:#fff;font:700 9px/16px inherit;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--card,#fff)}
 @keyframes bellr{0%,86%,100%{transform:rotate(0)}90%{transform:rotate(12deg)}94%{transform:rotate(-10deg)}97%{transform:rotate(6deg)}}
 @media (prefers-reduced-motion:reduce){.bellb.has svg{animation:none}}
 .bellp{position:fixed;z-index:1200;max-height:min(70vh,560px);display:flex;flex-direction:column;background:var(--card,#fff);color:inherit;border:1px solid var(--line,#d6e0ee);border-radius:16px;box-shadow:0 18px 50px rgba(20,35,75,.28);overflow:hidden}

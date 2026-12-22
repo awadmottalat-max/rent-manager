@@ -52,7 +52,7 @@ function svUnitDlg(pid,unit,dom){
     return{attrs:` data-a="svOpen" data-i="${esc(x.id)}"`,cls:svLate(x)?'late':'',cells:[x.year+(svCarry(x)||+x.year<svCur()&&r_>0.005?' <small>سابق</small>':''),esc(svLab(x)),fm(x.total),fm(svPaid(x)),fm(r_),fs_(x.due),pays.map(q=>fs_(q.date)+': '+fm(q.amount)).join('<br>')||'—',`<span class="ch ${svCls(x)}">${r_<=0.005?'مسدد بالكامل':svSt(x)}</span>`,
       `<span class="acs">${r_>0.005?`<button class="btn sm p" data-a="svPayQ" data-i="${esc(x.id)}" data-p="${esc(pid)}" data-u="${esc(unit)}" data-d="${dom}">سداد</button><button class="btn sm" data-a="svWa" data-i="${esc(x.id)}">تذكير</button>`:''}${rc.map(q=>`<button class="btn sm" data-a="svRc" data-i="${esc(x.id)}" data-q="${esc(q.id)}" title="سند قبض ${fs_(q.date)}">سند قبض${rc.length>1?' '+fs_(q.date):''}</button>`).join('')}</span>`]}});
   $('#stm').innerHTML=`<div class="dh"><div><h2>${DM.l} — وحدة ${esc(unit)}</h2><p>${esc(P()[pid]?.name||'')} · ${esc((L.find(x=>x.name)||{}).name||'')}</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div>
-<div class="db">${svRO()?'':`<div class="acts"><button class="btn" data-a="svUnitEdit" data-p="${esc(pid)}" data-u="${esc(unit)}" data-d="${dom}">تعديل الوحدة / المالك</button></div>`}<div class="mtk"><div><span>الإجمالي</span><b>${fm(tot)}</b></div><div><span>المسدد</span><b>${fm(pd_)}</b></div><div><span>المتبقي</span><b>${fm(rem)}</b></div></div>${rem>0.005?`<div class="acts"><button class="btn" data-a="claimSv" data-p="${esc(pid)}" data-u="${esc(unit)}" data-d="${dom}">مطالبة مالية</button><button class="btn" data-a="claimLog">سجل المطالبات</button></div>`:''}
+<div class="db">${svRO()?'':`<div class="acts"><button class="btn" data-a="svUnitEdit" data-p="${esc(pid)}" data-u="${esc(unit)}" data-d="${dom}">${(L.find(x=>x.name)||{}).name?'تعديل الوحدة / المالك':'تعريف اسم المالك'}</button></div>`}<div class="mtk"><div><span>الإجمالي</span><b>${fm(tot)}</b></div><div><span>المسدد</span><b>${fm(pd_)}</b></div><div><span>المتبقي</span><b>${fm(rem)}</b></div></div>${rem>0.005?`<div class="acts"><button class="btn" data-a="claimSv" data-p="${esc(pid)}" data-u="${esc(unit)}" data-d="${dom}">مطالبة مالية</button><button class="btn" data-a="claimLog">سجل المطالبات</button></div>`:''}
 ${L.length?T([{h:'العام',k:'d'},{h:'الرسم',k:'t'},{h:'الإجمالي',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'},{h:'الاستحقاق',k:'d'},{h:'تواريخ السداد',k:'t'},{h:'الحالة',k:'d'},{h:'إجراءات',k:'ac'}],rws):'<p class="empty">لا توجد رسوم.</p>'}</div>`;
   $('#stm').dataset.ou='';if(!$('#stm').open)$('#stm').showModal();
 }
@@ -81,9 +81,9 @@ function svUnitForm(dom,pid,unit){
       const oldNo=f.no,oldPid=f.pid;Object.assign(f,{pid:o.pid,no:u,owner:ow,phone:nm(o.phone)});
       const pu=(p.units||[]).find(z=>normU(z.no)===k);if(pu)pu.owner=ow;
       let n=0;for(const x of SV()){if(x.party==='owner'&&x.pid===oldPid&&normU(x.unit)===normU(oldNo)){x.pid=o.pid;x.unit=u;x.name=ow;n++}}
-      persist();render();toast((ed?'تم تعديل الوحدة والمالك':'تمت إضافة الوحدة والمالك')+(n?' — حُدّثت '+n+' رسوم':''))}});
+      persist();render();if(S._spkRet){S._spkRet=0;SPK.own='';spkRender()}toast((ed?'تم تعديل الوحدة والمالك':'تمت إضافة الوحدة والمالك')+(n?' — حُدّثت '+n+' رسوم':''))}});
 }
-Object.assign(act,{svUnitNew:b=>svUnitForm(b.dataset.d),svUnitEdit:b=>svUnitForm(b.dataset.d,b.dataset.p,b.dataset.u)});
+Object.assign(act,{svUnitNew:b=>{S._spkRet=0;svUnitForm(b.dataset.d)},svUnitEdit:b=>{S._spkRet=0;svUnitForm(b.dataset.d,b.dataset.p,b.dataset.u)}});
 
 /* «+ تسجيل سداد» من الشاشة الرئيسية: المشروع أولًا ← بحث واختيار المالك (بالاسم أو الوحدة) ← قائمة رسومه غير المسددة ← نموذج السداد */
 const SPK={dom:'svc',pid:'',q:'',own:''};
@@ -101,7 +101,7 @@ function spkOwners(){
 function spkList(){
   const L=spkOwners(),lim=150;
   if(!L.length)return '<p class="empty">لا توجد نتائج — جرّب اسمًا أو رقم وحدة آخر، أو غيّر المشروع.</p>';
-  return L.slice(0,lim).map(o=>`<button type="button" class="spk-o" data-a="spkOwn" data-k="${esc(o.k)}"><span><b>${esc(o.name)||'— بلا اسم —'}</b><small>${esc((P()[o.pid]||{}).name||'')} · وحدة ${esc([...o.units].sort((a,b)=>a.localeCompare(b,'ar',{numeric:true})).join('، '))} · ${o.n} ${o.n>1?'رسوم':'رسم'}${o.late?' · <em class="bad">'+o.late+' متأخر</em>':''}</small></span><strong>${fm(o.rem)}</strong></button>`).join('')+(L.length>lim?`<p class="mut">يظهر أول ${lim} من ${L.length} — حدّد البحث أكثر.</p>`:'');
+  return L.slice(0,lim).map(o=>`<button type="button" class="spk-o" data-a="spkOwn" data-k="${esc(o.k)}"><span><b>${esc(o.name)||'— بلا اسم —'}</b><small>${esc((P()[o.pid]||{}).name||'')} · وحدة ${esc([...o.units].sort((a,b)=>a.localeCompare(b,'ar',{numeric:true})).join('، '))} · ${o.n} ${o.n>1?'رسوم':'رسم'}${o.late?' · <em class="bad">'+o.late+' متأخر</em>':''}${o.name?'':' · <em class="bad">اسم غير معرّف — افتحه لتعريف الأسماء</em>'}</small></span><strong>${fm(o.rem)}</strong></button>`).join('')+(L.length>lim?`<p class="mut">يظهر أول ${lim} من ${L.length} — حدّد البحث أكثر.</p>`:'');
 }
 function spkRender(){
   const DM=SV_DOM[SPK.dom],pids=[...new Set(spkOpen(SPK.dom).map(x=>x.pid))].filter(k=>P()[k]).sort((a,b)=>String(P()[a].name).localeCompare(String(P()[b].name),'ar'));
@@ -113,17 +113,17 @@ function spkRender(){
     const L=spkOpen(SPK.dom).filter(x=>x.pid===pid&&(x.name||'')===name).sort((a,b)=>String(a.unit).localeCompare(String(b.unit),'ar',{numeric:true})||+a.year-+b.year||(a.no-b.no));
     const rem=sum(L,svRem);
     body=`<div class="acts"><button class="btn" data-a="spkBack">→ رجوع لقائمة الملاك</button></div><div class="mtk"><div><span>المالك</span><b>${esc(name)||'—'}</b></div><div><span>المشروع</span><b>${esc((P()[pid]||{}).name||'')}</b></div><div><span>إجمالي المتبقي</span><b>${fm(rem)}</b></div></div>
-${L.length?T([{h:'الوحدة',k:'t'},{h:'الرسم',k:'t'},{h:'العام',k:'d'},{h:'الاستحقاق',k:'d'},{h:'المتبقي',k:'n'},{h:'الحالة',k:'d'},{h:'',k:'ac'}],L.map(x=>({cls:svLate(x)?'late':'',cells:[esc(x.unit),esc(svLab(x)),x.year,fs_(x.due),fm(svRem(x)),`<span class="ch ${svCls(x)}">${svSt(x)}</span>`,`<button class="btn sm p" data-a="spkPay" data-i="${esc(x.id)}">سداد</button>`]}))):'<p class="empty">لا توجد رسوم غير مسددة لهذا المالك.</p>'}`;
+${L.length?T([{h:'الوحدة',k:'t'},{h:'الرسم',k:'t'},{h:'العام',k:'d'},{h:'الاستحقاق',k:'d'},{h:'المتبقي',k:'n'},{h:'الحالة',k:'d'},{h:'',k:'ac'}],L.map(x=>({cls:svLate(x)?'late':'',cells:[esc(x.unit),esc(svLab(x)),x.year,fs_(x.due),fm(svRem(x)),`<span class="ch ${svCls(x)}">${svSt(x)}</span>`,`<span class="acs"><button class="btn sm p" data-a="spkPay" data-i="${esc(x.id)}">سداد</button>${!name&&!svRO()?`<button class="btn sm" data-a="spkName" data-p="${esc(x.pid)}" data-u="${esc(x.unit)}">تعريف الاسم</button>`:''}</span>`]}))):'<p class="empty">لا توجد رسوم غير مسددة لهذا المالك.</p>'}`;
   }
   $('#stm').innerHTML=`<div class="dh"><div><h2>تسجيل سداد — ${DM.l}</h2><p>${SPK.own?'اختر الرسم المراد تسجيل سداده':'اختر المشروع ثم ابحث عن المالك'}</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div><div class="db">${body}</div>`;
   $('#stm').dataset.ou='';if(!$('#stm').open)$('#stm').showModal();
 }
 function svPayPick(dom){
   if(!spkOpen(dom).length){toast('لا توجد رسوم غير مسددة');return}
-  Object.assign(SPK,{dom,pid:'',q:'',own:''});spkRender();setTimeout(()=>document.getElementById('spk_q')?.focus(),60);
+  S._spkRet=0;Object.assign(SPK,{dom,pid:'',q:'',own:''});spkRender();setTimeout(()=>document.getElementById('spk_q')?.focus(),60);
 }
 Object.assign(act,{svPayPick:b=>svPayPick(b.dataset.d),spkOwn:b=>{SPK.own=b.dataset.k;spkRender()},spkBack:()=>{SPK.own='';spkRender();setTimeout(()=>document.getElementById('spk_q')?.focus(),40)},
-  spkPay:b=>{S._svBack={spk:1};svPayForm(b.dataset.i)}});
+  spkPay:b=>{S._svBack={spk:1};svPayForm(b.dataset.i)},spkName:b=>{S._spkRet=1;svUnitForm(SPK.dom,b.dataset.p,b.dataset.u)}});
 document.addEventListener('input',e=>{if(e.target.id==='spk_q'){SPK.q=e.target.value;const l=document.getElementById('spk_l');if(l)l.innerHTML=spkList()}});
 document.addEventListener('change',e=>{if(e.target.id==='spk_p'){SPK.pid=e.target.value;const l=document.getElementById('spk_l');if(l)l.innerHTML=spkList()}});
 /* ما يخص المالك فقط: تُخفى أزرار الحفظ المباشر عن الحسابات التي لا تملك تعديلًا مباشرًا (تمرّ عملياتها عبر الاعتماد) */
