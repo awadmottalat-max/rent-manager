@@ -345,7 +345,7 @@ function contractDoc(x){return leaseDoc(x)}
 const UT=['شقة','استديو شقة','فيلا','معرض'];
 function unitTypes(){const x=new Set(UT);for(const p of Object.values(P()))for(const u of p.units||[]){const t=String(u.type||'').trim();if(t)x.add(t)}return[...x]}
 const PCF={k:null,t:''};
-const lessAsk=(o,a,due)=>(due>0&&a<due-0.005&&!o._ok)?{ask:'المبلغ المُدخل <b>'+fm(a)+'</b> أقل من المطلوب <b>'+fm(due)+'</b> — سيبقى <b>'+fm(Math.round((due-a)*100)/100)+'</b> مستحقًا. هل المبلغ صحيح؟'}:null;
+const lessAsk=(o,a,due)=>(due>0&&a>=due-0.005&&!o._ok)?{ask:'سيُسجَّل <b>كامل المستحق '+fm(due)+'</b>. إن كان السداد جزئيًا فعدّل المبلغ قبل الحفظ، وإلا اضغط «نعم، سجّل».'}:null;
 function formDlg({title,fields,vals={},save,onSave}){PCF.k=null;
   const RQ=new Set();{const src=String(onSave||'');for(const m of src.matchAll(/!o\.(\w+)\)\s*return/g))RQ.add(m[1]);for(const m of src.matchAll(/!\(o\.(\w+)\|\|\[\]\)\.length\)\s*return/g))RQ.add(m[1]);for(const m of src.matchAll(/!\(\+?o\.(\w+)>0\)\)\s*return/g))RQ.add(m[1])}
   const fl=f=>{const v=vals[f.k]??f.def??'';let el;
