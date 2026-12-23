@@ -177,7 +177,7 @@ function feeMethodsDlg(){
       if(m!==feeMethodOf(name)||f!==feeFromOf(name)){feeSetOwner(name,m,m==='deduct'?f:'');n++}}
     persist();render();toast(n?'تم حفظ '+n+' تعديل':'لا تغييرات')}});
 }
-document.addEventListener('input',e=>{if(e.target.id==='fm_q'){const q=nzs(e.target.value);document.querySelectorAll('#frm tr[data-s]').forEach(tr=>{tr.style.display=!q||tr.dataset.s.includes(q)?'':'none'})}});
+document.addEventListener('input',e=>{if(e.target.id==='fm_q'){const q=e.target.value;document.querySelectorAll('#frm tr[data-s]').forEach(tr=>{tr.style.display=!q.trim()||smartHit(tr.dataset.s,q)?'':'none'})}});
 
 /* ---------- التقرير ---------- */
 const feeYears=()=>[...new Set(SV().map(x=>+x.year).filter(Boolean))].sort((a,b)=>b-a);

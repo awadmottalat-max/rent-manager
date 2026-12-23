@@ -24,7 +24,7 @@ function vTScore(all){
   for(const x of all){if(!MS(E.p,x.pid))continue;const t=nm(x.c.tenant);if(!t)continue;const k=nzs(t),m=M.get(k)||{t,res:[],units:new Set(),pids:new Set(),late:0};
     m.res.push(...tsCalc(x.c,x.r));m.units.add(x.c.unit);m.pids.add(pname(x.pid));m.late+=x.r.late>0?x.r.late:0;M.set(k,m)}
   const ord={bad:0,mid:1,good:2,new:3};
-  const L=[...M.values()].map(m=>({...m,k:tsGrade(m.res)})).filter(m=>(!E.g||MS(E.g,m.k.g))&&(!q||(m.t+' '+[...m.units].join(' ')).toLowerCase().includes(q))).sort((a,b)=>ord[a.k.g]-ord[b.k.g]||b.late-a.late||b.k.avg-a.k.avg);
+  const L=[...M.values()].map(m=>({...m,k:tsGrade(m.res)})).filter(m=>(!E.g||MS(E.g,m.k.g))&&(!q||smartHit(m.t+' '+[...m.units].join(' '),q))).sort((a,b)=>ord[a.k.g]-ord[b.k.g]||b.late-a.late||b.k.avg-a.k.avg);
   const cols=[{h:'المستأجر',k:'t'},{h:'المشروع',k:'t'},{h:'الوحدات',k:'t'},{h:'الأقساط المستحقة',k:'n'},{h:'في الموعد',k:'n'},{h:'متوسط التأخر (يوم)',k:'n'},{h:'أقصى تأخر (يوم)',k:'n'},{h:'متأخر حاليًا',k:'n'},{h:'التصنيف',k:'t'}];
   const cell=m=>[m.t,[...m.pids].join('، '),[...m.units].join('، '),m.k.n,m.k.pct==null?'—':Math.round(m.k.pct*100)+'%',m.k.n?m.k.avg.toFixed(0):'—',m.k.n?m.k.max:'—',m.late>0.005?fm(r2(m.late)):'—',TS_G[m.k.g][0]];
   const rws=L.map(m=>({cls:m.k.g==='bad'?'late':m.k.g==='mid'?'soon':'',attrs:` data-a="personOpen" data-n="${esc(m.t)}"`,cells:[ '<b>'+esc(m.t)+'</b>',...cell(m).slice(1,8).map(esc),`<span class="ch ${TS_G[m.k.g][1]}">${TS_G[m.k.g][0]}</span>`]}));

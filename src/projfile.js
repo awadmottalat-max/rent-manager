@@ -56,7 +56,7 @@ function pfTab(pid,p,D){
   }
   if(F.tab==='ct'||F.tab==='late'){
     let L=D.all.filter(x=>F.tab==='late'?(!x.ext&&x.r.late>0):true);
-    if(q)L=L.filter(x=>smartHit(q,x.c.tenant,x.c.owner,x.c.unit));
+    if(q)L=L.filter(x=>hitQ(q,x.c.tenant,x.c.owner,x.c.unit));
     if(F.tab==='ct'&&F.st)L=L.filter(x=>F.st==='late'?x.r.late>0:F.st==='ext'?x.ext:x.r.st===F.st);
     if(F.tab==='late')L.sort((a,b)=>b.r.late-a.r.late);
     const cols=[{h:'الوحدة',k:'t'},{h:'المالك',k:'t'},{h:'المستأجر',k:'t'},{h:'بداية العقد',k:'d'},{h:'نهاية العقد',k:'d'},...(A?[{h:'إجمالي العقد',k:'n'},{h:'المسدد',k:'n'},{h:'المتأخر',k:'n'}]:[]),{h:'الحالة',k:'t'}];
@@ -66,14 +66,14 @@ function pfTab(pid,p,D){
   }
   if(F.tab==='un')return projUnits(pid,false);
   if(F.tab==='svc'||F.tab==='wat'){
-    let L=D.sv.filter(x=>x.type===SV_TYPES[F.tab==='wat'?1:0]);if(q)L=L.filter(x=>smartHit(q,x.name,x.unit,x.type));if(F.st)L=L.filter(x=>F.st==='due'?svRem(x)>0.005:svRem(x)<=0.005);
+    let L=D.sv.filter(x=>x.type===SV_TYPES[F.tab==='wat'?1:0]);if(q)L=L.filter(x=>hitQ(q,x.name,x.unit,x.type));if(F.st)L=L.filter(x=>F.st==='due'?svRem(x)>0.005:svRem(x)<=0.005);
     const cols=[{h:'الوحدة',k:'t'},{h:'النوع',k:'t'},{h:'السنة',k:'d'},{h:'الجهة',k:'t'},...(A?[{h:'الإجمالي',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'}]:[]),{h:'الاستحقاق',k:'d'}];
     const cell=x=>[esc(x.unit),esc(x.type||''),esc(x.year||''),esc(x.name||'—'),...(A?[fm(x.total),fm(svPaid(x)),svRem(x)>0.005?'<b>'+fm(svRem(x))+'</b>':'—']:[]),esc(x.due||'—')];
     const rws=L.map(x=>({cls:typeof svLate==='function'&&svLate(x)?'late':'',attrs:` data-a="svOpen" data-i="${esc(x.id)}"`,cells:cell(x)})),plain=L.map(x=>({cells:cell(x).map(pfPlain)}));
     return pfTable(nm0+' — '+SV_TYPES[F.tab==='wat'?1:0],L.length+' بندًا',cols,rws,plain,A?['الإجمالي ('+L.length+')','','','',fm(sum(L,x=>+x.total||0)),fm(sum(L,x=>svPaid(x))),fm(sum(L,x=>svRem(x))),'']:null);
   }
   if(F.tab==='mt'||F.tab==='cl'){
-    let L=D.mt.filter(x=>F.tab==='cl'?x.kind==='clean':PF_NOCL(x));if(q)L=L.filter(x=>smartHit(q,x.unit,x.cat,x.desc,x.no));if(F.k)L=L.filter(x=>x.kind===F.k);if(F.st)L=L.filter(x=>x.status===F.st);
+    let L=D.mt.filter(x=>F.tab==='cl'?x.kind==='clean':PF_NOCL(x));if(q)L=L.filter(x=>hitQ(q,x.unit,x.cat,x.desc,x.no));if(F.k)L=L.filter(x=>x.kind===F.k);if(F.st)L=L.filter(x=>x.status===F.st);
     const cols=[{h:'رقم',k:'d'},{h:'الوحدة',k:'t'},{h:'النوع',k:'t'},{h:'التصنيف',k:'t'},{h:'الحالة',k:'t'},{h:'التاريخ',k:'d'},...(A?[{h:'التكلفة',k:'n'}]:[])];
     const cell=x=>[esc(x.no||''),esc(x.unit||''),esc(mtKindL(x)),esc(x.cat||''),esc((MT_ST.find(s=>s[0]===x.status)||[])[1]||''),esc(x.date||''),...(A?[fm(mtCost(x))]:[])];
     const rws=L.map(x=>({cls:mtOpenQ(x)&&x.prio==='urgent'?'late':'',attrs:` data-a="mtOpen" data-i="${esc(x.id)}"`,cells:cell(x)})),plain=L.map(x=>({cells:cell(x).map(pfPlain)}));

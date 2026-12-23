@@ -73,7 +73,7 @@ function dxForm(id){
     }});
 }
 function vDocExp(){
-  const E=S.dx,q=(E.q||'').toLowerCase(),L=dxDocs().filter(d=>MS(E.p,d.pid||'_')&&(!E.s||MS(E.s,dxSt(d).k))&&(!q||(d.name+' '+d.no+' '+d.unit+' '+d.type).toLowerCase().includes(q)));
+  const E=S.dx,q=(E.q||'').toLowerCase(),L=dxDocs().filter(d=>MS(E.p,d.pid||'_')&&(!E.s||MS(E.s,dxSt(d).k))&&(!q||smartHit(d.name+' '+d.no+' '+d.unit+' '+d.type,q)));
   L.sort((a,b)=>String(a.exp||'9').localeCompare(String(b.exp||'9')));
   const all=dxDocs(),c=k=>all.filter(d=>dxSt(d).k===k).length,sc=typeof scopeSet==='function'?scopeSet():null;
   const cols=[{h:'المستند',k:'t'},{h:'النوع',k:'t'},{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'الرقم',k:'t'},{h:'الانتهاء',k:'d'},{h:'الحالة',k:'t'},{h:'',k:'ac'}];
@@ -106,7 +106,7 @@ function rkScore(x){
 }
 function vRisk(all){
   const E=S.rk,q=(E.q||'').toLowerCase();
-  const L=all.filter(x=>!x.ext&&x.r.st==='ساري'&&MS(E.p,x.pid)).map(x=>({x,k:rkScore(x)})).filter(m=>(!E.g||MS(E.g,m.k.g))&&(!q||((m.x.c.tenant||'')+' '+m.x.c.unit).toLowerCase().includes(q))).sort((a,b)=>b.k.s-a.k.s);
+  const L=all.filter(x=>!x.ext&&x.r.st==='ساري'&&MS(E.p,x.pid)).map(x=>({x,k:rkScore(x)})).filter(m=>(!E.g||MS(E.g,m.k.g))&&(!q||smartHit((m.x.c.tenant||'')+' '+m.x.c.unit,q))).sort((a,b)=>b.k.s-a.k.s);
   const c=g=>L.filter(m=>m.k.g===g).length,lateSum=sum(L.filter(m=>m.k.g==='hi'),m=>m.x.r.late>0?m.x.r.late:0);
   const cols=[{h:'المستأجر',k:'t'},{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'درجة الخطر',k:'n'},{h:'المستوى',k:'t'},{h:'المتأخرات',k:'n'},{h:'الأسباب',k:'t'}];
   const rws=L.map(m=>{const G=RK_G.find(g=>g[0]===m.k.g);return{cls:m.k.g==='hi'?'late':m.k.g==='md'?'soon':'',attrs:` data-a="open" data-p="${esc(m.x.pid)}" data-c="${esc(m.x.c.id)}"`,cells:['<b>'+esc(m.x.c.tenant||'—')+'</b>',esc(m.x.pn),esc(m.x.c.unit),'<b>'+m.k.s+'</b>',`<span class="ch ${G[2]}">${G[1]}</span>`,m.x.r.late>0.005?fm(r2(m.x.r.late)):'—',esc(m.k.why.join(' · ')||'—')]}});

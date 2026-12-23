@@ -52,7 +52,7 @@ function vDesk(){
   const sumM=m=>sum(cashes.filter(x=>x.method===m),x=>+x.amt||0);
   const mm=mts.filter(x=>x.kind!=='clean'),cl=mts.filter(x=>x.kind==='clean');
   const absent=base.filter(x=>x.kind==='parcel'&&x.present==='no').length;
-  let L=base.filter(x=>(!F.k||x.kind===F.k)&&(!F.s||(F.s==='desk'?(x.kind==='parcel'&&x.status==='desk'):F.s==='absent'?x.present==='no':x.method===F.s))&&(!q||smartHit(q,x.unit,x.name,x.note,x.purpose)));
+  let L=base.filter(x=>(!F.k||x.kind===F.k)&&(!F.s||(F.s==='desk'?(x.kind==='parcel'&&x.status==='desk'):F.s==='absent'?x.present==='no':x.method===F.s))&&(!q||hitQ(q,x.unit,x.name,x.note,x.purpose)));
   const kp=(l,v,i,c)=>`<div class="kp static ${c||''}"><span>${l}</span><b>${v}</b><i>${i||''}</i></div>`;
   const kpis=`<div class="kpis sm">${kpf('كل الحركات',base.length,'dk.k','')}${kpf('الطرود',parcels.length,'dk.k','parcel',{i:inDesk.length+' لدى الاستقبال'})}${kpf('استلام مبالغ',cashes.length,'dk.k','cash')}${kp('طلبات الصيانة',mm.length,mm.filter(mtOpenQ).length+' مفتوح')}${kp('طلبات النظافة',cl.length,cl.filter(mtOpenQ).length+' مفتوح')}${A?kp('مستلم نقدًا',fm(sumM('cash')),'','g')+kp('مستلم بالشبكة',fm(sumM('pos')),'','g'):''}${kpf('عملاء غير موجودين',absent,'dk.s','absent')}</div>`;
   const cols=[{h:'رقم',k:'d'},{h:'التاريخ',k:'d'},{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'النوع',k:'t'},{h:'العميل',k:'t'},{h:'موجود؟',k:'t'},...(A?[{h:'المبلغ',k:'n'}]:[]),{h:'الطريقة / الحالة',k:'t'},{h:'الموظف',k:'t'},{h:'اعتماد',k:'d'},{h:'',k:'ac'}];

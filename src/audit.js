@@ -68,7 +68,7 @@ function vAudit(){
   const A=S.au,all=(S.db.audit||[]).slice().reverse(),q=A.q.toLowerCase();
   const uniq=f=>[...new Set(all.map(x=>x[f]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
   const day=A.d?new Date(A.d+'T00:00:00').getTime():0;
-  const list=all.filter(x=>MS(A.u,x.u)&&MS(A.k,x.k)&&MS(A.a,x.a)&&MS(A.p,x.pn)&&(!day||x.t>=day&&x.t<day+864e5)&&(!q||[x.u,x.k,x.pn,x.ref,x.f,x.o,x.n].join(' ').toLowerCase().includes(q)));
+  const list=all.filter(x=>MS(A.u,x.u)&&MS(A.k,x.k)&&MS(A.a,x.a)&&MS(A.p,x.pn)&&(!day||x.t>=day&&x.t<day+864e5)&&(!q||smartHit([x.u,x.k,x.pn,x.ref,x.f,x.o,x.n].join(' '),q)));
   const cols=[{h:'الوقت',k:'t'},{h:'المستخدم',k:'t'},{h:'القسم',k:'t'},{h:'العملية',k:'t'},{h:'المشروع',k:'t'},{h:'العنصر',k:'t'},{h:'الحقل',k:'t'},{h:'قبل',k:'t'},{h:'بعد',k:'t'}];
   const rws=list.slice(0,400).map(x=>({cells:['<span class="num">'+auTime(x.t)+'</span>',esc(x.u),esc(x.k),'<b class="au-'+x.a+'">'+(AU_A[x.a]||x.a)+'</b>',esc(x.pn),esc(x.ref),esc(x.f),esc(x.o),esc(x.n)]}));
   S.pm={title:'سجل التعديلات',sub:list.length+' عملية',cols,rows:list.slice(0,2000).map(x=>({cells:[auTime(x.t),x.u,x.k,AU_A[x.a]||x.a,x.pn,x.ref,x.f,x.o,x.n]})),foot:null,footSpan:0};

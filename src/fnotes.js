@@ -139,7 +139,7 @@ function vChances(all){
   const E=S.ch,M=fnPeople(),owed=new Map();
   for(const x of all){if(x.ext||!x.r.late_n)continue;const k=nzs(x.c.tenant||'');owed.set(k,(owed.get(k)||0)+(x.r.late||0))}
   let L=[...M.values()].filter(o=>o.n>0||o.legal);
-  const q=(E.q||'').trim();if(q)L=L.filter(o=>smartHit(q,o.name,[...o.units].join(' ')));
+  const q=(E.q||'').trim();if(q)L=L.filter(o=>hitQ(q,o.name,[...o.units].join(' ')));
   L=L.filter(o=>o.n>=E.min);if(E.leg==='1')L=L.filter(o=>o.legal);if(E.leg==='0')L=L.filter(o=>!o.legal);
   L.sort((a,b)=>b.n-a.n||b.broken-a.broken);
   const cols=[{h:'الاسم',k:'t'},{h:'الوحدات',k:'t'},{h:'عدد الوعود (الفرص)',k:'n'},{h:'لم يلتزم',k:'n'},{h:'وُفِّي بها',k:'n'},{h:'قائمة',k:'n'},{h:'آخر وعد',k:'d'},{h:'المتأخر الحالي',k:'n'},{h:'الإجراء',k:'t'}];

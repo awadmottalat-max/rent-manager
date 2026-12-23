@@ -204,7 +204,7 @@ function pfData(){
   for(const m of MT()){if(!ok(m.pid)||!MS(E.p,m.pid)||m.status==='cancel'||m.payer!=='owner'||!inR(m.date))continue;U_(m.pid,m.unit,m.owner).mc+=mtCost(m)}
   for(const s of SV()){if(!ok(s.pid)||!MS(E.p,s.pid)||s.party!=='owner')continue;const r=svRem(s);if(r>0.005)U_(s.pid,s.unit,s.name).fee+=r}
   let L=Object.values(U).filter(u=>u.col||u.ded||u.net||u.mc||u.fee);
-  const q=(E.q||'').toLowerCase();if(q)L=L.filter(u=>(u.unit+' '+u.owner+' '+u.pn).toLowerCase().includes(q));
+  const q=(E.q||'').toLowerCase();if(q)L=L.filter(u=>smartHit(u.unit+' '+u.owner+' '+u.pn,q));
   for(const u of L){u.fin=r2(u.net-u.mc);u.pct=rpPct(u.fin,u.col)}
   if(E.mode==='owner'){
     const G={};for(const u of L){const g=G[u.key]=G[u.key]||{owner:u.owner||'— بلا مالك —',units:0,col:0,ded:0,net:0,mc:0,fee:0,pns:new Set()};g.units++;g.col+=u.col;g.ded+=u.ded;g.net+=u.net;g.mc+=u.mc;g.fee+=u.fee;g.pns.add(u.pn)}

@@ -14,8 +14,8 @@ function open(sel){
   pop.innerHTML=`<input type="search" class="ssq" placeholder="ابحث في القائمة…" autocomplete="off"><div class="ssl"></div><div class="ssn">${all.filter(x=>x.o).length} خيار</div>`;
   (sel.closest("dialog")||document.body).appendChild(pop);pop.showPopover();
   const q=pop.querySelector('.ssq'),L=pop.querySelector('.ssl'),N=pop.querySelector('.ssn');
-  const draw=()=>{const k=nzs(q.value);let n=0,html='',pg=null;
-    for(const it of all){if(it.g!=null){pg=it.g;continue}const o=it.o,t=o.textContent;if(k&&!nzs(t).includes(k))continue;
+  const draw=()=>{const k=q.value.trim();let n=0,html='',pg=null;
+    for(const it of all){if(it.g!=null){pg=it.g;continue}const o=it.o,t=o.textContent;if(k&&!smartHit(t,k))continue;
       if(pg!=null){html+=`<div class="ssg">${esc_(pg)}</div>`;pg=null}
       html+=`<div class="sso${o.selected?' on':''}${o.disabled?' dis':''}" data-v="${esc_(o.value)}" data-i="${[...sel.options].indexOf(o)}">${esc_(t)||'&nbsp;'}</div>`;n++}
     L.innerHTML=html||'<div class="ssg">لا توجد نتائج مطابقة</div>';N.textContent=n+' من '+all.filter(x=>x.o).length+' خيار';act=n&&k?0:-1;mark();

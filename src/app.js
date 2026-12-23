@@ -972,7 +972,7 @@ document.addEventListener('change',e=>{
   MSsp(k,vals.length?vals:'');S._ms=k;render();const nb=document.querySelector('.ms.open .msl');if(nb)nb.scrollTop=sc;
 });
 document.addEventListener('click',e=>{if(S._ms&&!e.target.closest('.ms')){S._ms='';document.querySelectorAll('.ms.open').forEach(x=>x.classList.remove('open'))}});
-document.addEventListener('input',e=>{const i=e.target;if(!i.classList||!i.classList.contains('mss'))return;const q=i.value.trim().toLowerCase();i.closest('.msp').querySelectorAll('.msl label').forEach(l=>l.style.display=!q||l.textContent.toLowerCase().includes(q)?'':'none')});
+document.addEventListener('input',e=>{const i=e.target;if(!i.classList||!i.classList.contains('mss'))return;const q=i.value.trim().toLowerCase();i.closest('.msp').querySelectorAll('.msl label').forEach(l=>l.style.display=!q||smartHit(l.textContent,q)?'':'none')});
 
 ;(function(){const A=document.querySelector('.app');if(!A)return;
 const set=m=>{A.classList.toggle('nosb',m===1);A.classList.toggle('mini',m===2);try{localStorage.setItem('kathib.sb',String(m))}catch{}};

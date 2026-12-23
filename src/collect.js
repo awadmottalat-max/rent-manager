@@ -53,7 +53,7 @@ function coModel(all){
     o.phone=tenPhone(o.name)||'';
     o.pri=o.pst==='broken'?0:o.pst==='today'?1:(o.last==null||o.lastDays>7)?2:o.pst==='future'?4:3;
   }
-  const q=E.q;let L=out.filter(o=>!q||smartHit(q,o.name,o.units.join(' '),o.phone));
+  const q=E.q;let L=out.filter(o=>!q||hitQ(q,o.name,o.units.join(' '),o.phone));
   const fl={broken:o=>o.pst==='broken',today:o=>o.pst==='today',none:o=>o.last==null||o.lastDays>7,prom:o=>o.pst==='future',fresh:o=>o.last&&o.lastDays<=7}[E.f];
   const base=L;if(fl)L=L.filter(fl);
   L.sort((a,b)=>a.pri-b.pri||b.oldest-a.oldest||b.late-a.late);
