@@ -116,6 +116,9 @@ async function printArea(html,pdfName){
   else{window.addEventListener('afterprint',done,{once:true});setTimeout(done,180000);await native.print(false)}
 }
 const safe=s=>String(s).replace(/[\\/:*?"<>|]/g,'_');
+/* اسم ملف عربي وصفي: أجزاء مفصولة بـ « - » (نوع المستند، المستأجر/المالك، الوحدة…) */
+const fname=(...p)=>safe(p.map(x=>String(x==null?'':x).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()).filter(Boolean).join(' - ')).slice(0,120);
+const funit=u=>u?'وحدة '+u:'';
 const pbtn=(k,csv,xl,ex)=>`${typeof pxOpts==='function'?pxOpts():''}<span class="xgrp"><button class="btn" data-a="pv" data-k="${k}">معاينة</button><button class="btn" data-a="print" data-k="${k}">طباعة</button><button class="btn" data-a="pdf" data-k="${k}">حفظ PDF</button>${xl?`<button class="btn" data-a="${xl}">تصدير Excel</button>`:k==='list'?'<button class="btn" data-a="xlsx">تصدير Excel</button>':''}${csv?`<button class="btn" data-a="${csv}"${ex?' '+ex:''}>تصدير CSV</button>`:k==='list'?'<button class="btn" data-a="pmCsv">تصدير CSV</button>':''}</span>`;
 /* فصل التقرير حسب المشروع: عنوان المشروع ثم صفوفه ثم إجماليه، لكل المشاريع المختارة (للطباعة وPDF وExcel) */
 function pmGroup(m){
@@ -414,7 +417,7 @@ function hijriStr(isoD){
 }
 const nextRno=()=>{const n=S.db.settings.nextReceipt||1;S.db.settings.nextReceipt=n+1;return n};
 const ensureRno=pm=>{if(!pm.rno&&!(S.cl&&S.cl.ro)){pm.rno=nextRno();persist()}};
-function rcvDoc(pm,from,forTxt,how,pid){
+function rcvDoc(pm,from,forTxt,how,pid,unit){const from0=from;
   from=String(from||'').trim();if(from&&!/^(السيد|السادة|السيدة|شركة|مؤسسة|المؤسسة|الشركة|مستشفى|المستشفى|مجموعة|بنك|هيئة|وزارة|جمعية|مكتب|معهد|مصنع|مركز|مدارس|مدرسة)/.test(from))from='السيد / '+from;
   const rno=pm.rno?String(pm.rno).padStart(5,'0'):'',g=String(pm.date||'').split('-'),gd=g.length===3?[g[2],g[1],g[0]]:['','',''];
   const hj=hijriStr(pm.date).split(' / ');
@@ -432,14 +435,14 @@ function rcvDoc(pm,from,forTxt,how,pid){
 <div class="rc-sign"><div><span>المدير <i>Manager</i></span><u></u></div><div><span>المحاسب <i>Accountant</i></span><u></u></div><div><span>المستلم <i>Receiver</i></span><u></u></div></div>
 <div class="rc-foot"><div>المقر الرئيسي: ${esc(S.db.settings.operator||CO.name)}<br>${esc(CO.addr)}</div><div>رقم ضريبة القيمة المضافة:<br><bdi>${CO.vat}</bdi></div><div>س.ت: <bdi>${CO.cr}</bdi><br><bdi>${CO.phone}</bdi></div><div class="em"><bdi>${CO.mail}</bdi></div></div>
 </div></div>`;
-  return{html,name:'receipt-'+(rno||'x')+'.pdf'};
+  return{html,name:fname('سند قبض',from0,funit(unit),rno)+'.pdf'};
 }
 function receiptDoc(pid,cid,payId){
   const p=P()[pid],c=p?.contracts.find(c=>c.id===cid),pm=c?.payments.find(x=>x.id===payId);if(!pm)return null;
   const r=calc(c,MODE(),TODAY),full=r.total!=null&&(+pm.amount)>=r.total-0.01;
   const forTxt=(full?'إيجار شقة ':'دفعة من إيجار شقة ')+(c.unit||'')+' مشروع '+(p.name||'');
   const m=pm.method||'نقدًا';
-  return rcvDoc(pm,c.tenant,forTxt,esc(m)+(pm.note?' — '+esc(pm.note):''),pid);
+  return rcvDoc(pm,c.tenant,forTxt,esc(m)+(pm.note?' — '+esc(pm.note):''),pid,c.unit);
 }
 /* سندات قبض لبقية التطبيق: رسوم الخدمات والمياه، رسوم الإدارة، سداد الصيانة */
 const rcHow=pm=>[(pm.method&&!/ترحيل/.test(pm.method))?pm.method:'',(pm.note&&!/حسب ملف الاستيراد|ترحيل/.test(pm.note))?pm.note:''].filter(Boolean).map(esc).join(' ');
@@ -449,7 +452,7 @@ function svReceipt(id,qid){
   const ps=[...(x.pays||[])].sort((a,b)=>String(a.date).localeCompare(String(b.date))),i=ps.findIndex(z=>z.id===qid),cum=r2(ps.slice(0,i+1).reduce((s,z)=>s+(+z.amount||0),0)),tot=+x.total||0,full=(+pm.amount)>=tot-0.01,rem=r2(tot-cum);
   const pr=(P()[x.pid]||{}).name||'',cx=mtCtx(x.pid,x.unit),from=pm.by==='tenant'?((cx.tenant||'المستأجر')+' نيابةً عن المالك '+(x.name||'')):(x.name||'');
   const forTxt=(full?'سداد ':rcPre(false,cum>=tot-0.01))+svLab(x)+(x.unit===SV_CO_UNIT?'':' شقة '+x.unit)+' مشروع '+pr;
-  return rcvDoc(pm,from,forTxt,rcHow(pm),x.pid);
+  return rcvDoc(pm,from,forTxt,rcHow(pm),x.pid,x.unit===SV_CO_UNIT?'':x.unit);
 }
 function feeReceipt(pid,cid,payId){
   const p=P()[pid],c=p?.contracts.find(z=>z.id===cid);if(!c)return null;
@@ -457,14 +460,14 @@ function feeReceipt(pid,cid,payId){
   let f=null;try{f=Core.feeCalc(c,calc(c,MODE(),TODAY),TODAY)[L?'ls':'mg']}catch{}const tot=f?+f.total||0:0;
   const ps=[...arr].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))),i=ps.findIndex(z=>z.id===payId),cum=r2(ps.slice(0,i+1).reduce((s,z)=>s+(+z.amount||0),0)),full=tot>0&&(+pm.amount)>=tot-0.01,rem=r2(tot-cum);
   const forTxt=rcPre(full,tot>0&&cum>=tot-0.01)+(L?'رسوم عقد الإيجار':'رسوم إدارة الأملاك')+' شقة '+(c.unit||'')+' بمشروع '+(p.name||'');
-  return rcvDoc(pm,c.owner||c.tenant,forTxt,rcHow(pm),pid);
+  return rcvDoc(pm,c.owner||c.tenant,forTxt,rcHow(pm),pid,c.unit);
 }
 function mtReceipt(id,qid){
   const x=mtById(id),pm=x&&(x.pays||[]).find(z=>z.id===qid);if(!pm)return null;ensureRno(pm);
   const ps=[...(x.pays||[])].sort((a,b)=>String(a.date).localeCompare(String(b.date))),i=ps.findIndex(z=>z.id===qid),cum=r2(ps.slice(0,i+1).reduce((s,z)=>s+(+z.amount||0),0)),tot=+mtCost(x)||0,full=tot>0&&(+pm.amount)>=tot-0.01,rem=r2(tot-cum);
   const pr=(P()[x.pid]||{}).name||'',cx=mtCtx(x.pid,x.unit);
   const forTxt=rcPre(full,tot>0&&cum>=tot-0.01)+'تكلفة '+mtKindL(x)+' طلب رقم '+x.no+' شقة '+x.unit+' بمشروع '+pr;
-  return rcvDoc(pm,cx.tenant||'المستأجر',forTxt,rcHow(pm),x.pid);
+  return rcvDoc(pm,cx.tenant||'المستأجر',forTxt,rcHow(pm),x.pid,x.unit);
 }
 
 /* ---------- المستحقات والتدفقات النقدية ---------- */
@@ -847,10 +850,10 @@ function contractsCsv(){
 }
 function docFor(k){
   let html,name,title;
-  if(k==='list'){if(S.view==='due'||S.view==='flow'){const D=S.view==='due'?S.due:S.flow;D.print=true;S.pm=dueModel(rowsI(),D);D.print=false}html=listDoc();title=S.pm.title;name=safe(S.pm.title)+'.pdf'}
-  else if(k==='contract'){const x=cur();if(!x)return;html=contractDoc(x);title='عقد '+x.c.unit;name='contract-'+safe(x.c.unit)+'.pdf'}
-  else if(k==='owner'){html=docHtml({title:'كشف حساب مالك: '+esc(S.on),sub:'بتاريخ '+iso(TODAY),body:ownerBody(S.on,true)});title='كشف حساب مالك';name='statement-'+safe(S.on)+'.pdf'}
-  else if(k==='proj'){const p=P()[S.pj];html=docHtml({title:'وحدات مشروع: '+esc(p.name),sub:esc(p.address||''),land:true,pid:S.pj,body:projUnits(S.pj,true)});title='وحدات مشروع';name='units-'+safe(p.name)+'.pdf'}
+  if(k==='list'){if(S.view==='due'||S.view==='flow'){const D=S.view==='due'?S.due:S.flow;D.print=true;S.pm=dueModel(rowsI(),D);D.print=false}html=listDoc();title=S.pm.title;name=fname(plain(S.pm.title),iso(TODAY))+'.pdf'}
+  else if(k==='contract'){const x=cur();if(!x)return;html=contractDoc(x);title='عقد '+x.c.unit;name=fname('عقد إيجار',x.c.tenant,funit(x.c.unit))+'.pdf'}
+  else if(k==='owner'){html=docHtml({title:'كشف حساب مالك: '+esc(S.on),sub:'بتاريخ '+iso(TODAY),body:ownerBody(S.on,true)});title='كشف حساب مالك';name=fname('كشف حساب مالك',S.on)+'.pdf'}
+  else if(k==='proj'){const p=P()[S.pj];html=docHtml({title:'وحدات مشروع: '+esc(p.name),sub:esc(p.address||''),land:true,pid:S.pj,body:projUnits(S.pj,true)});title='وحدات مشروع';name=fname('وحدات مشروع',p.name)+'.pdf'}
   return html?{html,name,title}:null;
 }
 function printDoc(k,pdf){const d=docFor(k);if(d)printArea(d.html,pdf?d.name:null)}
@@ -869,14 +872,14 @@ const act={
   msClr:b=>{MSsp(b.dataset.k,'');S._ms=b.dataset.k;render()},
   cSt:b=>{S.f.s=b.dataset.s;render()},puSt:b=>{S.pr.us=b.dataset.s;render()},
   availProj:b=>{S.av={p:b.dataset.p,q:'',t:'',s:b.dataset.s||'avail'};go('avail')},avSt:b=>{S.av.s=b.dataset.s;render()},
-  availCsv:()=>{const L=availList(),o=[['المشروع','الوحدة','المالك','النوع','المساحة','الغرف','الإيجار المطلوب'].map(csvq).join(','),...L.map(x=>[x.p.name,x.u.no,x.u.owner,x.u.type,x.u.area,x.u.rooms,x.u.askRent].map(csvq).join(','))];saveText('available-units.csv',o.join('\r\n'))},
+  availCsv:()=>{const L=availList(),o=[['المشروع','الوحدة','المالك','النوع','المساحة','الغرف','الإيجار المطلوب'].map(csvq).join(','),...L.map(x=>[x.p.name,x.u.no,x.u.owner,x.u.type,x.u.area,x.u.rooms,x.u.askRent].map(csvq).join(','))];saveText(fname('الوحدات المتاحة',iso(TODAY))+'.csv',o.join('\r\n'))},
   print:b=>printDoc(b.dataset.k,false),pdf:b=>printDoc(b.dataset.k,true),pv:b=>{const d=docFor(b.dataset.k);if(d)docPv(d.html,d.title,d.name)},
   pmCsv:()=>pmCsvSave(),
-  csv:()=>saveText('rent-contracts.csv',contractsCsv()),
+  csv:()=>saveText(fname('عقود الإيجار',iso(TODAY))+'.csv',contractsCsv()),
   dueCsv:b=>{const D=b.dataset.d==='fl'?S.flow:S.due,act=D.mode==='act',L=dueList(rowsI(),D);
     const h=act?['التاريخ','المشروع','الوحدة','المالك','المستأجر','المبلغ','ملاحظة']:['الاستحقاق','المشروع','الوحدة','المالك','المستأجر','القسط','مبلغ القسط','المسدد','المتبقي'];
     const out=[h.map(csvq).join(','),...L.map(o=>(act?[o.t?iso(o.t):'',o.x.pn,o.x.c.unit,o.x.c.owner,o.x.c.tenant,o.amount,o.note]:[o.t?iso(o.t):'',o.x.pn,o.x.c.unit,o.x.c.owner,o.x.c.tenant,o.n,o.amount,o.paid,o.due]).map(csvq).join(','))];
-    saveText('cashflow.csv',out.join('\r\n'))},
+    saveText(fname('التدفق النقدي',iso(TODAY))+'.csv',out.join('\r\n'))},
   moreRows:b=>{const D=b.dataset.d==='fl'?S.flow:S.due,sc=$('main').scrollTop;D.lim=b.dataset.all?1e9:(D.lim||150)+200;render();$('main').scrollTop=sc},
   dueClear:b=>{Object.assign(b.dataset.d==='fl'?S.flow:S.due,{from:'',to:'',m:''});render()},
   delC:b=>arm(b,()=>{const{pid,cid}=S.cur;$('#det').close();mutate(pid,p=>{p.contracts=p.contracts.filter(c=>c.id!==cid)})}),
@@ -884,7 +887,7 @@ const act={
   endRenew:b=>{const x=P()[b.dataset.p]?.contracts.find(c=>c.id===b.dataset.c);if(x){S.cur={pid:b.dataset.p,cid:x.id};renewForm(b.dataset.p,x)}},
   endExit:b=>exitForm(b.dataset.p,b.dataset.c),
   endUndo:b=>{mutate(b.dataset.p,p=>{const c=p.contracts.find(c=>c.id===b.dataset.c);delete c.exit});if($('#det').open&&cur())fillDet();toast('أُلغي الإنهاء')},
-  endCsv:()=>exportXlsx('expired',S.pm),
+  endCsv:()=>exportXlsx(S.pm?.title||'عقود منتهية',S.pm),
   addPay:b=>payForm(S.cur.pid,S.cur.cid,b.dataset.v),
   svRc:b=>{const i=b.dataset.i,q=b.dataset.q;rcChoose(()=>svReceipt(i,q))},feeRc:b=>{const pid=S.cur.pid,cid=S.cur.cid,id=b.dataset.i;rcChoose(()=>feeReceipt(pid,cid,id))},mtRc:b=>{const i=b.dataset.i,q=b.dataset.q;rcChoose(()=>mtReceipt(i,q))},
   rcOne:b=>{const pid=S.cur.pid,cid=S.cur.cid,id=b.dataset.i;rcChoose(()=>receiptDoc(pid,cid,id))},
@@ -898,10 +901,10 @@ const act={
   ownOpen:b=>ownerDlg(b.dataset.n),
   xlsOwner:()=>{const all=ownerRows(S.on);
     const aoa=[['المشروع','الوحدة','المستأجر','بداية الإيجار','نهاية الإيجار','الإجمالي','المسدد','المتبقي','الرسوم'],...all.map(x=>[x.pn,x.c.unit,x.c.tenant,x.c.start,x.c.end,x.r.total,x.r.paid,x.r.rem,x.c.fee])];
-    const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(aoa);ws['!views']=[{rightToLeft:true}];XLSX.utils.book_append_sheet(wb,ws,'كشف الحساب');saveWb('statement.xlsx',wb)},
+    const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(aoa);ws['!views']=[{rightToLeft:true}];XLSX.utils.book_append_sheet(wb,ws,'كشف الحساب');saveWb(fname('كشف حساب مالك',S.on,iso(TODAY))+'.xlsx',wb)},
   imp:openImp,iclose:()=>$('#imp').close(),ipick:pickImp,iapply:applyBtn,
   setTab:b=>{S.setTab=b.dataset.t;render()},
-  expX:()=>saveWb('rent-contracts-export.xlsx',buildWorkbook(XLSX,P(),MODE(),TODAY)),
+  expX:()=>saveWb(fname('تصدير عقود الإيجار',iso(TODAY))+'.xlsx',buildWorkbook(XLSX,P(),MODE(),TODAY)),
   tpl:async()=>{const f=await native.saveTemplate();if(f)toast('تم حفظ القالب')},
   bkxSet:async()=>{const d=await native.backupExtra('set');if(d){toast('سيُنسخ كل نسخ احتياطي أيضًا إلى: '+d);const e=$('#bkxdir');if(e)e.textContent=d}},
   bkxClr:async()=>{await native.backupExtra('clear');const e=$('#bkxdir');if(e)e.textContent='غير مفعّل';toast('أُوقفت النسخة الإضافية')},

@@ -273,11 +273,11 @@ ${(a.bene||a.iban||a.bank||a.owner)?`<table class="an-bk"><tr><th>اسم الع�
 VF.agr=vAgr;VF.fin=vFin;
 Object.assign(act,{
   agrNew:()=>agrForm(null),agrEdit:b=>agrForm(b.dataset.i),agrDel:b=>arm(b,()=>{S.db.agreements=A_().filter(x=>x.id!==b.dataset.i);persist();render()}),
-  agrPrint:b=>printArea(agrDoc(A_().find(x=>x.id===b.dataset.i)),null),agrPdf:b=>{const a=A_().find(x=>x.id===b.dataset.i);printArea(agrDoc(a),'agreement-'+safe(a.no)+'.pdf')},
+  agrPrint:b=>printArea(agrDoc(A_().find(x=>x.id===b.dataset.i)),null),agrPdf:b=>{const a=A_().find(x=>x.id===b.dataset.i);printArea(agrDoc(a),fname('اتفاقية تأجير',a.unit,a.owner||a.tenant,a.no)+'.pdf')},
   agrRowAdd:()=>{const tb=document.querySelector('#ag_inst tbody');tb.insertAdjacentHTML('beforeend',agrInstRow({},tb.children.length,rv('ag_malloc')));agrPreview()},
   agrRowDel:b=>{b.closest('tr').remove();[...document.querySelectorAll('#ag_inst tr[data-ir]')].forEach((tr,i)=>tr.firstElementChild.textContent=i+1);agrPreview()},agrGen,
   finNew:()=>anForm(null),finEdit:b=>anForm(b.dataset.i),finDel:b=>arm(b,()=>{S.db.analyses=N_().filter(x=>x.id!==b.dataset.i);persist();render()}),
-  finPrint:b=>printArea(anDoc(N_().find(x=>x.id===b.dataset.i)),null),finPdf:b=>{const a=N_().find(x=>x.id===b.dataset.i);printArea(anDoc(a),'analysis-'+safe(a.unit)+'.pdf')},
+  finPrint:b=>printArea(anDoc(N_().find(x=>x.id===b.dataset.i)),null),finPdf:b=>{const a=N_().find(x=>x.id===b.dataset.i);printArea(anDoc(a),fname('تحليل مالي',a.unit?funit(a.unit):'',a.owner)+'.pdf')},
   finFromAgr:b=>{const a=A_().find(x=>x.id===b.dataset.i);go('fin');anForm(null,{pid:a.pid,cid:a.cid,aid:a.id,unit:a.unit,owner:a.owner,tenant:a.tenant,annualRent:a.annualRent,mgmt:{...a.mgmt,base:'annual'}})}
 });
 document.addEventListener('input',e=>{

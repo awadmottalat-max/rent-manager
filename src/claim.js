@@ -20,7 +20,7 @@ ${o.note?`<p><b>ملاحظات:</b> ${esc(o.note)}</p>`:''}
 <p>وفي حال تم السداد قبل استلام هذا الخطاب نأمل إفادتنا بما يثبت ذلك، شاكرين لكم حسن تعاونكم.</p>
 <p class="clm-end">وتفضلوا بقبول فائق التحية والتقدير،،،</p>
 <div class="clm-sg"><div><span>الإدارة المالية والأملاك</span>${o.signer?`<em>${esc(o.signer)}</em>`:''}<u></u></div><div class="stamp"><span>الختم</span><u></u></div></div></div>`;
-  return {html:docHtml({title:'مطالبة مالية',sub:esc(pn)+(o.unit?' / '+esc(o.unit):''),body,pid:o.pid,co:'شركة كثيب للتشغيل والصيانة<small>الإدارة المالية والأملاك</small>'}),name:'claim-'+safe(o.unit||pn)+'.pdf'};
+  return {html:docHtml({title:'مطالبة مالية',sub:esc(pn)+(o.unit?' / '+esc(o.unit):''),body,pid:o.pid,co:'شركة كثيب للتشغيل والصيانة<small>الإدارة المالية والأملاك</small>'}),name:fname('مطالبة مالية',o.to,funit(o.unit)||pn)+'.pdf'};
 }
 /* pre: {pid,party,to,unit,subject,items:[{d,date,due,paid,rem}],note} */
 function claimOpen(pre){
@@ -84,5 +84,5 @@ function claimLog(){
 }
 const clmById=id=>(S.db.claims||[]).find(x=>x.id===id);
 Object.assign(act,{claimWa:()=>claimWa(),claimLog,clmWa:b=>{const z=clmById(b.dataset.i);if(z)claimWa(z)},
-  clmPrint:b=>{const z=clmById(b.dataset.i);if(z)printArea(claimDoc(z).html,null)},clmPdf:b=>{const z=clmById(b.dataset.i);if(z){const r=claimDoc(z);printArea(r.html,'claim-'+safe(z.no)+'.pdf')}},
+  clmPrint:b=>{const z=clmById(b.dataset.i);if(z)printArea(claimDoc(z).html,null)},clmPdf:b=>{const z=clmById(b.dataset.i);if(z){const r=claimDoc(z);printArea(r.html,r.name)}},
   clmSt:b=>{const z=clmById(b.dataset.i);if(!z)return;z.status=b.dataset.s;persist();claimLog()}});

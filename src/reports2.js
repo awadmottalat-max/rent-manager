@@ -242,7 +242,7 @@ function pfDoc(){
 const osDoc=()=>{const D=osData();return docHtml({title:'كشف حساب المالك',sub:esc(S.os.o)+' — شهر '+S.os.m,body:osHtml(D,true),pid:D.pids[0],cover:pxOn('cover')?coverHtml({title:'كشف حساب المالك',sub:esc(S.os.o)+' — شهر '+S.os.m,pid:D.pids[0]}):''})};
 const RPR={mgmtrep:['تقرير الإدارة الشهري',()=>mrDoc()],cmpproj:['مقارنة المشاريع',()=>cpDoc()],profit:['ربحية الوحدات والملاك',()=>pfDoc()],ownstmt:['كشف حساب المالك',osDoc]};
 const rpTools=k=>`${pxOpts()}<span class="xgrp"><button class="btn" data-a="rpPv" data-k="${k}">معاينة</button><button class="btn" data-a="rpPrint" data-k="${k}">طباعة</button><button class="btn" data-a="rpPdf" data-k="${k}">حفظ PDF</button><button class="btn" data-a="rpXlsx" data-k="${k}">تصدير Excel</button><button class="btn" data-a="rpCsv" data-k="${k}">تصدير CSV</button></span>`;
-const rpName=k=>safe(RPR[k][0])+'-'+iso(TODAY);
+const rpName=k=>fname(plain(RPR[k][0]),iso(TODAY));
 /* جداول المستند → أوراق Excel (الملخص + كل جدول بعنوانه) */
 function rpSheets(html,title){
   const d=new DOMParser().parseFromString('<body>'+html+'</body>','text/html');
@@ -278,7 +278,7 @@ function pmCsvSave(){
   const m=pmGroup(S.pm),cols=m.cols.filter(c=>c.k!=='ac'),L=[csvq(plain(m.title)),cols.map(c=>csvq(plain(c.h))).join(',')];
   for(const r of m.rows){if((r.cls||'').includes('grp')){if(m.keepGrp||r.hdr)L.push(csvq(plain(r.cells[0])));continue}L.push(r.cells.slice(0,cols.length).map(c=>csvq(plain(c))).join(','))}
   if(m.foot)L.push(m.foot.map(c=>csvq(plain(c))).join(','));
-  saveText(safe(plain(m.title))+'-'+iso(TODAY)+'.csv',L.join('\r\n'));
+  saveText(fname(plain(m.title),iso(TODAY))+'.csv',L.join('\r\n'));
 }
 /* أي شاشة تقرير (لها S.pm) بلا أزرار تصدير: تُضاف تلقائيًا */
 function rpAuto(v){

@@ -40,7 +40,7 @@ function lgDlg(pid,cid){
       const html=lgLetter(m,o.kind,o.deadline,o.text);
       for(const n of FN())if(n.pid===pid&&n.cid===cid&&!n.closed&&(n.kind==='promise'||n.kind==='follow'))n.closed=1;
       FN_W().unshift({id:'f'+uid(),pid,cid,at:Date.now(),date:iso(TODAY),kind:'follow',until:o.deadline,inst:'',text:'أُصدر خطاب '+(o.kind==='final'?'مطالبة نهائية':'مطالبة ودّية')+' بمبلغ '+fm(m.tot)+' — المهلة حتى '+o.deadline,by:(S.cl&&S.cl.email)||''});
-      persist();render();setTimeout(()=>docPv(html,'خطاب مطالبة','demand-'+safe(m.x.c.unit)+'.pdf'),120);
+      persist();render();setTimeout(()=>docPv(html,'خطاب مطالبة',fname('خطاب مطالبة',m.x.c.tenant,funit(m.x.c.unit))+'.pdf'),120);
     }});
   setTimeout(()=>{const k=document.getElementById('ff_kind'),t=document.getElementById('ff_text');if(!k||!t)return;let edited=false;t.addEventListener('input',()=>edited=true);k.addEventListener('change',()=>{if(!edited)t.value=lgTpl(k.value)})},120);
 }
@@ -58,6 +58,6 @@ function lgFile(pid,cid){
 <h3>٦. المطلوب من الإدارة القانونية</h3><p class="lgp">اتخاذ الإجراءات النظامية اللازمة لتنفيذ العقد ومطالبة المستأجر بسداد المبلغ المستحق وقدره <b>${fm(m.tot)}</b> ريال، وما قد يستجد من مستحقات حتى تاريخ التنفيذ.</p>
 <div class="sum"><div><span>رقم القضية / طلب التنفيذ</span><b>&nbsp;</b></div><div><span>تاريخ الإحالة</span><b>${iso(TODAY)}</b></div><div><span>المحامي المسؤول</span><b>&nbsp;</b></div></div>
 <div class="sgb" style="grid-template-columns:1fr 1fr 120px"><div><span>أعدّه</span><b>${esc((typeof rpWho==='function'&&rpWho())||'')}</b><i></i></div><div><span>اعتمده</span><i></i></div><div class="stp"><span>الختم</span></div></div>`;
-  docPv(docHtml({title:'ملف إحالة للإدارة القانونية',sub:esc(x.pn)+' — وحدة '+esc(c.unit)+' — '+esc(c.tenant),body}),'ملف إحالة','referral-'+safe(c.unit)+'.pdf');
+  docPv(docHtml({title:'ملف إحالة للإدارة القانونية',sub:esc(x.pn)+' — وحدة '+esc(c.unit)+' — '+esc(c.tenant),body}),'ملف إحالة',fname('ملف إحالة',c.tenant,funit(c.unit))+'.pdf');
 }
 Object.assign(act,{lgDm:b=>{const d=document.getElementById('fnd');if(d&&d.open)d.close();lgDlg(b.dataset.p,b.dataset.c)},lgFile:b=>{const d=document.getElementById('fnd');if(d&&d.open)d.close();lgFile(b.dataset.p,b.dataset.c)}});

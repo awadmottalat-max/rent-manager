@@ -25,11 +25,11 @@ async function exportXlsx(name,m){
   if(!m){toast('لا يوجد تقرير لتصديره');return}
   const{model,cols,rows,foot}=xlModel(m);
   let bytes;try{bytes=await native.xlsxBuild(model)}catch(e){bytes=null}
-  if(bytes){const f=await native.saveFile(safe(name)+'-'+iso(TODAY)+'.xlsx',new Uint8Array(bytes));if(f)toast('تم الحفظ');return}
+  if(bytes){const f=await native.saveFile(fname(plain(name),iso(TODAY))+'.xlsx',new Uint8Array(bytes));if(f)toast('تم الحفظ');return}
   const aoa=[[model.sheets[0].title],[model.sheets[0].sub],[],model.sheets[0].cols.map(c=>c.h),...rows.filter(r=>!r.grp).map(r=>r.cells)];if(foot)aoa.push(foot);
   const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=model.sheets[0].cols.map(()=>({wch:18}));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,model.sheets[0].name);wb.Workbook={Views:[{RTL:true}]};
-  await saveWb(safe(name)+'-'+iso(TODAY)+'.xlsx',wb);
+  await saveWb(fname(plain(name),iso(TODAY))+'.xlsx',wb);
 }
 /* ===== رسوم بيانية ===== */
 const CLR=['#14234b','#4aa8e8','#9ec9ef','#c9d6e8'];
@@ -252,7 +252,7 @@ function vRep(all){
 <div class="tabs">${RT.map(([k,l])=>`<button data-a="rpTab" data-t="${k}" class="${D.tab===k?'on':''}">${l}</button>`).join('')}</div>${body}`;
 }
 VF.rep=vRep;
-Object.assign(act,{rpKd:b=>{S.rp.kd=b.dataset.k||'';render()},rpClear:()=>{Object.assign(S.rp,{fo:'',ft:'',p:''});render()},rpTab:b=>{S.rp.tab=b.dataset.t;render()},xlsx:()=>exportXlsx(S.pm?.title||'report',S.pm)});
+Object.assign(act,{rpKd:b=>{S.rp.kd=b.dataset.k||'';render()},rpClear:()=>{Object.assign(S.rp,{fo:'',ft:'',p:''});render()},rpTab:b=>{S.rp.tab=b.dataset.t;render()},xlsx:()=>exportXlsx(S.pm?.title||'تقرير',S.pm)});
 document.addEventListener('change',e=>{
   const id=e.target.id,v=e.target.value,D=S.rp;
   if(id==='rp_owner')D.owner=v;else if(id==='rp_tenant')D.tenant=v;else if(id==='rp_from')D.from=v;else if(id==='rp_to')D.to=v;else if(id==='rp_p')D.p=v;else if(id==='rp_mdf')D.mdf=v;else if(id==='rp_mdt')D.mdt=v;else if(id==='rp_rep')D.rep=v;else if(id==='rp_y')D.y=v;else if(id==='rp_fo')D.fo=v.trim();else if(id==='rp_ft')D.ft=v.trim();else return;

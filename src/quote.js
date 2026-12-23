@@ -75,7 +75,7 @@ VF.quote=vQuote;
 document.addEventListener('input',e=>{if(e.target.id==='qt_q'){S.qt.q=e.target.value;render()}});
 const qtBy=id=>Q_().find(x=>x.id===id);
 Object.assign(act,{qtNew:()=>qtForm(),qtEdit:b=>qtForm(b.dataset.i),
-  qtPrint:b=>{const q=qtBy(b.dataset.i);if(q)printArea(qtDoc(q),null)},qtPdf:b=>{const q=qtBy(b.dataset.i);if(q)printArea(qtDoc(q),'quote-'+safe(q.no)+'.pdf')},
+  qtPrint:b=>{const q=qtBy(b.dataset.i);if(q)printArea(qtDoc(q),null)},qtPdf:b=>{const q=qtBy(b.dataset.i);if(q)printArea(qtDoc(q),fname('عرض سعر',q.no,q.name||q.to,funit(q.unit))+'.pdf')},
   qtApprove:b=>{const q=qtBy(b.dataset.i);if(!q)return;q.status='approved';q.apBy=(S.cl&&S.cl.email)||'الإدارة';q.apDate=iso(TODAY);persist();render();toast('اعتُمد العرض داخليًا')},
   qtAccept:b=>{const q=qtBy(b.dataset.i);if(!q)return;q.status='accepted';q.acDate=iso(TODAY);persist();render();toast('سُجّلت موافقة العميل')},
   qtReject:b=>arm(b,()=>{const q=qtBy(b.dataset.i);if(!q)return;q.status='rejected';persist();render()}),

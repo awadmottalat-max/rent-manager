@@ -185,6 +185,6 @@ function exportAllData(){
   const pl=Object.fromEntries(MT_PAYER),kl=Object.fromEntries(MT_KIND),pn=id=>P()[id]?.name||'';
   add('الصيانة والنظافة',['رقم','المشروع','الوحدة','النوع','التصنيف','الحالة','يتحمّل','التكلفة','المسدد','المتبقي على المستأجر','تاريخ الإنشاء','الاستحقاق','الإنجاز','ملاحظات'],MT().map(x=>[x.no,pn(x.pid),x.unit,kl[x.kind]||x.kind||'',x.cat||'',MT_STL[x.status]||x.status||'',pl[x.payer]||x.payer||'',N(mtCost(x)),N(mtPaid(x)),N(mtRem(x)),x.created||'',x.due||'',x.done||'',(x.notes||[]).map?.(n=>n.t||n.text||n).join(' | ')||'']),[8,22,12,10,18,14,12,12,12,16,14,14,14,30]);
   add('الرسوم والخدمات',['رقم','المشروع','الوحدة','النوع','السنة','على','الاسم','المبلغ قبل الضريبة','الإجمالي','المسدد','المتبقي','الاستحقاق','الجهة'],SV().map(x=>[x.no,pn(x.pid),x.unit,x.type||'',x.year||'',x.party==='tenant'?'المستأجر':'المالك',x.name||'',N(x.base),N(x.total),N(svPaid(x)),N(svRem(x)),x.due||'',x.payee||'']),[8,22,12,14,8,10,26,14,12,12,12,14,16]);
-  saveWb('kathib-all-data-'+D(TODAY)+'.xlsx',wb);
+  saveWb(fname('كثيب - كل البيانات',D(TODAY))+'.xlsx',wb);
 }
 Object.assign(act,{expAll:exportAllData});

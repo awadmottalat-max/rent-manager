@@ -101,6 +101,6 @@ function deskReceipt(id){
   if(!x.rno&&!(S.cl&&S.cl.ro)){x.rno=nextRno();persist()}
   const pr=(P()[x.pid]||{}).name||'',pu=x.purpose||'',forTxt='سداد '+(pu==='إيجار'?'إيجار':pu)+' شقة '+x.unit+' مشروع '+pr;
   const from=x.name||(x.who==='owner'?'المالك':'المستأجر');
-  return rcvDoc({date:x.date,amount:x.amt,rno:x.rno,method:DK_ML[x.method]||''},from,forTxt,esc(DK_ML[x.method]||'')+(x.note?' — '+esc(x.note):''),x.pid);
+  return rcvDoc({date:x.date,amount:x.amt,rno:x.rno,method:DK_ML[x.method]||''},from,forTxt,esc(DK_ML[x.method]||'')+(x.note?' — '+esc(x.note):''),x.pid,x.unit);
 }
 Object.assign(act,{dkRc:b=>{const i=b.dataset.i;rcChoose(()=>deskReceipt(i))}});
