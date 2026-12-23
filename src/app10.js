@@ -171,6 +171,7 @@ function svPayForm(id){
   const x=svById(id);if(!x)return;
   formDlg({title:'تسجيل سداد — '+svLab(x)+' '+x.year+' وحدة '+x.unit,save:'تسجيل',vals:{date:iso(TODAY),amount:svRem(x)||'',by:'owner',via:'direct',method:'حوالة'},fields:[{k:'date',l:'تاريخ السداد',t:'date'},{k:'via',l:'جهة السداد',t:'select',opts:[['direct','مستلم لدى كثيب (تحليل / شبكة / حوالة لكثيب)'],['union','حُوِّل لحساب اتحاد الملاك — لم يُستلم بعد']]},{k:'by',l:'سُدِّد بواسطة (يُحتسب على المالك)',t:'select',opts:[['owner','المالك'],['tenant','المستأجر نيابةً عن المالك']]},{k:'amount',l:'المبلغ (شامل الضريبة)',t:'number'},{k:'method',l:'نوع السداد',t:'select',opts:[['حوالة','حوالة'],['خصم من التحليل','حوالة — خصم من التحليل المالي'],['نقدًا','نقدًا'],['شبكة','شبكة'],['شيك','شيك']]},SAPF,{k:'note',l:'ملاحظة / رقم الحوالة',full:1},attF()],
     onSave:o=>{const a=+o.amount;if(!(a>0))return 'أدخل مبلغًا صحيحًا';if(!o.date)return 'أدخل تاريخ السداد';if(a>svRem(x)+0.005)return 'المبلغ أكبر من المتبقي ('+fm(svRem(x))+')';
+      {const q=lessAsk(o,a,svRem(x));if(q)return q}
       if(o.method==='خصم من التحليل'){o.via='direct';o.by='owner'}
       if((apprMode('svc_pay')||attReq())&&o.method!=='خصم من التحليل'){if(!(o.files||[]).length)return 'المرفقات إلزامية (إيصال السداد)'}
       if(apprMode('svc_pay')){apSubmit('svc_pay',x.pid,'سداد '+svLab(x)+' '+x.year+' — وحدة '+x.unit,a,{id:x.id,pay:{id:'q'+uid(),date:o.date,amount:a,note:o.note,method:o.method,sap:o.sap||'',by:o.by,...(o.via==='union'?{via:'union',conf:false}:{})}},o.files);return}

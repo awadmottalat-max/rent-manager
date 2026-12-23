@@ -344,7 +344,9 @@ function contractDoc(x){return leaseDoc(x)}
 /* ---------- نموذج عام ---------- */
 const UT=['شقة','استديو شقة','فيلا','معرض'];
 function unitTypes(){const x=new Set(UT);for(const p of Object.values(P()))for(const u of p.units||[]){const t=String(u.type||'').trim();if(t)x.add(t)}return[...x]}
-function formDlg({title,fields,vals={},save,onSave}){
+const PCF={k:null,t:''};
+const lessAsk=(o,a,due)=>(due>0&&a<due-0.005&&!o._ok)?{ask:'المبلغ المُدخل <b>'+fm(a)+'</b> أقل من المطلوب <b>'+fm(due)+'</b> — سيبقى <b>'+fm(Math.round((due-a)*100)/100)+'</b> مستحقًا. هل المبلغ صحيح؟'}:null;
+function formDlg({title,fields,vals={},save,onSave}){PCF.k=null;
   const RQ=new Set();{const src=String(onSave||'');for(const m of src.matchAll(/!o\.(\w+)\)\s*return/g))RQ.add(m[1]);for(const m of src.matchAll(/!\(o\.(\w+)\|\|\[\]\)\.length\)\s*return/g))RQ.add(m[1]);for(const m of src.matchAll(/!\(\+?o\.(\w+)>0\)\)\s*return/g))RQ.add(m[1])}
   const fl=f=>{const v=vals[f.k]??f.def??'';let el;
     if(f.t==='utype'||f.t==='osel'){const L=f.t==='osel'?f.list:unitTypes(),own=L.includes(v);el=`<select data-ts="${f.k}">${f.t==='osel'?'':`<option value=""${!v?' selected':''}>— غير محدد —</option>`}${L.map(t=>`<option value="${esc(t)}"${t===v?' selected':''}>${esc(t)}</option>`).join('')}<option value="__o"${v&&!own?' selected':''}>${f.t==='osel'?'أخرى (اكتب يدويًا)':'أخرى (اكتب المسمى)'}</option></select><input id="ff_${f.k}" value="${esc(v)}" placeholder="${f.t==='osel'?'اكتب التصنيف يدويًا':'اكتب المسمى الجديد'}" style="margin-top:6px;${v&&!own?'':'display:none'}">`;return `<label>${f.l}${el}</label>`}
@@ -362,7 +364,9 @@ function formDlg({title,fields,vals={},save,onSave}){
   $('#frm').querySelectorAll('select[data-ts]').forEach(sel=>sel.onchange=()=>{const i=document.getElementById('ff_'+sel.dataset.ts);if(sel.value==='__o'){i.style.display='';i.value='';i.focus()}else{i.style.display='none';i.value=sel.value}});
   $('#fsave').onclick=()=>{const o={};for(const f of fields){if(f.t==='info')continue;o[f.k]=f.t==='files'?attGet('ff_'+f.k):document.getElementById('ff_'+f.k).value.trim()}
     document.querySelectorAll('#frm .bad').forEach(e=>e.classList.remove('bad'));
-    const err=onSave(o);if(err){toast(err);const m=fields.find(f=>f.l&&err.includes(f.l.replace(/[ *].*$/,'').slice(0,6)));const el=document.getElementById('ff_'+(m?.k||(fields.find(f=>f.l)||fields[0]).k));if(el){(el.type==='hidden'?el.closest('.dtf'):el).classList.add('bad');(el.closest('.dtf')?.querySelector('.dtd')||el).focus()}}else{attCommit();$('#frm').close()}};
+    if(PCF.k!==null&&PCF.k===o.amount)o._ok=true;
+    const err=onSave(o);if(err&&err.ask){const bx=$('#frm');let n=bx.querySelector('.pcf');if(!n){n=document.createElement('div');n.className='pcf';bx.querySelector('.ft').before(n)}n.innerHTML=err.ask;PCF.k=o.amount;PCF.t=$('#fsave').textContent;$('#fsave').textContent='نعم، سجّل';const am=document.getElementById('ff_amount');if(am)am.addEventListener('input',()=>{PCF.k=null;n.remove();$('#fsave').textContent=PCF.t},{once:true});return}
+    if(err){toast(err);const m=fields.find(f=>f.l&&err.includes(f.l.replace(/[ *].*$/,'').slice(0,6)));const el=document.getElementById('ff_'+(m?.k||(fields.find(f=>f.l)||fields[0]).k));if(el){(el.type==='hidden'?el.closest('.dtf'):el).classList.add('bad');(el.closest('.dtf')?.querySelector('.dtd')||el).focus()}}else{attCommit();$('#frm').close()}};
   $('#frm').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('#fsave')?.click()}};
   if(!$('#frm').open)$('#frm').showModal();
   setTimeout(()=>{const f=$('#frm .fg input:not([type=hidden]):not(.dtd):not(.dty),#frm .fg select:not(.dtm)');if(f&&!f.value)f.focus()},60);
@@ -387,6 +391,7 @@ function payForm(pid,cid,amount,instNo){
       {...attF(),l:attReq()?'المرفقات (إلزامية: إيصال الحوالة، صورة الشيك…)':'المرفقات (اختيارية للمدير)'}],
     onSave:o=>{const a=+o.amount;if(!(a>0))return 'أدخل مبلغًا صحيحًا';if(!o.date)return 'أدخل تاريخ التحصيل';
       if(o.from&&o.to&&o.to<o.from)return 'نهاية فترة الاستحقاق قبل بدايتها';
+      {const kk=o.inst===''||o.inst==null?null:+o.inst,it=kk!=null?I[kk]:null;const q=it&&it.status!=='paid'?lessAsk(o,a,it.status==='partial'?it.due:it.amount):null;if(q)return q}
       if(attReq()&&!(o.files||[]).length)return 'المرفقات إلزامية: أرفق إيصال الحوالة أو صورة الشيك';
       if(apprMode('rent_pay')){if(!(o.files||[]).length)return 'المرفقات إلزامية: أرفق إيصال الحوالة أو صورة الشيك';
         const k0=o.inst===''||o.inst==null?null:+o.inst;

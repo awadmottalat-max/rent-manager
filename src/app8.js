@@ -23,6 +23,7 @@ function feePayForm(amount){
   formDlg({title:'تسجيل سداد رسوم الإدارة — '+esc(x.c.unit)+' / '+esc(x.c.tenant),save:'تسجيل',vals:{date:iso(TODAY),amount:amount??'',method:'حوالة'},
     fields:[...(x.f.ls.total>0?[{k:'item',l:'البند',t:'select',opts:[['mg','رسوم إدارة الأملاك'],['ls','رسوم عقد الإيجار']],full:1}]:[]),{k:'date',l:'تاريخ السداد',t:'date'},{k:'amount',l:'المبلغ',t:'number'},{k:'method',l:'نوع السداد',t:'select',opts:[['حوالة','حوالة'],['خصم من التحليل','حوالة — خصم من التحليل المالي'],['نقدًا','نقدًا'],['شبكة','شبكة'],['شيك','شيك']]},SAPF,{k:'note',l:'ملاحظة / رقم الحوالة'},attF()],
     onSave:o=>{const a=+o.amount;if(!(a>0))return 'أدخل مبلغًا صحيحًا';if(!o.date)return 'أدخل تاريخ السداد';
+      {const q=lessAsk(o,a,remOf(o.item==='ls'?'ls':'mg'));if(q)return q}
       if((apprMode('fee_pay')||attReq())&&o.method!=='خصم من التحليل'){if(!(o.files||[]).length)return 'المرفقات إلزامية: أرفق إيصال الحوالة أو صورة الشيك'}
       if(apprMode('fee_pay')){
         apSubmit('fee_pay',pid,'سداد رسوم عقد خارجي — وحدة '+x.c.unit+' / '+x.c.tenant,a,{pid,cid,k:o.item==='ls'?'cfeePays':'feePays',pay:{id:'f'+uid(),date:o.date,amount:a,method:o.method,note:o.note,sap:o.sap||''}},o.files);return}
