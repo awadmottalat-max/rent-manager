@@ -260,3 +260,7 @@ html[data-theme="dark"] .tw thead{filter:none}
 .bellp .bf{margin:0 10px 10px;align-self:stretch}
 .bellp .empty{text-align:center;padding:16px;opacity:.7;margin:0}
 .topbar #bell{margin-inline-start:auto;margin-inline-end:-6px}
+
+.bellp .bl h4{margin:4px 2px 0;font-size:12px;opacity:.7}
+.bellp .bc.rt{border-color:#d9a441;background:#fff8e6}
+.bellp .bc .rn{font-size:12px;color:#8a5a00;font-style:normal}

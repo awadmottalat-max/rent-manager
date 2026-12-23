@@ -34,7 +34,8 @@ const appHas=(A,kind,r)=>{if(!A||A.kinds===null)return true;if(!A.kinds.includes
   if(kind==='svc_pay'&&r&&(A.k==='wat'||A.k==='svc')){let w=false;try{const x=svById(r.payload&&r.payload.id);w=!!x&&svDom(x)==='wat'}catch{}return A.k==='wat'?w:!w}return true};
 const appKindOk=(kind,r)=>appHas(curApp(),kind,r);
 const appPend=k=>{try{const A=appBy(k);if(A.kinds===null)return 0;return(typeof apPendingMe==='function'?apPendingMe():[]).filter(r=>appHas(A,r.kind,r)).length}catch{return 0}};
-const bellN=()=>{try{return typeof apPendingMe==='function'?apPendingMe().length:0}catch{return 0}};
+const bellRet=()=>{try{return typeof apMine==='function'?S.ap.list.filter(r=>apMine(r)&&r.status==='returned'):[]}catch{return[]}};
+const bellN=()=>{try{return(typeof apPendingMe==='function'?apPendingMe().length:0)+bellRet().length}catch{return 0}};
 const VLAB=Object.fromEntries(VIEWS);VLAB.svc='رسوم الخدمات';VLAB.wat='رسوم المياه';
 const VICO={hub:'layout-grid',mgmtrep:'chart-no-axes-combined',unit360:'door-open',cmpproj:'scale',profit:'gem',heat:'layout-grid',docexp:'calendar-clock',lock:'shield-check',risk:'triangle-alert',dash:'layout-dashboard',alerts:'bell-ring',avail:'key-round',contracts:'file-signature',ext:'building',ended:'file-x',due:'wallet',flow:'trending-up',renew:'refresh-cw',props:'building-2',owners:'crown',tenants:'users',agr:'handshake',fin:'chart-pie',maint:'wrench',quote:'file-text',pmplan:'calendar-clock',stk:'package',stkmv:'arrow-left-right',stkbuy:'shopping-cart',dueproj:'layers',ownstmt:'stamp',tscore:'badge-check',dq:'shield-check',mtkpi:'gauge',svc:'receipt',inv:'clipboard-list',rep:'chart-column',approvals:'badge-check',audit:'history',help:'circle-help',settings:'settings'};
 const luIco=(n,c)=>`<svg class="ic ${c||''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LU[n]||''}</svg>`;
@@ -181,21 +182,22 @@ function bellRender(){
   const b=document.getElementById('bell'),pn=document.getElementById('bellp');if(!b)return;
   const on=!!(S.cl&&S.cl.on&&typeof navOk==='function'&&navOk('approvals'));b.hidden=!on;if(!on){if(pn)pn.hidden=true;return}
   const n=bellN();b.className='bellb'+(n?' has':'')+(pn&&!pn.hidden?' open':'');
-  b.title=n?n+' طلب بانتظار قرارك':'لا موافقات معلّقة';
+  b.title=n?n+' إشعار بانتظارك':'لا إشعارات';
   b.innerHTML=luIco('bell-ring')+(n?`<i class="bd">${n>99?'99+':n}</i>`:'');
   if(pn&&!pn.hidden)bellPanel();
 }
 function bellPanel(){
   const pn=document.getElementById('bellp'),b=document.getElementById('bell');if(!pn||!b)return;
-  const L=apPendingMe(),pj=id=>(P()[id]||{}).name||'';
+  const L=apPendingMe(),RT=bellRet(),pj=id=>(P()[id]||{}).name||'';
+  const rcard=r=>{const lr=[...(r.log||[])].reverse().find(l=>l.act==='return');return `<div class="bc rt"><div class="bh"><b>${esc(AP_KIND[r.kind]||r.kind)}</b><span>#${esc(r.no)}</span></div><p>${esc(r.title||'')}</p><small>${esc(pj(r.project_id))}${lr?' · أرجعه '+esc(lr.name||''):''}</small>${lr&&lr.note?`<em class="rn">سبب الإرجاع: ${esc(lr.note)}</em>`:''}<div class="ba"><button class="btn sm p" data-a="apEdit" data-i="${esc(r.id)}">تعديل وإعادة إرسال</button><button class="btn sm" data-a="apOpen" data-i="${esc(r.id)}">عرض</button></div></div>`};
   const card=r=>{const fl=(r.files||[]).length;return `<div class="bc"><div class="bh"><b>${esc(AP_KIND[r.kind]||r.kind)}</b><span>#${esc(r.no)}</span></div><p>${esc(r.title||'')}</p><small>${esc(pj(r.project_id))}${r.project_id?' · ':''}${esc(r.created_name||'')}${r.amount?' · <strong>'+fm(+r.amount)+'</strong>':''}</small><div class="ba"><button class="btn sm p" data-a="apOk" data-i="${esc(r.id)}"${fl?'':' disabled title="لا يُعتمد بلا مرفقات"'}>اعتماد</button><button class="btn sm dng" data-a="apNo" data-i="${esc(r.id)}">رفض</button><button class="btn sm" data-a="apRet" data-i="${esc(r.id)}">إرجاع</button><button class="btn sm" data-a="apOpen" data-i="${esc(r.id)}">عرض</button></div>${fl?'':'<em>لا مرفقات — أرجعه لمقدّمه</em>'}</div>`};
-  pn.innerHTML=`<div class="bt"><b>الموافقات</b><span>${L.length?L.length+' بانتظار قرارك':'لا شيء معلّق'}</span></div><div class="bl">${L.length?L.map(card).join(''):'<p class="empty">لا توجد طلبات بانتظارك الآن.</p>'}</div><button class="btn sm bf" data-a="go" data-v="approvals">كل الموافقات ←</button>`;
+  pn.innerHTML=`<div class="bt"><b>الإشعارات</b><span>${L.length+RT.length?(L.length?L.length+' بانتظار قرارك':'')+(L.length&&RT.length?' · ':'')+(RT.length?RT.length+' مُرجَع إليك':''):'لا شيء معلّق'}</span></div><div class="bl">${RT.length?'<h4>مُرجَعة إليك للتعديل</h4>'+RT.map(rcard).join(''):''}${L.length?(RT.length?'<h4>بانتظار قرارك</h4>':'')+L.map(card).join(''):''}${L.length||RT.length?'':'<p class="empty">لا توجد إشعارات الآن.</p>'}</div><button class="btn sm bf" data-a="go" data-v="approvals">كل الموافقات ←</button>`;
   const r=b.getBoundingClientRect(),w=Math.min(400,innerWidth-16);pn.style.width=w+'px';pn.style.top=(r.bottom+8)+'px';pn.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left-12))+'px';
 }
 document.addEventListener('click',e=>{
   const b=document.getElementById('bell'),pn=document.getElementById('bellp');if(!b||!pn)return;
-  if(e.target.closest('#bell')){e.stopPropagation();const L=apPendingMe();
-    if(L.length===1){pn.hidden=true;apDlg(L[0].id);bellRender();return}
+  if(e.target.closest('#bell')){e.stopPropagation();const L=apPendingMe(),RT=bellRet();
+    if(L.length+RT.length===1){pn.hidden=true;apDlg((L[0]||RT[0]).id);bellRender();return}
     pn.hidden=!pn.hidden;bellRender();if(!pn.hidden)bellPanel();return}
   if(pn.hidden)return;
   if(e.target.closest('#bellp')){if(e.target.closest('[data-a]')){pn.hidden=true;bellRender()}return}
