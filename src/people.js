@@ -1,9 +1,9 @@
 /* بحث ذكي (تطبيع عربي + كلمات متعددة بأي ترتيب) وملف الشخص (مالك/مستأجر عبر كل المشاريع) */
 'use strict';
 const nzs=s=>String(s==null?'':s).toLowerCase().replace(/[ً-ٟـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s+/g,' ').trim();
-/* البحث: الفاصل (، , ؛ ; | + / أو سطر جديد) يفصل بين اسمين أو أكثر فتظهر نتائج أيٍّ منها؛ والكلمات داخل الاسم الواحد تُطابَق كلها بأي ترتيب */
-const SPLIT_Q=/[،,؛;|+\/\n\r]+/;
-const smartHit=(h,q)=>{const raw=String(q==null?'':q);const hay=nzs(h);const segs=raw.split(SPLIT_Q).map(nzs).filter(Boolean);if(!segs.length)return true;return segs.some(t=>t.split(' ').every(w=>hay.includes(w)))};
+/* البحث: المسافة (أو ، , ؛ ; | + /) تفصل بين الكلمات/الأسماء، وتظهر نتائج أيٍّ منها (أيّ كلمة تطابق) */
+const SPLIT_Q=/[\s،,؛;|+\/]+/;
+const smartHit=(h,q)=>{const raw=String(q==null?'':q);const hay=nzs(h);const ws=raw.split(SPLIT_Q).map(nzs).filter(Boolean);if(!ws.length)return true;return ws.some(w=>hay.includes(w))};
 const hitQ=(q,...f)=>smartHit(f.join(' '),q);
 /* txt: كل الشاشات تستعمل txt(...).includes(q) فصارت بحثًا ذكيًا */
 window.txt=(...a)=>{const h=a.join(' ');return{includes:q=>smartHit(h,q),toString:()=>h.toLowerCase()}};
