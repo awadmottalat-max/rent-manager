@@ -58,7 +58,7 @@ Object.assign(act,{
   partyDel:b=>arm(b,()=>{S.db.parties[b.dataset.k]=PR(b.dataset.k).filter(r=>nm(r.name)!==b.dataset.n);persist();render()}),
   tenOpen:b=>tenantDlg(b.dataset.n)});
 const PF=()=>S.view==='owners'?S.ow:S.tn;
-document.addEventListener('input',e=>{if(e.target.id==='pt_u'){PF().u=e.target.value.trim();render()}});
+document.addEventListener('input',e=>{if(e.target.id==='pt_u'){PF().u=e.target.value;render()}});
 document.addEventListener('change',e=>{if(e.target.id==='pt_p'){PF().p=e.target.value;render()}});
 Object.assign(act,{ptReset:()=>{const F=PF();F.p='';F.u='';F.q='';render()}});
-document.addEventListener('input',e=>{if(e.target.id==='tq'){S.tn.q=e.target.value.trim();render()}});
+document.addEventListener('input',e=>{if(e.target.id==='tq'){S.tn.q=e.target.value;render()}});

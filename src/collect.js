@@ -77,7 +77,7 @@ ${L.length?T(cols,rws,{foot:S.pm.foot.concat(['']),footSpan:0}):'<div class="car
 }
 VF.coll=vColl;
 Object.assign(act,{coF:b=>{S.co.f=b.dataset.f;render()},coWa:b=>remindDlg(b.dataset.p,b.dataset.c)});
-document.addEventListener('input',e=>{if(e.target.id==='co_q'){S.co.q=e.target.value.trim();render()}});
+document.addEventListener('input',e=>{if(e.target.id==='co_q'){S.co.q=e.target.value;render()}});
 const coBadge=()=>{try{return coModel(rows()).all.filter(o=>o.pst==='broken'||o.pst==='today').length}catch{return 0}};
 
 /* ---------- مؤشرات الأداء ---------- */

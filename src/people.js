@@ -90,7 +90,7 @@ Object.assign(act,{
   personOpen:b=>{S.pe.sel=b.dataset.n;S.pe.q='';S.pe.r='';S.pe.p='';go('people');const m=document.getElementById('main');if(m)m.scrollTop=0},
   peSel:b=>{S.pe.sel=b.dataset.n;render();const m=document.getElementById('main');if(m)m.scrollTop=0},
   peClear:()=>{S.pe.sel='';render()},peMore:()=>{S.pe.lim+=120;render()}});
-document.addEventListener('input',e=>{if(e.target.id==='pe_q'){S.pe.q=e.target.value.trim();S.pe.sel='';S.pe.lim=120;render()}});
+document.addEventListener('input',e=>{if(e.target.id==='pe_q'){S.pe.q=e.target.value;S.pe.sel='';S.pe.lim=120;render()}});
 document.addEventListener('change',e=>{if(e.target.id==='pe_r'){S.pe.r=e.target.value;render()}});
 /* ----- شريط الأشخاص المطابقين أعلى قائمة العقود ----- */
 function peopleStrip(q){

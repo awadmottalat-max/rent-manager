@@ -36,7 +36,7 @@ function vTScore(all){
 <div class="kpis sm"><div class="kp static"><span>ملتزم</span><b>${c('good')}</b></div><div class="kp static"><span>يتأخر أحيانًا</span><b>${c('mid')}</b></div><div class="kp static"><span>متعثر</span><b class="${c('bad')?'l':''}">${c('bad')}</b></div><div class="kp static"><span>جديد</span><b>${c('new')}</b></div></div>
 ${rws.length?T(cols,rws):'<p class="empty">لا توجد نتائج.</p>'}`;
 }
-document.addEventListener('input',e=>{if(e.target.id==='ts_q'){S.ts.q=e.target.value.trim();render()}});
+document.addEventListener('input',e=>{if(e.target.id==='ts_q'){S.ts.q=e.target.value;render()}});
 
 /* ---- مراجعة جودة البيانات ---- */
 Object.assign(S,{dq:{p:''}});

@@ -78,7 +78,7 @@ Object.assign(act,{dpGo:b=>{const p=[b.dataset.p],w=b.dataset.w;
   if(w==='due'){Object.assign(S.due,{p,cs:'',mode:'exp',s:'late',from:'',to:'',m:'',g:'tenant',q:''})}
   else{const E=S[SV_DOM[w].pf];E.p=p;E.q='';E.vw='det'}
   go(w)}});
-document.addEventListener('input',e=>{if(e.target.id==='bk_q'){S.bk.q=e.target.value.trim();render()}});
+document.addEventListener('input',e=>{if(e.target.id==='bk_q'){S.bk.q=e.target.value;render()}});
 
 /* تصنيف العقود (سكني / تجاري) دفعة واحدة */
 function usgBulk(){

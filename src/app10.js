@@ -248,7 +248,7 @@ const svBadge=()=>SV().filter(svLate).length;
 Object.assign(act,{svPayConf:b=>{const x=svById(b.dataset.i);const q=x&&(x.pays||[]).find(z=>z.id===b.dataset.q);if(!q)return;q.conf=true;q.confDate=iso(TODAY);svLog(x,'تأكيد استلام دفعة الاتحاد: '+fm(q.amount));svRefresh();toast('تم تأكيد الاستلام')},svUniRecv:()=>svUniDlg(),svGrp:b=>{const E=S[SV_DOM[b.dataset.d].pf];E.g=E.g==='flat'?'':'flat';render()},svNew:b=>svForm(null,b&&b.dataset&&b.dataset.d),svIssue:b=>{const d=b&&b.dataset&&b.dataset.d;d==='wat'?watIssueDlg():svIssueDlg(d)},watSetup:()=>watSetupDlg(),svOpen:b=>{S._svBack=null;svDlg(b.dataset.i)},svEdit:b=>svForm(b.dataset.i),svPay:b=>svPayForm(b.dataset.i),svWa:b=>svWaForm(b.dataset.i),
   svPayDel:b=>arm(b,()=>{const x=svById(b.dataset.i);if(!x)return;x.pays=(x.pays||[]).filter(q=>q.id!==b.dataset.q);svLog(x,'حُذفت دفعة مسجلة');svRefresh()}),
   svDel:b=>arm(b,()=>{S.db.svc=SV().filter(x=>x.id!==b.dataset.i);$('#stm').close();persist();render();toast('تم حذف الرسم')})});
-document.addEventListener('input',e=>{if(e.target.id==='sv_q'||e.target.id==='wt_q'){S[e.target.id.slice(0,2)==='wt'?'wt':'sv'].q=e.target.value.trim();render()}});
+document.addEventListener('input',e=>{if(e.target.id==='sv_q'||e.target.id==='wt_q'){S[e.target.id.slice(0,2)==='wt'?'wt':'sv'].q=e.target.value;render()}});
 document.addEventListener('change',e=>{const m={sv_p:'p',sv_t:'t',sv_s:'s',sv_w:'w',sv_y:'y',sv_e:'e',wt_p:'p',wt_t:'t',wt_s:'s',wt_w:'w',wt_y:'y',wt_e:'e'}[e.target.id];if(m){S[e.target.id.slice(0,2)==='wt'?'wt':'sv'][m]=e.target.value;render()}});
 
 /* ===== Excel: وحدات + ملاك + مبالغ الرسوم (بدون ظهورها في الإيجارات) ===== */

@@ -162,7 +162,7 @@ ${dup.length||bad.length?`<p class="sub" style="color:var(--late)">متجاهَ�
     persist();render();toast('تم: '+nu+' وحدة جديدة، '+oc+' تحديث مالك، '+rn+' تعديل رقم، '+(ra+rn_?(rn_+' مالك جديد/'+ra+' تحديث جوال وهوية'):'')+(skip?'، '+skip+' تعارض مُتخطى':''))}});
 }
 Object.assign(act,{ivD:b=>ivDrill(b.dataset.p,b.dataset.m),ivGo:b=>{const m=b.dataset.m,p=b.dataset.p;$('#stm').close();if(p!=='*')S.iv.p=[p];S.iv.q='';if(m==='w'){S.iv.tab='own';S.iv.s=''}else{S.iv.tab='units';S.iv.s=({t:'',s:'sold',u:'unsold',r:'rented',f:'fee'})[m]||''}render()},ivImp:ivImport,ivClean:ivCleanDlg,ivTab:b=>{S.iv.tab=b.dataset.t;render()},ivOwner:b=>ivOwnerDlg(b.dataset.n)});
-document.addEventListener('input',e=>{if(e.target.id==='iv_q'){S.iv.q=e.target.value.trim();render()}});
+document.addEventListener('input',e=>{if(e.target.id==='iv_q'){S.iv.q=e.target.value;render()}});
 document.addEventListener('change',e=>{const m={iv_p:'p',iv_s:'s'}[e.target.id];if(m){S.iv[m]=e.target.value;render()}});
 
 /* ===== تصدير كل البيانات (Excel) — ورقة لكل قسم ===== */

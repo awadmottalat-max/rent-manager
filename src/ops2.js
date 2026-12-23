@@ -85,7 +85,7 @@ function vDocExp(){
 ${rws.length?T(cols,rws):'<p class="empty">لا توجد مستندات. اضغط «+ إضافة مستند».</p>'}`;
 }
 VF.docexp=vDocExp;
-document.addEventListener('input',e=>{if(e.target.id==='dx_q'){S.dx.q=e.target.value.trim();render()}});
+document.addEventListener('input',e=>{if(e.target.id==='dx_q'){S.dx.q=e.target.value;render()}});
 Object.assign(act,{dxAdd:()=>dxForm(),dxEdit:b=>dxForm(b.dataset.i),dxDel:b=>arm(b,()=>{S.db.docs=dxDocs().filter(d=>d.id!==b.dataset.i);persist();render()})});
 /* تنبيه عند فتح التطبيق (مرة يوميًا) */
 setTimeout(()=>{try{const n=dxAlertN();if(!n)return;const k='kth_dxn',t=iso(TODAY);if(localStorage.getItem(k)===t)return;localStorage.setItem(k,t);toast('⏰ '+n+' مستند منتهٍ أو يقترب انتهاؤه — راجع «تنبيه انتهاء المستندات»')}catch{}},6000);
@@ -118,4 +118,4 @@ function vRisk(all){
 ${rws.length?T(cols,rws):'<p class="empty">لا توجد نتائج.</p>'}`;
 }
 VF.risk=vRisk;
-document.addEventListener('input',e=>{if(e.target.id==='rk_q'){S.rk.q=e.target.value.trim();render()}});
+document.addEventListener('input',e=>{if(e.target.id==='rk_q'){S.rk.q=e.target.value;render()}});

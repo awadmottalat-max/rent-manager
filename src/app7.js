@@ -96,5 +96,5 @@ function remTplDlg(){
 }
 VF.alerts=vAlerts;
 Object.assign(act,{remind:b=>remindDlg(b.dataset.p,b.dataset.c),alSt:b=>{S.al.s=b.dataset.s;render()},remTpl:remTplDlg});
-document.addEventListener('input',e=>{if(e.target.id==='al_q'){S.al.q=e.target.value.trim();render()}});
+document.addEventListener('input',e=>{if(e.target.id==='al_q'){S.al.q=e.target.value;render()}});
 document.addEventListener('change',e=>{if(e.target.id==='al_p'){S.al.p=e.target.value;render()}});

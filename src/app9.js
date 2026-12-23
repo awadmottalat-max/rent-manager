@@ -172,7 +172,7 @@ Object.assign(act,{mtNew:()=>mtForm(),mtOpen:b=>mtDlg(b.dataset.i),mtEdit:b=>mtF
   mtNote:b=>{const x=mtById(b.dataset.i),el=document.getElementById('mt_note');if(!x||!el||!el.value.trim())return;mtLog(x,el.value.trim());mtRefresh()},
   mtPayDel:b=>arm(b,()=>{const x=mtById(b.dataset.i);if(!x)return;x.pays=(x.pays||[]).filter(q=>q.id!==b.dataset.q);mtLog(x,'حُذفت دفعة مسجلة');mtRefresh()}),
   mtDel:b=>arm(b,()=>{S.db.mreq=MT().filter(x=>x.id!==b.dataset.i);$('#stm').close();persist();render();toast('تم حذف الطلب')})});
-document.addEventListener('input',e=>{if(e.target.id==='mt_q'){S.mt.q=e.target.value.trim();render()}});
+document.addEventListener('input',e=>{if(e.target.id==='mt_q'){S.mt.q=e.target.value;render()}});
 document.addEventListener('change',e=>{if(e.target.id==='mt_df'||e.target.id==='mt_dt'){S.mt[e.target.id==='mt_df'?'df':'dt']=e.target.value;render();return}const m={mt_p:'p',mt_k:'k',mt_s:'s',mt_y:'y',mt_r:'r',mt_c:'c',mt_v:'v',mt_d:'d',mt_o:'o'}[e.target.id];if(m){S.mt[m]=e.target.value;render()}});
 
 /* تنظيف وحدات المشروع: وحدات بلا عقود في هذا المشروع (مثل وحدة أُضيفت بالخطأ ثم نُقل عقدها) */

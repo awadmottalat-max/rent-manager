@@ -72,7 +72,7 @@ ${list.length?T(cols,rws,{foot:S.pm.foot}):'<p class="empty">لا توجد عق�
 }
 VF.ext=vExt;
 Object.assign(act,{exM0:()=>{S.ex.m='';render()},feePay:b=>feePayForm(b.dataset.v!==''?+b.dataset.v:''),feeDel:b=>arm(b,()=>{const{pid,cid}=S.cur;mutate(pid,p=>{const c=p.contracts.find(c=>c.id===cid);c.feePays=(c.feePays||[]).filter(z=>z.id!==b.dataset.i);c.cfeePays=(c.cfeePays||[]).filter(z=>z.id!==b.dataset.i)});if(cur())fillDet()}),newExt:()=>contractForm(false,{kind:'ext',_new:1,pid:S.ex.p||undefined})});
-document.addEventListener('input',e=>{if(e.target.id==='ex_q'){S.ex.q=e.target.value.trim();render()}});
+document.addEventListener('input',e=>{if(e.target.id==='ex_q'){S.ex.q=e.target.value;render()}});
 document.addEventListener('change',e=>{const id=e.target.id,v=e.target.value;if(id==='ex_p'){S.ex.p=v;render()}else if(id==='ex_o'){S.ex.o=v;render()}else if(id==='ex_s'){S.ex.s=v;render()}else if(id==='ex_f'){S.ex.f=v;render()}else if(id==='ex_m'){S.ex.m=v;render()}});
 
 /* ===== تنبيهات رسوم الإدارة وتذكيرها ===== */

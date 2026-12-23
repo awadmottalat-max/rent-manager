@@ -261,5 +261,5 @@ ${o.ex?`<p class="warnbox" style="display:block">هذه الوحدة مصنّف�
   if(!$('#stm').open)$('#stm').showModal();
 }
 Object.assign(act,{feeOpen:b=>feeOpenDlg(b.dataset.k),feeTpl:()=>feeTplDlg(),feeImp:()=>feeImport(),feeMeth:()=>feeMethodsDlg()});
-document.addEventListener('input',e=>{if(e.target.id==='fe_q'){S.fe.q=e.target.value.trim();render()}});
+document.addEventListener('input',e=>{if(e.target.id==='fe_q'){S.fe.q=e.target.value;render()}});
 document.addEventListener('change',e=>{if(e.target.id==='fe_y'){S.fe.y=e.target.value;render()}});

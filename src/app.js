@@ -927,7 +927,7 @@ const act={
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!act[b.dataset.a])return;if(b.tagName==='TR'&&e.target.closest('button'))return;act[b.dataset.a](b)});
 document.addEventListener('input',e=>{
-  const id=e.target.id,v=e.target.value.trim();
+  const id=e.target.id,v=e.target.value;
   if(id==='fq'){S.f.q=v;render()}else if(id==='en_q'){S.en.q=v;render()}else if(id==='pu_q'){S.pr.uq=v;render()}else if(id==='due_q'){S.due.q=v;render()}else if(id==='fl_q'){S.flow.q=v;render()}else if(id==='av_q'){S.av.q=v;render()}else if(id==='rq'){S.ren.q=v;render()}
   else if(id==='oq'){S.ow.q=v;render()}else if(id==='pq'){S.pr.q=v;render()}
 });

@@ -231,7 +231,7 @@ function vProfit(){
 }
 VF.profit=vProfit;
 document.addEventListener('change',e=>{const m={pf_f:'from',pf_t:'to',pf_m:'mode',pf_s:'sort'}[e.target.id];if(m){S.pf[m]=e.target.value;render()}});
-document.addEventListener('input',e=>{if(e.target.id==='pf_q'){S.pf.q=e.target.value.trim();render();const i=document.getElementById('pf_q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}});
+document.addEventListener('input',e=>{if(e.target.id==='pf_q'){S.pf.q=e.target.value;render();const i=document.getElementById('pf_q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}});
 function pfDoc(){
   const L=pfData(),E=S.pf,T_=k=>r2(sum(L,u=>u[k])),sub='الفترة: '+E.from+' إلى '+E.to+' — '+(E.mode==='owner'?'لكل مالك':'لكل وحدة');
   return docHtml({title:'ربحية الوحدات والملاك',sub,land:true,body:pfHtml(L,true,pxOn('charts')),cover:pxOn('cover')?coverHtml({title:'ربحية الوحدات والملاك',sub,kpis:[{l:'المحصَّل',v:fm(T_('col'))},{l:'الاستقطاعات',v:fm(T_('ded'))},{l:'صافي التحاليل',v:fm(T_('net'))},{l:'صيانة على المالك',v:fm(T_('mc'))},{l:'الصافي النهائي',v:fm(r2(T_('net')-T_('mc')))},{l:E.mode==='owner'?'عدد الملاك':'عدد الوحدات',v:L.length}]}):''});
