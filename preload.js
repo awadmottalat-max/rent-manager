@@ -15,7 +15,7 @@ contextBridge.exposeInMainWorld('native',{
   openFile:f=>ipc.invoke('file:open',f),
   saveFile:(n,b)=>ipc.invoke('file:save',n,b),
   pdf:(n,f)=>ipc.invoke('print:pdf',n,f),reportSave:(h,s,n)=>ipc.invoke('report:save',h,s,n),reportDir:()=>ipc.invoke('report:dir'),
-  print:a5=>ipc.invoke('print:now',!!a5),
+  print:(a5,nm)=>ipc.invoke('print:now',!!a5,nm||''),
   show:p=>ipc.invoke('path:show',p),xlsxBuild:m=>ipc.invoke('xlsx:build',m),
   getIcon:()=>ipc.invoke('icon:get'),
   setIcon:b=>ipc.invoke('icon:set',b),

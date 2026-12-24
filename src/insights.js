@@ -139,4 +139,4 @@ ${D?osHtml(D,false):'<p class="empty">لا يوجد ملاك.</p>'}`;
 }
 document.addEventListener('change',e=>{if(e.target.id==='os_o'){S.os.o=e.target.value;render()}else if(e.target.id==='os_m'){S.os.m=e.target.value;render()}});
 Object.assign(VF,{ownstmt:vOwnStmt});
-Object.assign(act,{osPrint:()=>{const D=osData();auView('ow','','طباعة كشف حساب المالك «'+S.os.o+'» — '+S.os.m,false);docPv(docHtml({title:'كشف حساب المالك',sub:esc(S.os.o)+' — شهر '+S.os.m,body:osHtml(D,true),pid:D.pids[0]}),'كشف حساب المالك')}});
+Object.assign(act,{osPrint:()=>{const D=osData();auView('ow','','طباعة كشف حساب المالك «'+S.os.o+'» — '+S.os.m,false);docPv(docHtml({title:'كشف حساب المالك',sub:esc(S.os.o)+' — شهر '+S.os.m,body:osHtml(D,true),pid:D.pids[0]}),'كشف حساب المالك',fname('كشف حساب المالك',S.os.o,S.os.m)+'.pdf')}});

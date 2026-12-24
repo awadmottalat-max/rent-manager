@@ -51,7 +51,7 @@ ${f('ملاحظة (اختيارية، تظهر أسفل الجدول — مثل 
   g('qt_add').onclick=()=>{tb.insertAdjacentHTML('beforeend',itRow({desc:'',price:''},tb.children.length));calc();tb.lastElementChild.querySelector('.qi_d').focus()};
   g('qt_pid').onchange=()=>{dl();g('qt_unit').value='';fillName(false)};g('qt_unit').oninput=()=>fillName(true);g('qt_unit').onchange=()=>fillName(true);g('qt_to').onchange=()=>fillName(true);
   dl();calc();fillName(false);
-  g('qt_pv').onclick=async()=>{const o=collect();o.no=old?old.no:(await docNo('QT',o,true))+' (مبدئي)';docPv(qtDoc({...old,...o,status:old?old.status:'draft'}),'معاينة عرض السعر')};
+  g('qt_pv').onclick=async()=>{const o=collect();o.no=old?old.no:(await docNo('QT',o,true))+' (مبدئي)';docPv(qtDoc({...old,...o,status:old?old.status:'draft'}),'معاينة عرض السعر',fname('عرض سعر',o.name,funit(o.unit),o.no)+'.pdf')};
   g('qt_save').onclick=async()=>{const o=collect();if(!o.unit)return toast('أدخل رقم الوحدة');if(!o.name)return toast('أدخل اسم العميل');if(!o.items.length||!o.items.some(i=>i.price>0))return toast('أضف بندًا واحدًا على الأقل بسعر');if(o.items.some(i=>!i.desc))return toast('اكتب بيان كل بند');
     if(old){Object.assign(old,o,{id:old.id});if(old.status==='approved'||old.status==='accepted'){old.status='draft';old.apBy='';old.apDate=''}}
     else{o.id='q'+uid();o.no=await docNo('QT',o);o.status='draft';o.created=iso(TODAY);o.by=S.cl&&S.cl.email||'';Q_().unshift(o)}
@@ -75,7 +75,7 @@ VF.quote=vQuote;
 document.addEventListener('input',e=>{if(e.target.id==='qt_q'){S.qt.q=e.target.value;render()}});
 const qtBy=id=>Q_().find(x=>x.id===id);
 Object.assign(act,{qtNew:()=>qtForm(),qtEdit:b=>qtForm(b.dataset.i),
-  qtPrint:b=>{const q=qtBy(b.dataset.i);if(q)printArea(qtDoc(q),null)},qtPdf:b=>{const q=qtBy(b.dataset.i);if(q)printArea(qtDoc(q),fname('عرض سعر',q.no,q.name||q.to,funit(q.unit))+'.pdf')},
+  qtPrint:b=>{const q=qtBy(b.dataset.i);if(q)printArea(qtDoc(q),null,fname('عرض سعر',q.no,q.name||q.to,funit(q.unit)))},qtPdf:b=>{const q=qtBy(b.dataset.i);if(q)printArea(qtDoc(q),fname('عرض سعر',q.no,q.name||q.to,funit(q.unit))+'.pdf')},
   qtApprove:b=>{const q=qtBy(b.dataset.i);if(!q)return;q.status='approved';q.apBy=(S.cl&&S.cl.email)||'الإدارة';q.apDate=iso(TODAY);persist();render();toast('اعتُمد العرض داخليًا')},
   qtAccept:b=>{const q=qtBy(b.dataset.i);if(!q)return;q.status='accepted';q.acDate=iso(TODAY);persist();render();toast('سُجّلت موافقة العميل')},
   qtReject:b=>arm(b,()=>{const q=qtBy(b.dataset.i);if(!q)return;q.status='rejected';persist();render()}),

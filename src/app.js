@@ -108,11 +108,12 @@ function docHtml({title,sub,body,land,pid,co,cover}){
   const hs=(typeof pxHs==='function'?pxHs():'classic'),sg=(typeof pxOn==='function'&&pxOn('sign')&&!/class="(rcv|lease)/.test(body))?`<div class="sgb"><div><span>أعدّه</span><b>${esc((typeof rpWho==='function'&&rpWho())||'')}</b><i></i></div><div><span>راجعه</span><i></i></div><div><span>اعتمده</span><i></i></div><div class="stp"><span>الختم</span></div></div>`:'';
   return `<div class="doc hs-${hs} ${land?'land':''}"><div class="pframe" aria-hidden="true"></div>${cover||''}<div class="lh"><img src="assets/logo.svg" alt="كثيب"><div class="tt"><div class="co">${co||'شركة كثيب للتشغيل والصيانة'}</div><h1>${title}</h1>${sub&&!pid?`<p>${sub}</p>`:''}</div>${pid?`<img class="plogo" src="${esc(projLogo(pid))}" alt="">`:''}</div>${pid&&P()[pid]&&P()[pid].img?`<div class="pjband" style="background-image:url(${P()[pid].img})"></div>`:''}${body}${sg}<div class="pf"><i></i><span>كثيب — الإدارة عن كثب · ${dt}</span><i></i></div>${typeof rpPageStyle==='function'?rpPageStyle(rpRef(plain(title)),rpWho()):''}</div>`;
 }
-async function printArea(html,pdfName){
-  const done=()=>{document.body.classList.remove('pr');$('#printarea').innerHTML=''};
+async function printArea(html,pdfName,tName){
+  const t0=document.title,nm=String(pdfName||tName||'').replace(/\.pdf$/i,'');if(nm)document.title=nm;
+  const done=()=>{document.body.classList.remove('pr');$('#printarea').innerHTML='';document.title=t0};
   const pa=$('#printarea');pa.toggleAttribute('data-noi18n',/class="(rcv|lease)/.test(html));pa.innerHTML=html;document.body.classList.add('pr');if(window.i18nApply)i18nApply(pa);
   if(pdfName){try{const f=await native.pdf(pdfName,!/class="(rcv|lease)/.test(html));if(f)toast('تم الحفظ')}finally{done()}}
-  else if(html.includes('class="rcv"')){try{await native.print(true)}finally{done()}}
+  else if(html.includes('class="rcv"')){try{await native.print(true,nm)}finally{done()}}
   else{window.addEventListener('afterprint',done,{once:true});setTimeout(done,180000);await native.print(false)}
 }
 const safe=s=>String(s).replace(/[\\/:*?"<>|]/g,'_');
@@ -861,7 +862,7 @@ function docFor(k){
   else if(k==='proj'){const p=P()[S.pj];html=docHtml({title:'وحدات مشروع: '+esc(p.name),sub:esc(p.address||''),land:true,pid:S.pj,body:projUnits(S.pj,true)});title='وحدات مشروع';name=fname('وحدات مشروع',p.name)+'.pdf'}
   return html?{html,name,title}:null;
 }
-function printDoc(k,pdf){const d=docFor(k);if(d)printArea(d.html,pdf?d.name:null)}
+function printDoc(k,pdf){const d=docFor(k);if(d)printArea(d.html,pdf?d.name:null,d.name)}
 
 /* ---------- الأحداث ---------- */
 const act={
@@ -896,7 +897,7 @@ const act={
   addPay:b=>payForm(S.cur.pid,S.cur.cid,b.dataset.v),
   svRc:b=>{const i=b.dataset.i,q=b.dataset.q;rcChoose(()=>svReceipt(i,q))},feeRc:b=>{const pid=S.cur.pid,cid=S.cur.cid,id=b.dataset.i;rcChoose(()=>feeReceipt(pid,cid,id))},mtRc:b=>{const i=b.dataset.i,q=b.dataset.q;rcChoose(()=>mtReceipt(i,q))},
   rcOne:b=>{const pid=S.cur.pid,cid=S.cur.cid,id=b.dataset.i;rcChoose(()=>receiptDoc(pid,cid,id))},
-  rcPrint:()=>{const r=S.rc.gen?S.rc.gen():receiptDoc(S.rc.pid,S.rc.cid,S.rc.payId);$('#frm').close();if(r)printArea(r.html,null)},
+  rcPrint:()=>{const r=S.rc.gen?S.rc.gen():receiptDoc(S.rc.pid,S.rc.cid,S.rc.payId);$('#frm').close();if(r)printArea(r.html,null,r.name)},
   rcPdf:()=>{const r=S.rc.gen?S.rc.gen():receiptDoc(S.rc.pid,S.rc.cid,S.rc.payId);$('#frm').close();if(r)printArea(r.html,r.name)},
   delPay:b=>arm(b,()=>mutate(S.cur.pid,pr=>{const c=pr.contracts.find(c=>c.id===S.cur.cid);c.payments=c.payments.filter(p=>p.id!==b.dataset.i)})),
   newProj:()=>projForm(null),projOpen:b=>projDlg(b.dataset.p),editProj:()=>projForm(S.pj),

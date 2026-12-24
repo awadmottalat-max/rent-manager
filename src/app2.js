@@ -188,7 +188,7 @@ function anPrefill(){
   anPreview();
 }
 let _pva=null;
-function docPv(html,title,pdfName){_pvh=html;_pvn=pdfName||(safe(plain(title||'report'))+'.pdf');let d=document.getElementById('pvd');if(!d){d=document.createElement('dialog');d.id='pvd';document.body.appendChild(d)}
+function docPv(html,title,pdfName){_pvh=html;_pvn=pdfName||(safe(plain(title||'report').replace(/^معاينة\s+(ال)?/,''))+'.pdf');let d=document.getElementById('pvd');if(!d){d=document.createElement('dialog');d.id='pvd';document.body.appendChild(d)}
   d.innerHTML=`<div class="dh"><div><h2>${title}</h2><p>كما سيظهر في المطبوع — للمراجعة فقط</p></div><button class="x" data-a="pvClose" aria-label="إغلاق">✕</button></div><div class="db pvbody"><div class="pvpage">${html}</div></div><div class="ft"><button class="btn" data-a="pvClose">إغلاق المعاينة</button><button class="btn" data-a="pvPdf">حفظ PDF</button><button class="btn p" data-a="pvPrint">طباعة</button></div>`;if(!d.open)d.showModal();pvFit()}
 let _pvh=null,_pvn=null;
 function pvFit(){const d=document.getElementById('pvd'),pg=d&&d.querySelector('.pvpage'),bd=d&&d.querySelector('.pvbody');if(!pg||!bd)return;const l=!!pg.querySelector('.doc.land');pg.classList.toggle('land',l);pg.style.zoom='';const need=pg.scrollWidth,have=bd.clientWidth-36;if(need>have&&have>300)pg.style.zoom=Math.max(.5,have/need).toFixed(3)}
@@ -273,11 +273,11 @@ ${(a.bene||a.iban||a.bank||a.owner)?`<table class="an-bk"><tr><th>اسم الع�
 VF.agr=vAgr;VF.fin=vFin;
 Object.assign(act,{
   agrNew:()=>agrForm(null),agrEdit:b=>agrForm(b.dataset.i),agrDel:b=>arm(b,()=>{S.db.agreements=A_().filter(x=>x.id!==b.dataset.i);persist();render()}),
-  agrPrint:b=>printArea(agrDoc(A_().find(x=>x.id===b.dataset.i)),null),agrPdf:b=>{const a=A_().find(x=>x.id===b.dataset.i);printArea(agrDoc(a),fname('اتفاقية تأجير',a.unit,a.owner||a.tenant,a.no)+'.pdf')},
+  agrPrint:b=>{const a=A_().find(x=>x.id===b.dataset.i);printArea(agrDoc(a),null,fname('اتفاقية تأجير',a.unit,a.owner||a.tenant,a.no))},agrPdf:b=>{const a=A_().find(x=>x.id===b.dataset.i);printArea(agrDoc(a),fname('اتفاقية تأجير',a.unit,a.owner||a.tenant,a.no)+'.pdf')},
   agrRowAdd:()=>{const tb=document.querySelector('#ag_inst tbody');tb.insertAdjacentHTML('beforeend',agrInstRow({},tb.children.length,rv('ag_malloc')));agrPreview()},
   agrRowDel:b=>{b.closest('tr').remove();[...document.querySelectorAll('#ag_inst tr[data-ir]')].forEach((tr,i)=>tr.firstElementChild.textContent=i+1);agrPreview()},agrGen,
   finNew:()=>anForm(null),finEdit:b=>anForm(b.dataset.i),finDel:b=>arm(b,()=>{S.db.analyses=N_().filter(x=>x.id!==b.dataset.i);persist();render()}),
-  finPrint:b=>printArea(anDoc(N_().find(x=>x.id===b.dataset.i)),null),finPdf:b=>{const a=N_().find(x=>x.id===b.dataset.i);printArea(anDoc(a),fname('تحليل مالي',a.unit?funit(a.unit):'',a.owner)+'.pdf')},
+  finPrint:b=>{const a=N_().find(x=>x.id===b.dataset.i);printArea(anDoc(a),null,fname('تحليل مالي',a.unit?funit(a.unit):'',a.owner))},finPdf:b=>{const a=N_().find(x=>x.id===b.dataset.i);printArea(anDoc(a),fname('تحليل مالي',a.unit?funit(a.unit):'',a.owner)+'.pdf')},
   finFromAgr:b=>{const a=A_().find(x=>x.id===b.dataset.i);go('fin');anForm(null,{pid:a.pid,cid:a.cid,aid:a.id,unit:a.unit,owner:a.owner,tenant:a.tenant,annualRent:a.annualRent,mgmt:{...a.mgmt,base:'annual'}})}
 });
 document.addEventListener('input',e=>{
@@ -298,4 +298,4 @@ document.addEventListener('change',e=>{
 });
 if(typeof printDoc==='function'){/* قائمة الطباعة العامة تستخدم S.pm المعدّ في كل عرض */}
 
-Object.assign(act,{pvClose:()=>{const d=document.getElementById('pvd');if(d&&d.open)d.close()},pvPdf:()=>{if(_pvh)printArea(_pvh,_pvn)},pvPrint:()=>{if(_pvh)printArea(_pvh,null);else if(_pva)printArea(anDoc(_pva),null)}});
+Object.assign(act,{pvClose:()=>{const d=document.getElementById('pvd');if(d&&d.open)d.close()},pvPdf:()=>{if(_pvh)printArea(_pvh,_pvn)},pvPrint:()=>{if(_pvh)printArea(_pvh,null,_pvn);else if(_pva)printArea(anDoc(_pva),null,fname('تحليل مالي',_pva.unit?funit(_pva.unit):'',_pva.owner)+'.pdf')}});

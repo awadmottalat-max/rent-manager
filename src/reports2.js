@@ -287,7 +287,7 @@ function rpAuto(v){
   let b=v.querySelector('.bar');if(!b){b=document.createElement('div');b.className='bar';const h=v.querySelector('p.sub')||v.querySelector('h1');h?h.after(b):v.prepend(b)}
   b.insertAdjacentHTML('beforeend',pbtn('list'));
 }
-Object.assign(act,{rpPv:b=>{const k=b.dataset.k;docPv(RPR[k][1](),RPR[k][0],rpName(k)+'.pdf')},rpPrint:b=>printArea(RPR[b.dataset.k][1](),null),rpPdf:b=>{const k=b.dataset.k;printArea(RPR[k][1](),rpName(k)+'.pdf')},rpXlsx:b=>rpXlsx(b.dataset.k),rpCsv:b=>rpCsv(b.dataset.k)});
+Object.assign(act,{rpPv:b=>{const k=b.dataset.k;docPv(RPR[k][1](),RPR[k][0],rpName(k)+'.pdf')},rpPrint:b=>printArea(RPR[b.dataset.k][1](),null,rpName(b.dataset.k)),rpPdf:b=>{const k=b.dataset.k;printArea(RPR[k][1](),rpName(k)+'.pdf')},rpXlsx:b=>rpXlsx(b.dataset.k),rpCsv:b=>rpCsv(b.dataset.k)});
 
 /* ================= رسوم بيانية للتقارير القائمة ================= */
 const byP=(L,f,g)=>{const M=new Map();for(const x of L){const k=g(x);M.set(k,(M.get(k)||0)+f(x))}return[...M].sort((a,b)=>b[1]-a[1])};

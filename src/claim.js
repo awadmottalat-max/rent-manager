@@ -84,5 +84,5 @@ function claimLog(){
 }
 const clmById=id=>(S.db.claims||[]).find(x=>x.id===id);
 Object.assign(act,{claimWa:()=>claimWa(),claimLog,clmWa:b=>{const z=clmById(b.dataset.i);if(z)claimWa(z)},
-  clmPrint:b=>{const z=clmById(b.dataset.i);if(z)printArea(claimDoc(z).html,null)},clmPdf:b=>{const z=clmById(b.dataset.i);if(z){const r=claimDoc(z);printArea(r.html,r.name)}},
+  clmPrint:b=>{const z=clmById(b.dataset.i);if(z){const r=claimDoc(z);printArea(r.html,null,r.name)}},clmPdf:b=>{const z=clmById(b.dataset.i);if(z){const r=claimDoc(z);printArea(r.html,r.name)}},
   clmSt:b=>{const z=clmById(b.dataset.i);if(!z)return;z.status=b.dataset.s;persist();claimLog()}});

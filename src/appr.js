@@ -237,7 +237,7 @@ function apPos(r){
 function apDetail(r){
   const pl=r.payload||{};let h='';
   if(r.kind==='analysis'&&pl.obj){h=apAnalysis(pl.obj)}
-  else if(r.kind==='agreement'&&pl.obj){_agV=pl.obj;const L=apFlat(pl).filter(x=>AP_LB[x.k]||/[\u0600-\u06FF]/.test(x.k));h='<h3>تفاصيل الطلب</h3><div class="mtk">'+L.map(x=>`<div><small>${esc(AP_LB[x.k]||x.k)}</small><b>${esc(String(x.v))}</b></div>`).join('')+'</div><p><button class="btn p" data-a="apAgView" type="button">عرض الاتفاقية كاملة (صفحة)</button></p>'}
+  else if(r.kind==='agreement'&&pl.obj){_agV=pl.obj;_agN=apDocNm('اتفاقية تأجير',r);const L=apFlat(pl).filter(x=>AP_LB[x.k]||/[\u0600-\u06FF]/.test(x.k));h='<h3>تفاصيل الطلب</h3><div class="mtk">'+L.map(x=>`<div><small>${esc(AP_LB[x.k]||x.k)}</small><b>${esc(String(x.v))}</b></div>`).join('')+'</div><p><button class="btn p" data-a="apAgView" type="button">عرض الاتفاقية كاملة (صفحة)</button></p>'}
   else if(r.kind==='contract'&&pl.c){
     const c=pl.c,p=P()[pl.pid]||S.db.projects[pl.pid],pn=(p&&p.name)||pl.pname||'';
     let sch='';try{const t=calc({start:c.start,end:c.end,rent:c.rent,count:c.count,period:c.period,plan:c.plan||null},MODE(),TODAY);
@@ -248,10 +248,11 @@ function apDetail(r){
     const L=apFlat(pl);if(L.length)h='<h3>تفاصيل الطلب</h3><div class="mtk">'+L.filter(x=>AP_LB[x.k]||/[\u0600-\u06FF]/.test(x.k)).map(x=>`<div><small>${esc(AP_LB[x.k]||x.k)}</small><b>${esc(String(x.v))}</b></div>`).join('')+'</div>';
   }
   h=apPos(r)+h;
-  const rv_=apRcv(r);if(rv_){_rcV=rv_;h+='<p><button class="btn p" data-a="apRcView" type="button">عرض سند القبض (معاينة)</button></p>'}
+  const rv_=apRcv(r);if(rv_){_rcV=rv_;_rcN=apDocNm('سند قبض',r);h+='<p><button class="btn p" data-a="apRcView" type="button">عرض سند القبض (معاينة)</button></p>'}
   return h;
 }
-let _rcV=null;
+let _rcV=null,_rcN='',_agN='';
+const apDocNm=(lb,r)=>fname(lb,String(r.title||'').replace(/^[^—]*—\s*/,'').replace(/\s\/\s/g,' - '))+'.pdf';
 function apRcv(r){
   const pl=r.payload||{},py=pl.pay;if(!py||!['rent_pay','svc_pay','mt_pay','fee_pay','other_pay'].includes(r.kind))return null;
   try{let from='',pid=r.project_id||pl.pid||'';
@@ -293,4 +294,4 @@ apTab:b=>{S.ap.tab=b.dataset.t;render()},
 document.addEventListener('input',e=>{if(e.target.id==='ap_q'){S.ap.q=e.target.value;render()}});
 setInterval(()=>{apFetch().catch(()=>0)},20000);setTimeout(()=>apFetch().catch(()=>0),5000);
 
-Object.assign(act,{apRcView:()=>{if(_rcV)docPv(_rcV,'معاينة سند القبض');else toast('تعذّرت المعاينة')},apAgView:()=>{if(_agV)docPv(agrDoc(_agV),'معاينة الاتفاقية');else toast('تعذّرت المعاينة')},apAnView:()=>{if(_anView)anPreviewDlg(_anView);else toast('تعذّرت المعاينة')}});
+Object.assign(act,{apRcView:()=>{if(_rcV)docPv(_rcV,'معاينة سند القبض',_rcN);else toast('تعذّرت المعاينة')},apAgView:()=>{if(_agV)docPv(agrDoc(_agV),'معاينة الاتفاقية',_agN);else toast('تعذّرت المعاينة')},apAnView:()=>{if(_anView)anPreviewDlg(_anView);else toast('تعذّرت المعاينة')}});
