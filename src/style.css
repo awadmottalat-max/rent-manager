@@ -869,7 +869,7 @@ html[data-theme="dark"] .side img{filter:none}
 @media print{html[data-theme="dark"]{filter:none;background:#fff}html[data-theme="dark"] img,html[data-theme="dark"] .side,html[data-theme="dark"] .doc{filter:none}}
 #thm{margin-inline:6px;font-size:16px;line-height:1;padding:6px 10px}
 #thmenu{position:fixed;z-index:9999;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 36px #0e1a3a33;padding:6px;display:grid;gap:2px;min-width:190px}
-#thmenu[hidden]{display:none}
+#thmenu[hidden]{display:none!important}
 #thmenu button{border:0;background:none;text-align:start;padding:8px 12px;border-radius:8px;cursor:pointer;font:inherit;color:var(--ink)}
 #thmenu button:hover,#thmenu button.on{background:var(--soft)}
 

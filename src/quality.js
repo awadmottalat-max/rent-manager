@@ -83,11 +83,11 @@ function auView(k,pn,ref,once){if(once){if(auSeen.has(ref))return;auSeen.add(ref
 const TH_K='kth_theme',thGet=()=>{try{return localStorage.getItem(TH_K)||'auto'}catch(e){return'auto'}};
 function thApply(){const m=thGet(),dk=m==='dark'||(m==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=dk?'dark':'light'}
 function thSet(m){try{localStorage.setItem(TH_K,m)}catch(e){}thApply();thMenu(true)}
+if(!window._thClose){window._thClose=1;document.addEventListener('click',e=>{const mm=document.getElementById('thmenu');if(mm&&!mm.hidden&&!e.composedPath().some(n=>n&&n.id==='thmenu'||n&&n.id==='thm'))mm.hidden=true});document.addEventListener('keydown',e=>{if(e.key==='Escape'){const mm=document.getElementById('thmenu');if(mm)mm.hidden=true}})}
 function thMenu(rf){let b=document.getElementById('thm');const bar=document.querySelector('.topbar');if(!bar)return;
   if(!b){b=document.createElement('button');b.id='thm';b.className='btn sm';b.type='button';b.title='المظهر';b.setAttribute('aria-label','المظهر');b.textContent='◐';bar.insertBefore(b,document.getElementById('lg')||null);
     const m=document.createElement('div');m.id='thmenu';m.hidden=true;document.body.appendChild(m);
     b.onclick=e=>{e.stopPropagation();const r=b.getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.insetInlineStart=Math.max(8,r.left)+'px';m.hidden=!m.hidden;thMenu(true)};
-    document.addEventListener('click',e=>{if(!e.target.closest('#thmenu'))m.hidden=true});
     m.addEventListener('click',e=>{const o=e.target.closest('[data-th]'),k=e.target.closest('[data-sk]'),d=e.target.closest('[data-dn]');if(o){thSet(o.dataset.th);m.hidden=true}else if(k){skSet(k.dataset.sk);thMenu(true)}else if(d){dnSet(d.dataset.dn);thMenu(true)}})}
   const m=document.getElementById('thmenu'),cur=thGet();
   const sk=window.skGet?skGet():'navy',dn=window.dnGet?dnGet():'cozy',B=(a,k,l,c)=>`<button data-${a}="${k}"${c===k?' class="on"':''}>${l}${c===k?' ✓':''}</button>`;
