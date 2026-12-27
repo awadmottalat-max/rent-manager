@@ -20,7 +20,8 @@ const svSame=(x,o)=>x.pid===o.pid&&normU(x.unit)===normU(o.unit)&&x.type===o.typ
 const svVat=()=>+S.db.settings.vat||0;
 const svTot=b=>r2((+b||0)*(1+svVat()/100));
 const svPaid=x=>r2((x.pays||[]).reduce((a,p)=>a+(+p.amount||0),0));
-const svRem=x=>Math.max(0,r2((+x.total||0)-svPaid(x)));
+const svAdj=x=>r2((x.adj||[]).reduce((a,p)=>a+(+p.amount||0),0));
+const svRem=x=>Math.max(0,r2((+x.total||0)-svPaid(x)-svAdj(x)));
 const svUnion=x=>r2((x.pays||[]).filter(p=>p.via==='union'&&!p.conf).reduce((a,p)=>a+(+p.amount||0),0));
 const svRecv=x=>Math.max(0,r2(svPaid(x)-svUnion(x)));
 const svLate=x=>svRem(x)>0.005&&x.due&&pd(x.due)<TODAY;

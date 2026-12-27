@@ -108,26 +108,32 @@ function tabSv(all,dom){
   const list=SV().filter(x=>svIn(x,DN)&&MS(D.p,x.pid)&&MS(D.ss,stt(x))&&(!D.q||hitQ(D.q,svOwnerOf(x),x.unit,p(x.pid))));
   const tot=sum(list,x=>+x.total||0),pd_=sum(list,svPaid),rem=sum(list,svRem);
   const R=svRepRows(list,dom),wat=dom==='wt',items=new Set(R.map(r=>r.item)).size>1;
-  const cols=[{h:'المشروع',k:'t'},{h:'المالك',k:'t'},{h:'الوحدة',k:'t'}].concat(items?[{h:'البند',k:'t'}]:[]).concat(wat?[{h:'تاريخ استلام الوحدة',k:'d'}]:[]).concat([{h:'تاريخ الاستحقاق',k:'d'},{h:'المبلغ المستحق',k:'n'},{h:'المبلغ المسدد',k:'n'},{h:'المبلغ المتبقي',k:'n'},{h:'الحالة',k:'t'}]);
-  const rows=R.map(r=>({cls:r.st==='late'?'late':'',cells:[esc(r.pj),esc(r.owner)||'—',esc(r.unit)].concat(items?[esc(r.item)]:[]).concat(wat?[r.hand?'<bdi>'+esc(r.hand)+'</bdi>':'—']:[]).concat([r.due?'<bdi>'+esc(r.due)+'</bdi>':'—',fm(r.tot),fm(r.paid),fm(r.rem),r.stl])}));
+  if(D.so==='asc'||D.so==='desc')R.sort((a,b)=>D.so==='asc'?a.rem-b.rem||0:b.rem-a.rem||0);
+  const HA=R.some(r=>r.adj>0.005),CAN=!svRO(),sel=new Set(D.sel||[]);
+  const cols=[{h:'المشروع',k:'t'},{h:'المالك',k:'t'},{h:'الوحدة',k:'t'}].concat(items?[{h:'البند',k:'t'}]:[]).concat(wat?[{h:'تاريخ استلام الوحدة',k:'d'}]:[]).concat([{h:'تاريخ الاستحقاق',k:'d'},{h:'المبلغ المستحق',k:'n'},{h:'المبلغ المسدد',k:'n'}]).concat(HA?[{h:'تسوية / إعفاء',k:'n'}]:[]).concat([{h:'المبلغ المتبقي',k:'n'},{h:'الحالة',k:'t'}]);
+  const rows=R.map(r=>({cls:r.st==='late'?'late':'',cells:[esc(r.pj),esc(r.owner)||'—',esc(r.unit)].concat(items?[esc(r.item)]:[]).concat(wat?[r.hand?'<bdi>'+esc(r.hand)+'</bdi>':'—']:[]).concat([r.due?'<bdi>'+esc(r.due)+'</bdi>':'—',fm(r.tot),fm(r.paid)]).concat(HA?[r.adj>0.005?fm(r.adj):'—']:[]).concat([fm(r.rem),r.stl])}));
+  const scols=CAN?[{h:'تسوية',k:'ac'}].concat(cols):cols,srows=CAN?rows.map((w,i)=>({...w,cells:[R[i].rem>0.005?`<input type="checkbox" data-a="rpSel" data-i="${R[i].id}"${sel.has(R[i].id)?' checked':''} aria-label="تسوية">`:''].concat(w.cells)})):rows;
   const pjs=[...new Set(R.map(r=>r.pj))],sm_=(L,k)=>r2(L.reduce((a,r)=>a+(+r[k]||0),0)),lateRem=sm_(R.filter(r=>r.st==='late'),'rem'),CHS=[];
   if(R.length){CHS.push(chDonut('حالة التحصيل',[{l:'مسدد',v:r2(pd_),c:CH.green},{l:'متبقٍ (غير متأخر)',v:Math.max(0,r2(rem-lateRem)),c:CH.blue},{l:'متأخر',v:lateRem,c:CH.red}],{center:(tot>0.005?Math.round(1000*pd_/tot)/10:0)+'%',sub:'نسبة التحصيل',fmt:v=>fm(v)}));
     if(pjs.length>1)CHS.push(chBars('المستحق والمسدد والمتبقي حسب المشروع',pjs.map(n=>n.replace(/^.*?(\d+)$/,'$1')===n?n:n),[{n:'المستحق',v:pjs.map(n=>sm_(R.filter(r=>r.pj===n),'tot')),c:CH.navy},{n:'المسدد',v:pjs.map(n=>sm_(R.filter(r=>r.pj===n),'paid')),c:CH.green},{n:'المتبقي',v:pjs.map(n=>sm_(R.filter(r=>r.pj===n),'rem')),c:CH.red}]));
     else{const ow=new Map();R.forEach(r=>{if(r.rem>0.005)ow.set(r.owner||'— بلا اسم —',(ow.get(r.owner||'— بلا اسم —')||0)+r.rem)});const top=[...ow].sort((a,b)=>b[1]-a[1]).slice(0,8);if(top.length)CHS.push(chHBars('أعلى المتبقيات حسب المالك',top.map(([l,v])=>({l,v:r2(v),c:CH.red})),{fmt:v=>fm(v)}))}}
   S.pmCh=CHS;
   const KP=[{l:'عدد البنود',v:fm(list.length)},{l:'إجمالي المستحق',v:fm(tot)},{l:'إجمالي المسدد',v:fm(pd_)},{l:'إجمالي المتبقي',v:fm(rem)},{l:'نسبة التحصيل',v:(tot>0.005?Math.round(1000*pd_/tot)/10:0)+'%'}];
-  const lead=cols.length-4,foot=Array(cols.length).fill('');foot[0]='الإجمالي ('+list.length+' بند)';foot[lead]=fm(tot);foot[lead+1]=fm(pd_);foot[lead+2]=fm(rem);
+  const NT=HA?5:4,lead=cols.length-NT,foot=Array(cols.length).fill('');foot[0]='الإجمالي ('+list.length+' بند)';foot[lead]=fm(tot);foot[lead+1]=fm(pd_);if(HA)foot[lead+2]=fm(sum(list,svAdj));foot[lead+NT-2]=fm(rem);
   S.pm={title:'تقرير '+DL,sub:list.length+' بند'+(D.p?' — '+MSV(D.p).map(pname).join('، '):' — كل المشاريع'),cols,rows,foot,footSpan:0,noGrp:true,kpis:KP,xlFn:()=>svRepXl(dom,R,{title:'تقرير '+DL,sub:list.length+' بند'+(D.p?' — '+MSV(D.p).map(pname).join('، '):' — كل المشاريع')}),docFn:()=>svRepDoc(dom,R,{title:'تقرير '+DL,sub:list.length+' بند'+(D.p?' — '+MSV(D.p).map(pname).join('، '):' — كل المشاريع'),ch:CHS,kpis:KP})};
-  const sfoot=[ 'الإجمالي ('+list.length+' بند)',fm(tot),fm(pd_),fm(rem)];
+  const sfoot=['الإجمالي ('+list.length+' بند)',fm(tot),fm(pd_)].concat(HA?[fm(sum(list,svAdj))]:[]).concat([fm(rem)]);
+  const selN=R.filter(r=>sel.has(r.id)&&r.rem>0.005),selT=r2(selN.reduce((a,r)=>a+r.rem,0));
+  const adjBar=CAN?`<div class="bar adjbar"><select id="rp_so" aria-label="ترتيب"><option value=""${!D.so?' selected':''}>ترتيب: حسب تسلسل الوحدات</option><option value="asc"${D.so==='asc'?' selected':''}>المتبقي: من الأقل إلى الأعلى</option><option value="desc"${D.so==='desc'?' selected':''}>المتبقي: من الأعلى إلى الأقل</option></select><span class="adjt">حدّد المتبقي أقل من <input id="rp_th" type="number" min="0" step="0.01" value="${esc(D.th==null?10:D.th)}" style="width:80px"></span><button class="btn" data-a="rpSelLt">تحديد</button><button class="btn" data-a="rpSelAll">تحديد الكل</button><button class="btn" data-a="rpSelClr">مسح</button><button class="btn p" data-a="adjGo"${selN.length?'':' disabled'}>تسوية / إعفاء المحدد (${selN.length}${selN.length?' — '+fm(selT):''})</button><button class="btn" data-a="adjLog">سجل التسويات</button></div>`:`<div class="bar"><select id="rp_so"><option value=""${!D.so?' selected':''}>ترتيب: حسب تسلسل الوحدات</option><option value="asc"${D.so==='asc'?' selected':''}>المتبقي: من الأقل إلى الأعلى</option><option value="desc"${D.so==='desc'?' selected':''}>المتبقي: من الأعلى إلى الأقل</option></select></div>`;
   return `<div class="bar">${msel('rp.p',PL(),'كل المشاريع')}${msel('rp.ss',Object.entries(SL),'كل الحالات')}${pbtn('list')}</div>
+${adjBar}
 <div class="kpis sm"><div class="kp static"><span>البنود</span><b>${list.length}</b></div><div class="kp static"><span>الإجمالي</span><b>${fm(tot)}</b></div><div class="kp static"><span>المسدد</span><b>${fm(pd_)}</b></div><div class="kp static"><span>المتبقي</span><b class="l">${fm(rem)}</b></div></div>
-${rows.length?T(cols,rows,{foot:sfoot,footSpan:lead}):'<p class="empty">لا توجد بنود.</p>'}`;
+${rows.length?T(scols,srows,{foot:sfoot,footSpan:lead+(CAN?1:0)}):'<p class="empty">لا توجد بنود.</p>'}`;
 }
 VF.rep=function(all){
   const A=curApp(),D=S.rp;ALLR=all;if(!A.rep.includes(D.tab))D.tab=A.rep[0];
   const ownF=['ov','owner','tenant'].includes(D.tab),Q=String(D.q||'').trim();if(Q&&!ownF&&!['sv','wt','mt'].includes(D.tab))all=all.filter(x=>hitQ(Q,x.c.unit,x.c.owner,x.c.tenant,x.pn));
   const qbar=ownF?'':`<div class="bar rpq"><input type="search" id="rp_q" placeholder="بحث بالمالك أو الوحدة أو المستأجر… (افصل الأسماء بمسافة)" value="${esc(D.q||'')}"></div>`;
-  const body=qbar+D.tab==='ov'?nameBar()+tabOv(all):D.tab==='owner'?tabOwner(all):D.tab==='tenant'?tabTenant(all):D.tab==='mc'?tabMc(all):D.tab==='mt'?tabMt(all):D.tab==='sv'?tabSv(all,'sv'):D.tab==='wt'?tabSv(all,'wt'):tabTables(all);
+  const body=qbar+(D.tab==='ov'?nameBar()+tabOv(all):D.tab==='owner'?tabOwner(all):D.tab==='tenant'?tabTenant(all):D.tab==='mc'?tabMc(all):D.tab==='mt'?tabMt(all):D.tab==='sv'?tabSv(all,'sv'):D.tab==='wt'?tabSv(all,'wt'):tabTables(all));
   const tabs=RTALL.filter(([k])=>A.rep.includes(k));
   return `<h1>تقارير ${A.k==='admin'?'التطبيقات':'ال'+A.l}</h1><p class="sub">كل تقرير يُطبع ويُحفظ PDF ويُصدَّر Excel منسّقًا.</p>${tabs.length>1?`<div class="tabs">${tabs.map(([k,l])=>`<button data-a="rpTab" data-t="${k}" class="${D.tab===k?'on':''}">${l}</button>`).join('')}</div>`:''}${body}`;
 };
@@ -217,3 +223,4 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){const pn=document.g
 window.addEventListener('resize',()=>{const pn=document.getElementById('bellp');if(pn&&!pn.hidden)bellPanel()});
 
 document.addEventListener('input',e=>{if(e.target.id==='rp_q'){S.rp.q=e.target.value;render()}});
+document.addEventListener('change',e=>{if(e.target.id==='rp_so'){S.rp.so=e.target.value;render()}});
