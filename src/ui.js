@@ -53,7 +53,7 @@ function attDiscard(){for(const k in ATT.reg)for(const f of ATT.reg[k].added)nat
 document.getElementById('frm').addEventListener('close',()=>{attDiscard();ATT.dlg=null});
 /* مرفقات كيان محفوظ (عقد، دفعة…) تُدار مباشرة */
 const attOK=()=>!(S.cl&&S.cl.on&&S.cl.ro);
-const attBtn=(a,attrs,files,t)=>`<button class="btn sm" data-a="${a}" ${attrs} title="${t||'مرفقات الحركة — إضافة أو عرض بعد الحفظ'}">📎${(files||[]).length?' '+files.length:''}</button>`;
+const attBtn=(a,attrs,files,t)=>`<button class="btn sm" data-a="${a}" ${attrs} title="${t||'إضافة أو عرض مرفقات هذه الحركة بعد الحفظ'}">${(files||[]).length?'📎 المرفقات ('+files.length+')':'+ إرفاق ملف'}</button>`;
 function attDlg(title,getEnt,after){
   const e=getEnt();if(!e)return;ATT.dlg={getEnt,title,after};
   const paint=()=>{const e=getEnt();const L=e.files||[];
