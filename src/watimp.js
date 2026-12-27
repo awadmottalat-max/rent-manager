@@ -46,4 +46,33 @@ async function watImport(pre){
       SV().push(x);ni++}
     persist();render();toast('تم استيراد '+ni+' رسم مياه'+(nu?' و'+nu+' وحدة جديدة':''))}});
 }
-Object.assign(act,{watImp:()=>watImport()});
+
+/* استيراد تواريخ استلام الوحدات من Excel (أعمدة: المشروع=رقم المشروع، الوحده، التاريخ أو السنه/الشهر/اليوم) */
+async function hdImport(pre){
+  const f=(pre&&pre.bytes)?pre:await native.openFile([{name:'Excel',extensions:['xlsx','xlsm','xls']}]);if(!f)return;
+  let wb;try{wb=XLSX.read(f.bytes,{type:'array'})}catch(e){toast('تعذّرت قراءة الملف');return}
+  const nz=s=>String(s??'').trim().replace(/[\u064B-\u065F\u0640]/g,'').replace(/ة/g,'ه'),dt=v=>{if(v===''||v==null)return '';if(typeof v==='number')return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10);if(v instanceof Date)return v.toISOString().slice(0,10);const m=String(v).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);return m?m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0'):''};
+  let R=null,hi=-1;for(const sn of wb.SheetNames){const A=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:true}),h=A.findIndex(r=>r.some(c=>nz(c)==='الوحده')&&r.some(c=>nz(c)==='المشروع'));if(h>=0){R=A;hi=h;break}}
+  if(!R){toast('لم أجد عمودَي «المشروع» و«الوحدة» في الملف');return}
+  const H=R[hi].map(nz),ix=n=>H.indexOf(n),C={p:ix('المشروع'),u:ix('الوحده'),d:ix('التاريخ'),y:ix('السنه'),m:ix('الشهر'),dd:ix('اليوم')};
+  if(C.d<0&&(C.y<0||C.m<0||C.dd<0)){toast('لم أجد عمود «التاريخ» (أو السنة والشهر واليوم)');return}
+  const projs=Object.entries(P()),pf=code=>projs.find(([k,p])=>new RegExp('(^|\\D)'+code+'(\\D|$)').test(pcode(k)+' '+p.name))||null;
+  const good=[],bad=[],pm={};
+  R.slice(hi+1).forEach((r,i)=>{const code=String(r[C.p]??'').trim(),unit=String(r[C.u]??'').trim();if(!code&&!unit)return;const n=hi+i+2;
+    const pr=pf(code);if(!pr){bad.push('سطر '+n+': المشروع «'+code+'» لا يطابق مشروعًا في التطبيق');return}
+    if(!unit){bad.push('سطر '+n+': رقم الوحدة فارغ');return}
+    let d=C.d>=0?dt(r[C.d]):'';if(!d&&C.y>=0&&C.m>=0&&C.dd>=0&&r[C.y]&&r[C.m]&&r[C.dd])d=String(+r[C.y])+'-'+String(+r[C.m]).padStart(2,'0')+'-'+String(+r[C.dd]).padStart(2,'0');
+    if(!d){bad.push('سطر '+n+': تاريخ غير صالح للوحدة '+unit);return}
+    pm[pr[0]]=(pm[pr[0]]||0)+1;good.push({pid:pr[0],pn:pr[1].name,unit,d})});
+  if(!good.length){toast(bad.length?bad[0]:'لا توجد صفوف صالحة');return}
+  const find=o=>{const k=normU(o.unit),p=P()[o.pid];return{fu:FU().find(z=>z.pid===o.pid&&normU(z.no)===k),pu:(p.units||[]).find(z=>normU(z.no)===k)}};
+  const ex=good.filter(o=>{const x=find(o);return x.fu||x.pu||(P()[o.pid].contracts||[]).some(c=>normU(c.unit)===normU(o.unit))}),miss=good.filter(o=>!ex.includes(o));
+  const cur=o=>svHand(o.pid,o.unit),nw=ex.filter(o=>!cur(o)).length,chg=ex.filter(o=>cur(o)&&cur(o)!==o.d).length,same=ex.length-nw-chg;
+  const html=`<div class="sum"><div><span>وحدات في الملف</span><b>${good.length}</b></div><div><span>تاريخ جديد</span><b>${nw}</b></div><div><span>تاريخ سيُغيَّر</span><b>${chg}</b></div><div><span>بلا تغيير</span><b>${same}</b></div></div>
+<p class="sub">المشاريع: ${Object.entries(pm).map(([k,n])=>esc(P()[k].name)+' ('+n+')').join('، ')}</p>${miss.length?'<div class="admsg"><span class="ai">!</span><div><b>وحدات غير موجودة في التطبيق ('+miss.length+') — ستُتخطى</b><br>'+miss.slice(0,8).map(o=>esc(o.pn+' — '+o.unit)).join('<br>')+(miss.length>8?'<br>…':'')+'</div></div>':''}${bad.length?'<div class="admsg"><span class="ai">!</span><div><b>صفوف لن تُستورد ('+bad.length+')</b><br>'+bad.slice(0,6).map(esc).join('<br>')+'</div></div>':''}`;
+  formDlg({title:'مراجعة استيراد تواريخ استلام الوحدات',save:'حفظ '+(nw+chg)+' تاريخ',vals:{},fields:[{t:'info',k:'i',html}],onSave:()=>{
+    let n=0;for(const o of ex){const x=find(o);let fu=x.fu;if(!fu&&!x.pu){fu={id:'f'+uid(),pid:o.pid,no:o.unit,owner:'',phone:'',amt:0};FU().push(fu)}
+      if(cur(o)===o.d)continue;if(fu)fu.hand=o.d;if(x.pu)x.pu.hand=o.d;n++}
+    persist();render();toast('تم حفظ تواريخ الاستلام لـ '+n+' وحدة');return true}});
+}
+Object.assign(act,{watImp:()=>watImport(),hdImp:()=>hdImport()});
