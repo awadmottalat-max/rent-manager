@@ -2,6 +2,8 @@
 const ADJK={settle:'تسوية مبلغ بسيط',waive:'إعفاء',exc:'استثناء'};
 const adjVis=()=>{const D=S.rp,dom=D.tab==='wt'?'wat':'svc',p=id=>(P()[id]||{}).name||'';return SV().filter(x=>svIn(x,dom)&&MS(D.p,x.pid)&&MS(D.ss,svRem(x)<=0.005?'paid':svLate(x)?'late':'open')&&(!D.q||hitQ(D.q,svOwnerOf(x),x.unit,p(x.pid))))};
 Object.assign(act,{
+  soMenu:()=>{S.rp.sm=!S.rp.sm;render()},
+  rpSo:b=>{S.rp.so=b.dataset.v;S.rp.sm=false;render()},
   rpSel:b=>{const s=new Set(S.rp.sel||[]);b.checked?s.add(b.dataset.i):s.delete(b.dataset.i);S.rp.sel=[...s];render()},
   rpSelAll:()=>{S.rp.sel=adjVis().filter(x=>svRem(x)>0.005).map(x=>x.id);render()},
   rpSelClr:()=>{S.rp.sel=[];render()},
@@ -25,3 +27,4 @@ Object.assign(act,{
     if(!$('#frm').open)$('#frm').showModal()},
   adjUndo:b=>arm(b,()=>{let n=0;for(const x of SV()){const k=(x.adj||[]).length;x.adj=(x.adj||[]).filter(j=>j.batch!==b.dataset.b);if(x.adj.length!==k){n++;svLog(x,'التراجع عن تسوية')}}persist();render();act.adjLog();toast('تم التراجع عن '+n+' بند')})
 });
+document.addEventListener('click',e=>{if(S.rp&&S.rp.sm&&!e.target.closest('.somw')){S.rp.sm=false;render()}});
