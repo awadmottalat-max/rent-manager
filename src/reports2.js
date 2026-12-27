@@ -263,7 +263,7 @@ function rpSheets(html,title){
 }
 async function rpXlsx(k){
   const [t,f]=RPR[k],sh=rpSheets(f(),t);if(!sh.length){toast('لا بيانات للتصدير');return}
-  let b=null;try{b=await native.xlsxBuild({sheets:sh})}catch{}
+  let b=null;try{b=await native.xlsxBuild(await xlDress({sheets:sh},{title:t,sub:'',kpis:[]}))}catch(e){console.error('xl',e);try{b=await native.xlsxBuild({sheets:sh})}catch{}}
   if(b){const r=await native.saveFile(rpName(k)+'.xlsx',new Uint8Array(b));if(r)toast('تم الحفظ');return}
   const wb=XLSX.utils.book_new();sh.forEach(x=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([[x.title],[],x.cols.map(c=>c.h),...x.rows.map(r=>r.cells),...(x.foot?[x.foot]:[])]),x.name));wb.Workbook={Views:[{RTL:true}]};
   await saveWb(rpName(k)+'.xlsx',wb);
@@ -354,6 +354,7 @@ const partyCh=ow=>function(){
     topH(ow?'أعلى الملاك تحصيلًا':'أعلى المستأجرين سدادًا',L.slice().sort((a,b)=>b.paid-a.paid).map(o=>[o.name,o.paid]),CH.navy),
     topH('أعلى المتأخرات',L.slice().sort((a,b)=>b.late-a.late).filter(o=>o.late>0.005).map(o=>[o.name,o.late]),CH.red)].filter(Boolean);
 };
+CHB.rep=()=>S.pmCh||[];
 CHB.owners=partyCh(true);CHB.tenants=partyCh(false);
 function rpCharts(v){
   const f=CHB[S.view];if(!f)return;

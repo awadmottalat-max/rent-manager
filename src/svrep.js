@@ -31,7 +31,8 @@ function svRepDoc(dom,R,meta){
   const pcOf=L=>{const a=sum(L,'tot');return a>0.005?Math.round(1000*sum(L,'paid')/a)/10+'%':'—'};
   const kp=`<div class="svk"><div><small>عدد البنود</small><b>${R.length}</b>${pp(L=>L.length+' بند')}</div><div><small>إجمالي المستحق</small><b>${n(T0)}</b>${pp(L=>n(sum(L,'tot')))}</div><div class="svgn"><small>إجمالي المسدد</small><b>${n(P0)}</b>${pp(L=>n(sum(L,'paid')))}</div><div class="svrd"><small>إجمالي المتبقي</small><b>${n(M0)}</b>${pp(L=>n(sum(L,'rem')))}</div><div><small>نسبة التحصيل${late?' · '+late+' متأخر':''}</small><b>${pc}%</b>${pp(pcOf)}</div></div>`;
   const tbl=`<table><thead><tr>${heads.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${body||`<tr><td colspan="${lead+4}" style="text-align:center;padding:24px;color:#8a93a8">لا توجد بنود مطابقة.</td></tr>`}</tbody><tfoot>${totRow('الإجمالي الكلي'+(pjs.length>1?' — '+pjs.length+' مشاريع':'')+' ('+R.length+' بند)',R,'')}</tfoot></table>`;
-  return docHtml({title:meta.title,sub:meta.sub,land:true,body:css+'<div class="svr">'+(R.length?kp:'')+tbl+'</div>'});
+  const ch=(typeof pxOn==='function'&&pxOn('charts')&&meta.ch&&meta.ch.length&&typeof chWrap==='function')?chWrap(meta.ch):'',cover=(typeof pxOn==='function'&&pxOn('cover')&&typeof coverHtml==='function'&&R.length)?coverHtml({title:meta.title,sub:meta.sub,kpis:meta.kpis}):'';
+  return docHtml({title:meta.title,sub:meta.sub,land:true,cover,body:css+'<div class="svr">'+(R.length?kp:'')+ch+tbl+'</div>'});
 }
 
 /* تصدير Excel متكامل: ورقة ملخص بالمشاريع + «كل البنود» + ورقة مستقلة لكل مشروع (بنفس الأعمدة والإجماليات) */

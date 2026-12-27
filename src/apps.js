@@ -83,7 +83,7 @@ const RTALL=[...RT,['mt','ربحية الصيانة والنظافة'],['sv','ت
 function repsFor(){const A=curApp(),ks=A.reps||[];if(!ks.includes(S.rp.rep))S.rp.rep=ks[0]||S.rp.rep;return Object.entries(REPS).filter(([k])=>ks.includes(k))}
 function tabMt(all){
   const D=S.rp,p=id=>(P()[id]||{}).name||'',base=MT().filter(x=>x.status!=='cancel'&&x.kind!=='free'&&(()=>{const sc=scopeSet();return !sc||sc.has(x.pid)})());
-  const list=base.filter(x=>MS(D.p,x.pid)&&MS(D.ms,x.status)&&AO(D.mow,z=>x.owner===z)&&AO(D.mtn,z=>x.tenant===z)&&AO(D.mk,z=>x.kind===z)&&(!D.mdf||String(x.date)>=D.mdf)&&(!D.mdt||String(x.date)<=D.mdt)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.no-b.no);
+  const list=base.filter(x=>MS(D.p,x.pid)&&MS(D.ms,x.status)&&AO(D.mow,z=>x.owner===z)&&AO(D.mtn,z=>x.tenant===z)&&AO(D.mk,z=>x.kind===z)&&(!D.q||hitQ(D.q,x.unit,x.owner,x.tenant,p(x.pid)))&&(!D.mdf||String(x.date)>=D.mdf)&&(!D.mdt||String(x.date)<=D.mdt)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.no-b.no);
   const srt=f=>[...new Set(base.map(f).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'ar'));
   const PF=list.map(x=>({x,f:mtProf(x)})),T_=f=>r2(sum(PF,o=>f(o.f)));
   const rev=T_(f=>f.rev),ex=T_(f=>f.exNet),pr=T_(f=>f.profit),mg=rev>0?Math.round(pr/rev*1000)/10:null;
@@ -93,7 +93,7 @@ function tabMt(all){
   const foot=['الإجمالي ('+list.length+' طلب)',fm(rev),fm(ex),fm(pr),mg==null?'—':mg+'%'];
   const plain=PF.map(({x,f})=>({cells:[x.no,p(x.pid),x.unit,x.owner||'—',x.tenant||'—',mtKindL(x)+(x.cat?' — '+x.cat:''),MT_STL[x.status]||'',fm(f.rev),fm(f.exNet),fm(f.profit),pc(f)]}));
   S.pm={title:'تقرير ربحية طلبات الصيانة والنظافة',sub:list.length+' طلب'+(D.p?' — '+MSV(D.p).map(pname).join('، '):' — كل المشاريع')+(MSV(D.mow).length?' — المالك: '+MSV(D.mow).join('، '):'')+(MSV(D.mtn).length?' — المستأجر: '+MSV(D.mtn).join('، '):'')+(D.mdf||D.mdt?' — الفترة: '+(D.mdf||'…')+' إلى '+(D.mdt||'…'):'')+' — المبالغ قبل ضريبة القيمة المضافة',cols,rows:plain,foot,footSpan:7};
-  const FL=MT().filter(x=>x.status!=='cancel'&&x.kind==='free'&&(()=>{const sc=scopeSet();return !sc||sc.has(x.pid)})()&&MS(D.p,x.pid)&&MS(D.ms,x.status)&&AO(D.mow,z=>x.owner===z)&&AO(D.mtn,z=>x.tenant===z)&&AO(D.mk,z=>x.kind===z)&&(!D.mdf||String(x.date)>=D.mdf)&&(!D.mdt||String(x.date)<=D.mdt)),FX=FL.map(x=>({x,e:mtProf(x).exNet})),FT=r2(sum(FX,o=>o.e));
+  const FL=MT().filter(x=>x.status!=='cancel'&&x.kind==='free'&&(()=>{const sc=scopeSet();return !sc||sc.has(x.pid)})()&&MS(D.p,x.pid)&&MS(D.ms,x.status)&&AO(D.mow,z=>x.owner===z)&&AO(D.mtn,z=>x.tenant===z)&&AO(D.mk,z=>x.kind===z)&&(!D.q||hitQ(D.q,x.unit,x.owner,x.tenant,p(x.pid)))&&(!D.mdf||String(x.date)>=D.mdf)&&(!D.mdt||String(x.date)<=D.mdt)),FX=FL.map(x=>({x,e:mtProf(x).exNet})),FT=r2(sum(FX,o=>o.e));
   const freeSec=()=>FL.length?`<h3>الصيانة المجانية — تكلفة على كثيب (غير داخلة في الربح أعلاه)</h3>${T([{h:'رقم الطلب',k:'d'},{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'المستفيد',k:'t'},{h:'التصنيف',k:'t'},{h:'الحالة',k:'t'},{h:'المصروفات قبل الضريبة (التكلفة)',k:'n'}],FX.map(({x,e})=>({attrs:` data-a="mtOpen" data-i="${esc(x.id)}"`,cells:[x.no,esc(p(x.pid)),'<b>'+esc(x.unit)+'</b>',esc(x.tenant||x.owner||'—'),esc(x.cat||'—'),MT_STL[x.status]||'',fm(e)]})),{foot:['الإجمالي ('+FL.length+')',fm(FT)],footSpan:6})}`:'';
   const grp=(kf,lab)=>{const m=new Map();for(const o of PF){const k=kf(o.x)||'—';const a=m.get(k)||{n:0,rev:0,ex:0,pr:0};a.n++;a.rev+=o.f.rev;a.ex+=o.f.exNet;a.pr+=o.f.profit;m.set(k,a)}
     const E=[...m.entries()].sort((a,b)=>b[1].pr-a[1].pr);if(E.length<2)return '';
@@ -105,13 +105,19 @@ ${rows.length?T(cols,rows,{foot,footSpan:7}):'<p class="empty">لا توجد ط�
 }
 function tabSv(all,dom){
   dom=dom||'sv';const DN=dom==='wt'?'wat':'svc',DL=dom==='wt'?'رسوم المياه':'رسوم الخدمات',D=S.rp,p=id=>(P()[id]||{}).name||'',stt=x=>svRem(x)<=0.005?'paid':svLate(x)?'late':'open',SL={paid:'مسدد',late:'متأخر',open:'مستحق'};
-  const list=SV().filter(x=>svIn(x,DN)&&MS(D.p,x.pid)&&MS(D.ss,stt(x)));
+  const list=SV().filter(x=>svIn(x,DN)&&MS(D.p,x.pid)&&MS(D.ss,stt(x))&&(!D.q||hitQ(D.q,svOwnerOf(x),x.unit,p(x.pid))));
   const tot=sum(list,x=>+x.total||0),pd_=sum(list,svPaid),rem=sum(list,svRem);
   const R=svRepRows(list,dom),wat=dom==='wt',items=new Set(R.map(r=>r.item)).size>1;
   const cols=[{h:'المشروع',k:'t'},{h:'المالك',k:'t'},{h:'الوحدة',k:'t'}].concat(items?[{h:'البند',k:'t'}]:[]).concat(wat?[{h:'تاريخ استلام الوحدة',k:'d'}]:[]).concat([{h:'تاريخ الاستحقاق',k:'d'},{h:'المبلغ المستحق',k:'n'},{h:'المبلغ المسدد',k:'n'},{h:'المبلغ المتبقي',k:'n'},{h:'الحالة',k:'t'}]);
   const rows=R.map(r=>({cls:r.st==='late'?'late':'',cells:[esc(r.pj),esc(r.owner)||'—',esc(r.unit)].concat(items?[esc(r.item)]:[]).concat(wat?[r.hand?'<bdi>'+esc(r.hand)+'</bdi>':'—']:[]).concat([r.due?'<bdi>'+esc(r.due)+'</bdi>':'—',fm(r.tot),fm(r.paid),fm(r.rem),r.stl])}));
+  const pjs=[...new Set(R.map(r=>r.pj))],sm_=(L,k)=>r2(L.reduce((a,r)=>a+(+r[k]||0),0)),lateRem=sm_(R.filter(r=>r.st==='late'),'rem'),CHS=[];
+  if(R.length){CHS.push(chDonut('حالة التحصيل',[{l:'مسدد',v:r2(pd_),c:CH.green},{l:'متبقٍ (غير متأخر)',v:Math.max(0,r2(rem-lateRem)),c:CH.blue},{l:'متأخر',v:lateRem,c:CH.red}],{center:(tot>0.005?Math.round(1000*pd_/tot)/10:0)+'%',sub:'نسبة التحصيل',fmt:v=>fm(v)}));
+    if(pjs.length>1)CHS.push(chBars('المستحق والمسدد والمتبقي حسب المشروع',pjs.map(n=>n.replace(/^.*?(\d+)$/,'$1')===n?n:n),[{n:'المستحق',v:pjs.map(n=>sm_(R.filter(r=>r.pj===n),'tot')),c:CH.navy},{n:'المسدد',v:pjs.map(n=>sm_(R.filter(r=>r.pj===n),'paid')),c:CH.green},{n:'المتبقي',v:pjs.map(n=>sm_(R.filter(r=>r.pj===n),'rem')),c:CH.red}]));
+    else{const ow=new Map();R.forEach(r=>{if(r.rem>0.005)ow.set(r.owner||'— بلا اسم —',(ow.get(r.owner||'— بلا اسم —')||0)+r.rem)});const top=[...ow].sort((a,b)=>b[1]-a[1]).slice(0,8);if(top.length)CHS.push(chHBars('أعلى المتبقيات حسب المالك',top.map(([l,v])=>({l,v:r2(v),c:CH.red})),{fmt:v=>fm(v)}))}}
+  S.pmCh=CHS;
+  const KP=[{l:'عدد البنود',v:fm(list.length)},{l:'إجمالي المستحق',v:fm(tot)},{l:'إجمالي المسدد',v:fm(pd_)},{l:'إجمالي المتبقي',v:fm(rem)},{l:'نسبة التحصيل',v:(tot>0.005?Math.round(1000*pd_/tot)/10:0)+'%'}];
   const lead=cols.length-4,foot=Array(cols.length).fill('');foot[0]='الإجمالي ('+list.length+' بند)';foot[lead]=fm(tot);foot[lead+1]=fm(pd_);foot[lead+2]=fm(rem);
-  S.pm={title:'تقرير '+DL,sub:list.length+' بند'+(D.p?' — '+MSV(D.p).map(pname).join('، '):' — كل المشاريع'),cols,rows,foot,footSpan:0,noGrp:true,xlFn:()=>svRepXl(dom,R,{title:'تقرير '+DL,sub:list.length+' بند'+(D.p?' — '+MSV(D.p).map(pname).join('، '):' — كل المشاريع')}),docFn:()=>svRepDoc(dom,R,{title:'تقرير '+DL,sub:list.length+' بند'+(D.p?' — '+MSV(D.p).map(pname).join('، '):' — كل المشاريع')})};
+  S.pm={title:'تقرير '+DL,sub:list.length+' بند'+(D.p?' — '+MSV(D.p).map(pname).join('، '):' — كل المشاريع'),cols,rows,foot,footSpan:0,noGrp:true,kpis:KP,xlFn:()=>svRepXl(dom,R,{title:'تقرير '+DL,sub:list.length+' بند'+(D.p?' — '+MSV(D.p).map(pname).join('، '):' — كل المشاريع')}),docFn:()=>svRepDoc(dom,R,{title:'تقرير '+DL,sub:list.length+' بند'+(D.p?' — '+MSV(D.p).map(pname).join('، '):' — كل المشاريع'),ch:CHS,kpis:KP})};
   const sfoot=[ 'الإجمالي ('+list.length+' بند)',fm(tot),fm(pd_),fm(rem)];
   return `<div class="bar">${msel('rp.p',PL(),'كل المشاريع')}${msel('rp.ss',Object.entries(SL),'كل الحالات')}${pbtn('list')}</div>
 <div class="kpis sm"><div class="kp static"><span>البنود</span><b>${list.length}</b></div><div class="kp static"><span>الإجمالي</span><b>${fm(tot)}</b></div><div class="kp static"><span>المسدد</span><b>${fm(pd_)}</b></div><div class="kp static"><span>المتبقي</span><b class="l">${fm(rem)}</b></div></div>
@@ -119,7 +125,9 @@ ${rows.length?T(cols,rows,{foot:sfoot,footSpan:lead}):'<p class="empty">لا ت�
 }
 VF.rep=function(all){
   const A=curApp(),D=S.rp;ALLR=all;if(!A.rep.includes(D.tab))D.tab=A.rep[0];
-  const body=D.tab==='ov'?nameBar()+tabOv(all):D.tab==='owner'?tabOwner(all):D.tab==='tenant'?tabTenant(all):D.tab==='mc'?tabMc(all):D.tab==='mt'?tabMt(all):D.tab==='sv'?tabSv(all,'sv'):D.tab==='wt'?tabSv(all,'wt'):tabTables(all);
+  const ownF=['ov','owner','tenant'].includes(D.tab),Q=String(D.q||'').trim();if(Q&&!ownF&&!['sv','wt','mt'].includes(D.tab))all=all.filter(x=>hitQ(Q,x.c.unit,x.c.owner,x.c.tenant,x.pn));
+  const qbar=ownF?'':`<div class="bar rpq"><input type="search" id="rp_q" placeholder="بحث بالمالك أو الوحدة أو المستأجر… (افصل الأسماء بمسافة)" value="${esc(D.q||'')}"></div>`;
+  const body=qbar+D.tab==='ov'?nameBar()+tabOv(all):D.tab==='owner'?tabOwner(all):D.tab==='tenant'?tabTenant(all):D.tab==='mc'?tabMc(all):D.tab==='mt'?tabMt(all):D.tab==='sv'?tabSv(all,'sv'):D.tab==='wt'?tabSv(all,'wt'):tabTables(all);
   const tabs=RTALL.filter(([k])=>A.rep.includes(k));
   return `<h1>تقارير ${A.k==='admin'?'التطبيقات':'ال'+A.l}</h1><p class="sub">كل تقرير يُطبع ويُحفظ PDF ويُصدَّر Excel منسّقًا.</p>${tabs.length>1?`<div class="tabs">${tabs.map(([k,l])=>`<button data-a="rpTab" data-t="${k}" class="${D.tab===k?'on':''}">${l}</button>`).join('')}</div>`:''}${body}`;
 };
@@ -207,3 +215,5 @@ document.addEventListener('click',e=>{
 },true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const pn=document.getElementById('bellp');if(pn&&!pn.hidden){pn.hidden=true;bellRender()}}});
 window.addEventListener('resize',()=>{const pn=document.getElementById('bellp');if(pn&&!pn.hidden)bellPanel()});
+
+document.addEventListener('input',e=>{if(e.target.id==='rp_q'){S.rp.q=e.target.value;render()}});

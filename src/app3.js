@@ -21,10 +21,30 @@ function xlModel(m){
   const model={sheets:[{name:plain(m.title).slice(0,28)||'تقرير',title:tr(m.title),sub:tr(plain(m.sub||'')),cols:[...ctxH.map(h=>({h:tr(h),k:'t'})),...cols.map(c=>({h:tr(plain(c.h)),k:c.k,max:c.max,min:c.min}))],rows,foot}]};
   return{model,cols,rows,foot};
 }
+
+/* تحويل رسم SVG (من رسوم التقارير) إلى PNG لإدراجه في Excel */
+const svgPng=(svg,scale=2)=>new Promise(res=>{try{
+  const m=svg.match(/viewBox="0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)"/),w=m?+m[1]:600,h=m?+m[2]:300;let s=svg;
+  if(!/xmlns=/.test(s))s=s.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
+  s=s.replace(/<svg([^>]*)>/,(a,b)=>'<svg'+b.replace(/\s(width|height|class|role)="[^"]*"/g,'')+' width="'+w+'" height="'+h+'" font-family="Segoe UI, Tahoma, Arial, sans-serif">');
+  const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=w*scale;c.height=h*scale;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res({b64:c.toDataURL('image/png').split(',')[1],w,h})}catch{res(null)}};
+  im.onerror=()=>res(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)}catch{res(null)}});
+const logoPng=()=>new Promise(res=>{try{const im=new Image();im.onload=()=>{try{const sc=4,w=im.naturalWidth||200,h=im.naturalHeight||120,k=Math.min(1,150/w),c=document.createElement('canvas');c.width=Math.round(w*sc*k)||600;c.height=Math.round(h*sc*k)||360;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res({b64:c.toDataURL('image/png').split(',')[1],w:Math.round(c.width/sc),h:Math.round(c.height/sc)})}catch{res(null)}};im.onerror=()=>res(null);im.src='assets/logo.svg'}catch{res(null)}});
+/* تزيين مصنّف Excel: غلاف + ورقة رسوم بيانية (حسب خيارَي «غلاف» و«رسوم بيانية») */
+async function xlDress(model,o){
+  const t=plain(o.title||''),out={sheets:[...model.sheets]},pre=[];
+  if(typeof pxOn==='function'&&pxOn('charts')&&o.charts&&o.charts.length){const ims=[];
+    for(const f of o.charts){const cap=(String(f).match(/<figcaption>([\s\S]*?)<\/figcaption>/)||[])[1]||'',sv=(String(f).match(/<svg[\s\S]*<\/svg>/)||[])[0];if(!sv)continue;const p=await svgPng(sv);if(p)ims.push({...p,cap:plain(cap)})}
+    if(ims.length)pre.push({kind:'charts',name:'الرسوم البيانية',title:'الرسوم البيانية — '+t,sub:plain(o.sub||''),images:ims})}
+  out.sheets=[...pre,...out.sheets];
+  if(typeof pxOn==='function'&&pxOn('cover')){const logo=await logoPng(),n=new Date(),p2=v=>String(v).padStart(2,'0');
+    out.sheets.unshift({kind:'cover',name:'الغلاف',title:t,sub:plain(o.sub||''),kpis:(o.kpis||[]).filter(k=>k&&k.v!=null&&k.v!=='').slice(0,6).map(k=>({l:plain(String(k.l)),v:plain(String(k.v))})),contents:out.sheets.map(s=>s.name),ref:typeof rpRef==='function'?rpRef(t):'',date:iso(todayNow())+' '+p2(n.getHours())+':'+p2(n.getMinutes()),who:typeof rpWho==='function'?rpWho():'',logo})}
+  return out;
+}
 async function exportXlsx(name,m){
   if(!m){toast('لا يوجد تقرير لتصديره');return}
   const{model,cols,rows,foot}=m.xlFn?{model:m.xlFn(),cols:[],rows:[],foot:null}:xlModel(m);
-  let bytes;try{bytes=await native.xlsxBuild(model)}catch(e){bytes=null}
+  let bytes;try{const dm=await xlDress(model,{title:m.title,sub:m.sub,kpis:m.kpis||(typeof autoKpis==='function'?autoKpis(m):[]),charts:S.pmCh});bytes=await native.xlsxBuild(dm)}catch(e){console.error('xl',e);try{bytes=await native.xlsxBuild(model)}catch{bytes=null}}
   if(bytes){const f=await native.saveFile(fname(plain(name),iso(TODAY))+'.xlsx',new Uint8Array(bytes));if(f)toast('تم الحفظ');return}
   const aoa=[[model.sheets[0].title],[model.sheets[0].sub],[],model.sheets[0].cols.map(c=>c.h),...rows.filter(r=>!r.grp).map(r=>r.cells)];if(foot)aoa.push(foot);
   const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=model.sheets[0].cols.map(()=>({wch:18}));
