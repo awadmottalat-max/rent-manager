@@ -78,7 +78,7 @@ ${f('ملاحظات',`<textarea id="cf_notes" rows="2">${esc(c.notes??'')}</text
 ${ed?'<div class="full ovbox" id="cf_all" hidden></div>':''}
 <h4 class="fs full"><b>5</b> المرفقات <small>(اختياري)</small></h4>
 <div class="full"><span class="fl">العقد الموقّع، الهوية، السجل التجاري، عقد منصة إيجار، إيصالات…</span>${attField('cf',c.files)}</div>
-</div><div class="ft"><span id="cf_err" class="ferr"></span><button class="btn p" id="cf_save">${ed?'حفظ التعديلات':'حفظ العقد'}</button><button class="btn" data-a="fclose">إلغاء</button></div>`;
+</div><div class="ft"><span id="cf_err" class="ferr"></span><button class="btn p" id="cf_save">${ed?'حفظ التعديلات':'حفظ العقد'}</button><button class="btn" id="cf_pv" type="button">معاينة العقد</button><button class="btn" data-a="fclose">إلغاء</button></div>`;
   if(!$('#frm').open)$('#frm').showModal();
   /* ----- الحالة الأولية ----- */
   $('#cb_unit input').value=c.unit??'';$('#cb_owner input').value=c.owner??'';$('#cb_ten input').value=c.tenant??'';
@@ -181,6 +181,7 @@ ${ed?'<div class="full ovbox" id="cf_all" hidden></div>':''}
   ['cb_owner','cb_ten','cb_unit'].forEach(i=>{const el=$('#'+i);el.addEventListener('input',chkAll);el.addEventListener('click',()=>setTimeout(chkAll,80))});
   /* ----- الحفظ ----- */
   const mark=(ids,msg)=>{document.querySelectorAll('#frm .bad').forEach(e=>e.classList.remove('bad'));ids.forEach(i=>{const e=PV(i)||document.querySelector('#'+i+' input');if(e)(e.type==='hidden'?e.closest('.dtf'):e).classList.add('bad')});PV('cf_err').textContent=msg||'';const f=PV(ids[0])||document.querySelector('#'+ids[0]+' input');f&&(f.closest('.dtf')?.querySelector('.dtd')||f).focus()};
+  PV('cf_pv').onclick=()=>{st.pv=true;PV('cf_save').click();st.pv=false};
   PV('cf_save').onclick=()=>{
     const o={pid:val('cf_pid'),pname:val('cf_pname'),unit:$('#cb_unit input').value.trim(),owner:$('#cb_owner input').value.trim(),tenant:$('#cb_ten input').value.trim(),rent:val('cf_rent'),fee:val('cf_fee'),kind:val('cf_kind'),cfee:val('cf_cfee'),cfx:val('cf_cfx'),cfd:val('cf_cfd'),fmode:val('cf_fmode'),fdate:val('cf_fdate'),ftype:val('cf_ftype'),fpct:val('cf_fpct'),count:cntNow(),freq:val('cf_freq'),fval:val('cf_fqv'),period:perVal(),start:val('cf_start'),end:val('cf_end'),ejar:val('cf_ejar'),sap:val('cf_sap'),notes:val('cf_notes'),signDate:val('cf_sign'),grace:val('cf_grace'),usage:val('cf_usage'),rentX:val('cf_rentx'),deposit:val('cf_dep'),svc:val('cf_svc'),conditions:PV('cf_cond').value.trim()};
     let pid=o.pid,pn='';
@@ -202,8 +203,9 @@ ${ed?'<div class="full ovbox" id="cf_all" hidden></div>':''}
     }
     if(!o.unit&&!o.tenant)return mark(['cb_unit'],'أدخل رقم الوحدة أو اسم المستأجر');
     {const sim=[];if(st.newTenant&&typeof nameLike==='function')sim.push(...nameLike('tenants',o.tenant,val('nt_phone'),val('nt_id')).map(n=>'مستأجر مشابه: '+n));if(st.newOwner&&typeof nameLike==='function')sim.push(...nameLike('owners',o.owner,val('no_phone'),val('no_id')).map(n=>'مالك مشابه: '+n));
-      const sg=sim.join('|');if(sim.length&&st.dupOk!==sg){st.dupOk=sg;return mark([],'تنبيه تكرار — '+sim.slice(0,3).join(' ، ')+'. إن كان هو نفسه فاختره من القائمة بدل كتابته، وإن كان شخصًا مختلفًا اضغط حفظ مرة أخرى للتأكيد.')}}
+      const sg=sim.join('|');if(sim.length&&st.dupOk!==sg&&!st.pv){st.dupOk=sg;return mark([],'تنبيه تكرار — '+sim.slice(0,3).join(' ، ')+'. إن كان هو نفسه فاختره من القائمة بدل كتابته، وإن كان شخصًا مختلفًا اضغط حفظ مرة أخرى للتأكيد.')}}
     const d={kind:o.kind==='ext'?'ext':undefined,feeVat:o.kind==='ext'&&o.ftype==='pct'?Number(S.db.settings.vat)||0:undefined,cfee:o.kind==='ext'&&Number(o.cfee)>0?Number(o.cfee):undefined,cfeeEx:o.kind==='ext'&&Number(o.cfee)>0?(o.cfx==='no'?'no':'ex'):undefined,cfeeDate:o.kind==='ext'&&Number(o.cfee)>0&&o.cfx==='no'?o.cfd:undefined,feeType:o.ftype==='pct'?'pct':undefined,feePct:o.ftype==='pct'?Number(o.fpct)||0:undefined,feeMode:o.kind==='ext'&&o.fmode==='once'?'once':undefined,feeDate:o.kind==='ext'&&o.fmode==='once'?o.fdate:undefined,unit:o.unit,tenant:o.tenant,owner:o.owner,ejar:o.ejar,sap:o.sap,rent:o.rent===''?'':Number(o.rent),fee:o.fee===''?'':Number(o.fee),signDate:o.signDate,grace:o.grace,usage:o.usage==='com'?'com':'res',vatRate:o.usage==='com'?VATP():0,rentEx:o.usage==='com'?Number(o.rentX):undefined,deposit:o.deposit===''?'':Number(o.deposit),svc:o.svc===''?'':Number(o.svc),conditions:o.conditions,start:o.start,end:o.end,period:o.period,count:o.count===''?(ed?c.count:''):Number(o.count),freq:o.freq,fval:o.fval,plan:o.freq==='plan'?planOk().map(r=>({date:r.date,amount:Number(r.amount)})).sort((a,b)=>a.date<b.date?-1:1):null,notes:o.notes,files:attGet('cf')};
+    if(st.pv){st.pv=false;const cc={id:'cpv',oldDates:[],prevRemaining:'',extra:0,payments:[],...d};try{docPv(leaseDoc({pid,pn:pn||(P()[pid]||{}).name||'',c:cc,ext:cc.kind==='ext',r:calc(cc,MODE(),TODAY)}),'معاينة العقد',fname('عقد إيجار',o.tenant,funit(o.unit))+'.pdf')}catch(e){toast('تعذّرت المعاينة')}return}
     const regAdd=(kind,name,ph,id,mail)=>{if(!name)return;const L=PR(kind);if(L.some(r=>nm(r.name)===name))return;if(partyList(kind,rows()).some(r=>r.name===name&&r.contracts))return;L.push({id:'r'+uid(),name,phone:ph,idno:id,email:mail,addr:'',notes:''})};
     if(st.newOwner)regAdd('owners',o.owner,val('no_phone'),val('no_id'),val('no_mail'));
     if(st.newTenant)regAdd('tenants',o.tenant,val('nt_phone'),val('nt_id'),val('nt_mail'));

@@ -155,10 +155,18 @@ function vApprovals(){
 ${rws.length?T(cols,rws):'<p class="empty">'+(A.tab==='me'?'لا توجد طلبات بانتظار اعتمادك.':'لا توجد طلبات.')+'</p>'}`;
 }
 VF.approvals=vApprovals;
+const apLogRows=r=>(r.log||[]).map(l=>`<tr><td class="num">${apTime(l.at)}</td><td>${esc(l.name||apRoleL(l.role)||'')}</td><td>${{submit:'أرسل الطلب',approve:'اعتمد'+(l.all?' (نهائي)':''),reject:'رفض',cancel:'ألغى',return:'أرجع للتعديل',resubmit:'عدّل وأعاد الإرسال',comment:'💬 تعليق'}[l.act]||l.act}</td><td>${esc(l.note||'')}</td></tr>`).join('');
+function apReqDoc(r){
+  const pn=(P()[r.project_id]||{}).name||'',det=apDetail(r).replace(/<p><button[\s\S]*?<\/button><\/p>/g,'').replace(/<button[\s\S]*?<\/button>/g,'');
+  const F=[['رقم الطلب',r.no],['نوع الطلب',AP_KIND[r.kind]||r.kind],['الحالة',AP_ST[r.status]],['المشروع',pn],['البيان',r.title],['المبلغ',r.amount!=null?fm(r.amount):''],['مقدّم الطلب',(r.created_name||'')+(r.created_role?' ('+(apRoleL(r.created_role)||'')+')':'')],['تاريخ الطلب',apTime(r.created_at)]].filter(x=>x[1]!==''&&x[1]!=null);
+  const fl=(r.files||[]).map(f=>esc(f.name)).join('، ')||'لا مرفقات';
+  const body='<h3>ملخص الطلب</h3><div class="mtk">'+F.map(([l,v])=>`<div><small>${esc(l)}</small><b>${esc(String(v))}</b></div>`).join('')+'</div>'+apPos(r)+det+'<h3>مراحل الاعتماد</h3><p>'+apChain(r)+'</p><h3>المرفقات</h3><p>'+fl+'</p><h3>السجل</h3><table class="t"><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>ملاحظة</th></tr></thead><tbody>'+apLogRows(r)+'</tbody></table>';
+  return docHtml({title:'طلب اعتماد رقم '+r.no+' — '+(AP_KIND[r.kind]||r.kind),sub:esc(r.title||''),body,pid:r.project_id});
+}
 function apDlg(id){
   const r=S.ap.list.find(x=>x.id===id);if(!r)return;
   const pn=(P()[r.project_id]||{}).name||'';
-  const logs=(r.log||[]).map(l=>`<tr><td class="num">${apTime(l.at)}</td><td>${esc(l.name||apRoleL(l.role)||'')}</td><td>${{submit:'أرسل الطلب',approve:'اعتمد'+(l.all?' (نهائي)':''),reject:'رفض',cancel:'ألغى',return:'أرجع للتعديل',resubmit:'عدّل وأعاد الإرسال',comment:'💬 تعليق'}[l.act]||l.act}</td><td>${esc(l.note||'')}</td></tr>`).join('');
+  const logs=apLogRows(r);
   const files=(r.files||[]).map((f,i)=>`<button class="btn sm" data-a="apFile" data-i="${esc(r.id)}" data-n="${i}">📎 ${esc(f.name)} <small>${fsz(f.size||0)}</small></button>`).join(' ')||'<span class="mut">لا مرفقات</span>';
   const can=apCanDecide(r),lr=[...(r.log||[])].reverse().find(l=>l.act==='return'),rtn=r.status==='returned'&&lr?`<div class="box" style="border-color:#d9a441;background:#fff8e6;padding:10px 14px;margin:8px 0"><b>⚠ أُرجع إليك للتعديل</b> — من ${esc(lr.name||apRoleL(lr.role)||'')}<br><b>سبب الإرجاع:</b> ${esc(lr.note||'—')}<br><small class="mut">عدّل المطلوب ثم اضغط «تعديل وإعادة الإرسال» أسفل الصفحة.</small></div>`:'';
   $('#stm').innerHTML=`<div class="dh"><div><h2>طلب رقم ${r.no} — ${esc(AP_KIND[r.kind]||r.kind)}</h2><p>${AP_ST[r.status]}</p></div><button class="x" data-a="sclose" aria-label="إغلاق">✕</button></div><div class="db">
@@ -168,7 +176,7 @@ ${rtn}${apDetail(r)}
 <h3>المرفقات${r.status==='pending'?'':' <small class="mut">(تبقى بعد الاعتماد للمراجعة، وتُحذف عند الرفض أو الإلغاء)</small>'}</h3><p>${files}</p>
 <h3>السجل</h3><table class="t"><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>ملاحظة</th></tr></thead><tbody>${logs}</tbody></table>
 <div class="apcm" style="display:flex;gap:8px;margin:10px 0"><input id="apcm_t" maxlength="1000" placeholder="اكتب تعليقًا لبقية المعنيين بالطلب…" style="flex:1"><button class="btn" data-a="apCm" data-i="${esc(r.id)}">إرسال التعليق</button></div>
-<div class="acts">${can&&!(r.files||[]).length?'<p class="mut" style="color:#14234b;font-weight:700">⚠ لا مرفقات في هذا الطلب: لا يمكن اعتماده. أرجعه لمقدّمه ليرفق المستندات.</p>':''}${can?`<button class="btn p" data-a="apOk" data-i="${esc(r.id)}"${(r.files||[]).length?'':' disabled title="لا يُعتمد بلا مرفقات"'}>اعتماد</button>${S.cl.role==='admin'&&r.chain.length-r.step>1?`<button class="btn" data-a="apOkAll" data-i="${esc(r.id)}">اعتماد نهائي (يتخطى المراحل)</button>`:''}<button class="btn dng" data-a="apNo" data-i="${esc(r.id)}">رفض</button>`:''}${can?`<button class="btn" data-a="apRet" data-i="${esc(r.id)}">إرجاع للتعديل</button>`:''}${r.status==='returned'&&apMine(r)?`<button class="btn p" data-a="apEdit" data-i="${esc(r.id)}">تعديل وإعادة الإرسال</button>`:''}${(r.status==='pending'||r.status==='returned')&&apMine(r)?`<button class="btn dng" data-a="apCancel" data-i="${esc(r.id)}">سحب الطلب</button>`:''}</div></div>`;
+<div class="acts"><button class="btn" data-a="apReqView" data-i="${esc(r.id)}" type="button">معاينة الطلب (صفحة)</button>${can&&!(r.files||[]).length?'<p class="mut" style="color:#14234b;font-weight:700">⚠ لا مرفقات في هذا الطلب: لا يمكن اعتماده. أرجعه لمقدّمه ليرفق المستندات.</p>':''}${can?`<button class="btn p" data-a="apOk" data-i="${esc(r.id)}"${(r.files||[]).length?'':' disabled title="لا يُعتمد بلا مرفقات"'}>اعتماد</button>${S.cl.role==='admin'&&r.chain.length-r.step>1?`<button class="btn" data-a="apOkAll" data-i="${esc(r.id)}">اعتماد نهائي (يتخطى المراحل)</button>`:''}<button class="btn dng" data-a="apNo" data-i="${esc(r.id)}">رفض</button>`:''}${can?`<button class="btn" data-a="apRet" data-i="${esc(r.id)}">إرجاع للتعديل</button>`:''}${r.status==='returned'&&apMine(r)?`<button class="btn p" data-a="apEdit" data-i="${esc(r.id)}">تعديل وإعادة الإرسال</button>`:''}${(r.status==='pending'||r.status==='returned')&&apMine(r)?`<button class="btn dng" data-a="apCancel" data-i="${esc(r.id)}">سحب الطلب</button>`:''}</div></div>`;
   if(!$('#stm').open)$('#stm').showModal();
 }
 const apRetNote=r=>{const l=[...(r.log||[])].reverse().find(x=>x.act==='return');return l&&l.note?`<br><small class="mut">سبب الإرجاع: ${esc(String(l.note).slice(0,80))}</small>`:''};
@@ -244,6 +252,7 @@ function apDetail(r){
       sch=t.inst&&t.inst.length?T([{h:'#',k:'n'},{h:'الاستحقاق',k:'d'},{h:'المبلغ',k:'n'}],t.inst.map(i=>({cells:[i.n,i.date!=null?iso(i.date):'—',fm(i.amount)]}))):''}catch{}
     const F=[['المشروع',pn],['الوحدة',c.unit],['المالك',c.owner],['المستأجر',c.tenant],['قيمة الإيجار',c.rent!=null&&c.rent!==''?fm(+c.rent):''],['بداية الإيجار',c.start],['نهاية الإيجار',c.end],['فترة العقد',c.period],['عدد الدفعات',c.count],['رسوم الأملاك',c.fee!==''&&c.fee!=null?fm(+c.fee):''],['رسوم عقد الإيجار',c.cfee?fm(+c.cfee):''],['رقم عقد إيجار',c.ejar],['رقم SAP',c.sap],['تاريخ الإبرام',c.signDate],['فترة السماح',c.grace],['الضريبة',+c.vatRate?c.vatRate+'%':''],['النوع',c.kind==='ext'?'عقد خارجي':'داخلي'],['وحدة جديدة',pl.newUnit?'نعم':''],['مالك جديد',pl.newOwner?'نعم':''],['مستأجر جديد',pl.newTenant?'نعم':''],['إنهاء عقد سابق',pl.ov?'نعم — العقد المتداخل يُنهى عند الاعتماد':''],['ملاحظات',c.notes]].filter(x=>x[1]!==''&&x[1]!=null);
     h='<h3>بيانات العقد المطلوب اعتماده</h3><div class="mtk">'+F.map(([l,v])=>`<div><small>${esc(l)}</small><b>${esc(String(v))}</b></div>`).join('')+'</div>'+(sch?'<h3>جدول الأقساط</h3>'+sch:'');
+    try{const cc={...c,id:'pv'+r.id};_ctV={pid:pl.pid,pn,c:cc,ext:c.kind==='ext',r:calc(cc,MODE(),TODAY)};_ctN=apDocNm('عقد إيجار',r);h+='<p><button class="btn p" data-a="apCtView" type="button">معاينة العقد كاملاً (صفحة)</button></p>'}catch{_ctV=null}
   }else{
     const L=apFlat(pl);if(L.length)h='<h3>تفاصيل الطلب</h3><div class="mtk">'+L.filter(x=>AP_LB[x.k]||/[\u0600-\u06FF]/.test(x.k)).map(x=>`<div><small>${esc(AP_LB[x.k]||x.k)}</small><b>${esc(String(x.v))}</b></div>`).join('')+'</div>';
   }
@@ -251,7 +260,7 @@ function apDetail(r){
   const rv_=apRcv(r);if(rv_){_rcV=rv_;_rcN=apDocNm('سند قبض',r);h+='<p><button class="btn p" data-a="apRcView" type="button">عرض سند القبض (معاينة)</button></p>'}
   return h;
 }
-let _rcV=null,_rcN='',_agN='';
+let _rcV=null,_rcN='',_agN='',_ctV=null,_ctN='';
 const apDocNm=(lb,r)=>fname(lb,String(r.title||'').replace(/^[^—]*—\s*/,'').replace(/\s\/\s/g,' - '))+'.pdf';
 function apRcv(r){
   const pl=r.payload||{},py=pl.pay;if(!py||!['rent_pay','svc_pay','mt_pay','fee_pay','other_pay'].includes(r.kind))return null;
@@ -294,4 +303,4 @@ apTab:b=>{S.ap.tab=b.dataset.t;render()},
 document.addEventListener('input',e=>{if(e.target.id==='ap_q'){S.ap.q=e.target.value;render()}});
 setInterval(()=>{apFetch().catch(()=>0)},20000);setTimeout(()=>apFetch().catch(()=>0),5000);
 
-Object.assign(act,{apRcView:()=>{if(_rcV)docPv(_rcV,'معاينة سند القبض',_rcN);else toast('تعذّرت المعاينة')},apAgView:()=>{if(_agV)docPv(agrDoc(_agV),'معاينة الاتفاقية',_agN);else toast('تعذّرت المعاينة')},apAnView:()=>{if(_anView)anPreviewDlg(_anView);else toast('تعذّرت المعاينة')}});
+Object.assign(act,{apReqView:b=>{const r=S.ap.list.find(x=>x.id===b.dataset.i);if(r)docPv(apReqDoc(r),'معاينة الطلب',apDocNm('طلب اعتماد '+(AP_KIND[r.kind]||''),r))},apCtView:()=>{if(_ctV)docPv(leaseDoc(_ctV),'معاينة العقد',_ctN);else toast('تعذّرت المعاينة')},apRcView:()=>{if(_rcV)docPv(_rcV,'معاينة سند القبض',_rcN);else toast('تعذّرت المعاينة')},apAgView:()=>{if(_agV)docPv(agrDoc(_agV),'معاينة الاتفاقية',_agN);else toast('تعذّرت المعاينة')},apAnView:()=>{if(_anView)anPreviewDlg(_anView);else toast('تعذّرت المعاينة')}});
