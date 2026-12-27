@@ -33,3 +33,19 @@ function svRepDoc(dom,R,meta){
   const tbl=`<table><thead><tr>${heads.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${body||`<tr><td colspan="${lead+4}" style="text-align:center;padding:24px;color:#8a93a8">لا توجد بنود مطابقة.</td></tr>`}</tbody><tfoot>${totRow('الإجمالي الكلي'+(pjs.length>1?' — '+pjs.length+' مشاريع':'')+' ('+R.length+' بند)',R,'')}</tfoot></table>`;
   return docHtml({title:meta.title,sub:meta.sub,land:true,body:css+'<div class="svr">'+(R.length?kp:'')+tbl+'</div>'});
 }
+
+/* تصدير Excel متكامل: ورقة ملخص بالمشاريع + «كل البنود» + ورقة مستقلة لكل مشروع (بنفس الأعمدة والإجماليات) */
+function svRepXl(dom,R,meta){
+  const wat=dom==='wt',r2=v=>Math.round((+v||0)*100)/100,sum=(L,k)=>r2(L.reduce((a,r)=>a+(+r[k]||0),0)),pc=L=>{const a=sum(L,'tot');return a>0.005?Math.round(1000*sum(L,'paid')/a)/10:0};
+  const items=new Set(R.map(r=>r.item)).size>1,pjs=[...new Set(R.map(r=>r.pj))],used=new Set();
+  const nm=s=>{let b=String(s||'مشروع').replace(/[\\\/?*\[\]:]/g,' ').trim().slice(0,28)||'مشروع',n=b,i=2;while(used.has(n)){n=b.slice(0,26)+' '+i++}used.add(n);return n};
+  const cols=(withPj)=>(withPj?[{h:'المشروع',k:'t'}]:[]).concat([{h:'المالك',k:'t'},{h:'الوحدة',k:'t'}]).concat(items?[{h:'البند',k:'t'}]:[]).concat(wat?[{h:'تاريخ استلام الوحدة',k:'d'}]:[]).concat([{h:'تاريخ الاستحقاق',k:'d'},{h:'المبلغ المستحق',k:'n'},{h:'المبلغ المسدد',k:'n'},{h:'المبلغ المتبقي',k:'n'},{h:'الحالة',k:'t'}]);
+  const row=(r,withPj)=>({late:r.st==='late',cells:(withPj?[r.pj]:[]).concat([r.owner||'—',r.unit]).concat(items?[r.item]:[]).concat(wat?[r.hand||'']:[]).concat([r.due||'',r2(r.tot),r2(r.paid),r2(r.rem),r.stl])});
+  const foot=(L,withPj,lab)=>{const c=cols(withPj),f=Array(c.length).fill(''),lead=c.length-4;f[0]=lab;f[lead]=sum(L,'tot');f[lead+1]=sum(L,'paid');f[lead+2]=sum(L,'rem');f[lead+3]='تحصيل '+pc(L)+'%';return f};
+  const sheets=[];
+  const sumRows=pjs.map(pj=>{const L=R.filter(r=>r.pj===pj);return{cells:[pj,L.length,sum(L,'tot'),sum(L,'paid'),sum(L,'rem'),pc(L),L.filter(r=>r.st==='late').length]}});
+  sheets.push({name:nm('ملخص'),title:meta.title+' — ملخص المشاريع',sub:meta.sub,cols:[{h:'المشروع',k:'t'},{h:'عدد البنود',k:'n'},{h:'المبلغ المستحق',k:'n'},{h:'المبلغ المسدد',k:'n'},{h:'المبلغ المتبقي',k:'n'},{h:'نسبة التحصيل %',k:'n'},{h:'بنود متأخرة',k:'n'}],rows:sumRows,foot:['الإجمالي الكلي ('+pjs.length+' مشروع)',R.length,sum(R,'tot'),sum(R,'paid'),sum(R,'rem'),pc(R),R.filter(r=>r.st==='late').length]});
+  sheets.push({name:nm('كل البنود'),title:meta.title+' — كل البنود',sub:meta.sub,cols:cols(true),rows:R.map(r=>row(r,true)),foot:foot(R,true,'الإجمالي الكلي ('+R.length+' بند)')});
+  for(const pj of pjs){const L=R.filter(r=>r.pj===pj);sheets.push({name:nm(pj),title:meta.title+' — '+pj,sub:L.length+' بند — نسبة التحصيل '+pc(L)+'%',cols:cols(false),rows:L.map(r=>row(r,false)),foot:foot(L,false,'إجمالي المشروع ('+L.length+' بند)')})}
+  return{sheets};
+}

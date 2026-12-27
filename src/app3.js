@@ -23,7 +23,7 @@ function xlModel(m){
 }
 async function exportXlsx(name,m){
   if(!m){toast('لا يوجد تقرير لتصديره');return}
-  const{model,cols,rows,foot}=xlModel(m);
+  const{model,cols,rows,foot}=m.xlFn?{model:m.xlFn(),cols:[],rows:[],foot:null}:xlModel(m);
   let bytes;try{bytes=await native.xlsxBuild(model)}catch(e){bytes=null}
   if(bytes){const f=await native.saveFile(fname(plain(name),iso(TODAY))+'.xlsx',new Uint8Array(bytes));if(f)toast('تم الحفظ');return}
   const aoa=[[model.sheets[0].title],[model.sheets[0].sub],[],model.sheets[0].cols.map(c=>c.h),...rows.filter(r=>!r.grp).map(r=>r.cells)];if(foot)aoa.push(foot);
