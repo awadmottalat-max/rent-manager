@@ -107,13 +107,15 @@ function tabSv(all,dom){
   dom=dom||'sv';const DN=dom==='wt'?'wat':'svc',DL=dom==='wt'?'رسوم المياه':'رسوم الخدمات',D=S.rp,p=id=>(P()[id]||{}).name||'',stt=x=>svRem(x)<=0.005?'paid':svLate(x)?'late':'open',SL={paid:'مسدد',late:'متأخر',open:'مستحق'};
   const list=SV().filter(x=>svIn(x,DN)&&MS(D.p,x.pid)&&MS(D.ss,stt(x)));
   const tot=sum(list,x=>+x.total||0),pd_=sum(list,svPaid),rem=sum(list,svRem);
-  const cols=[{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'البند',k:'t'},{h:'السنة',k:'d'},{h:'الاستحقاق',k:'d'},{h:'الإجمالي',k:'n'},{h:'المسدد',k:'n'},{h:'المتبقي',k:'n'},{h:'الحالة',k:'t'}];
-  const rows=list.map(x=>({cls:stt(x)==='late'?'late':'',cells:[esc(p(x.pid)),esc(x.unit),esc(svLab(x)),x.year||'',x.due?'<bdi>'+esc(x.due)+'</bdi>':'—',fm(+x.total||0),fm(svPaid(x)),fm(svRem(x)),SL[stt(x)]]}));
-  const foot=['الإجمالي ('+list.length+' بند)',fm(tot),fm(pd_),fm(rem)];
-  S.pm={title:'تقرير '+DL,sub:list.length+' بند'+(D.p?' — '+MSV(D.p).map(pname).join('، '):' — كل المشاريع'),cols,rows,foot,footSpan:5};
+  const R=svRepRows(list,dom),wat=dom==='wt',items=new Set(R.map(r=>r.item)).size>1;
+  const cols=[{h:'المشروع',k:'t'},{h:'المالك',k:'t'},{h:'الوحدة',k:'t'}].concat(items?[{h:'البند',k:'t'}]:[]).concat(wat?[{h:'تاريخ استلام الوحدة',k:'d'}]:[]).concat([{h:'تاريخ الاستحقاق',k:'d'},{h:'المبلغ المستحق',k:'n'},{h:'المبلغ المسدد',k:'n'},{h:'المبلغ المتبقي',k:'n'},{h:'الحالة',k:'t'}]);
+  const rows=R.map(r=>({cls:r.st==='late'?'late':'',cells:[esc(r.pj),esc(r.owner)||'—',esc(r.unit)].concat(items?[esc(r.item)]:[]).concat(wat?[r.hand?'<bdi>'+esc(r.hand)+'</bdi>':'—']:[]).concat([r.due?'<bdi>'+esc(r.due)+'</bdi>':'—',fm(r.tot),fm(r.paid),fm(r.rem),r.stl])}));
+  const lead=cols.length-4,foot=Array(cols.length).fill('');foot[0]='الإجمالي ('+list.length+' بند)';foot[lead]=fm(tot);foot[lead+1]=fm(pd_);foot[lead+2]=fm(rem);
+  S.pm={title:'تقرير '+DL,sub:list.length+' بند'+(D.p?' — '+MSV(D.p).map(pname).join('، '):' — كل المشاريع'),cols,rows,foot,footSpan:0,noGrp:true,docFn:()=>svRepDoc(dom,R,{title:'تقرير '+DL,sub:list.length+' بند'+(D.p?' — '+MSV(D.p).map(pname).join('، '):' — كل المشاريع')})};
+  const sfoot=[ 'الإجمالي ('+list.length+' بند)',fm(tot),fm(pd_),fm(rem)];
   return `<div class="bar">${msel('rp.p',PL(),'كل المشاريع')}${msel('rp.ss',Object.entries(SL),'كل الحالات')}${pbtn('list')}</div>
 <div class="kpis sm"><div class="kp static"><span>البنود</span><b>${list.length}</b></div><div class="kp static"><span>الإجمالي</span><b>${fm(tot)}</b></div><div class="kp static"><span>المسدد</span><b>${fm(pd_)}</b></div><div class="kp static"><span>المتبقي</span><b class="l">${fm(rem)}</b></div></div>
-${rows.length?T(cols,rows,{foot,footSpan:5}):'<p class="empty">لا توجد بنود.</p>'}`;
+${rows.length?T(cols,rows,{foot:sfoot,footSpan:lead}):'<p class="empty">لا توجد بنود.</p>'}`;
 }
 VF.rep=function(all){
   const A=curApp(),D=S.rp;ALLR=all;if(!A.rep.includes(D.tab))D.tab=A.rep[0];

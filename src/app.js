@@ -856,7 +856,7 @@ function contractsCsv(){
 }
 function docFor(k){
   let html,name,title;
-  if(k==='list'){if(S.view==='due'||S.view==='flow'){const D=S.view==='due'?S.due:S.flow;D.print=true;S.pm=dueModel(rowsI(),D);D.print=false}html=listDoc();title=S.pm.title;name=fname(plain(S.pm.title),iso(TODAY))+'.pdf'}
+  if(k==='list'){if(S.view==='due'||S.view==='flow'){const D=S.view==='due'?S.due:S.flow;D.print=true;S.pm=dueModel(rowsI(),D);D.print=false}html=(S.pm&&S.pm.docFn)?S.pm.docFn():listDoc();title=S.pm.title;name=fname(plain(S.pm.title),iso(TODAY))+'.pdf'}
   else if(k==='contract'){const x=cur();if(!x)return;html=contractDoc(x);title='عقد '+x.c.unit;name=fname('عقد إيجار',x.c.tenant,funit(x.c.unit))+'.pdf'}
   else if(k==='owner'){html=docHtml({title:'كشف حساب مالك: '+esc(S.on),sub:'بتاريخ '+iso(TODAY),body:ownerBody(S.on,true)});title='كشف حساب مالك';name=fname('كشف حساب مالك',S.on)+'.pdf'}
   else if(k==='proj'){const p=P()[S.pj];html=docHtml({title:'وحدات مشروع: '+esc(p.name),sub:esc(p.address||''),land:true,pid:S.pj,body:projUnits(S.pj,true)});title='وحدات مشروع';name=fname('وحدات مشروع',p.name)+'.pdf'}

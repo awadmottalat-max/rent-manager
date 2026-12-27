@@ -19,7 +19,7 @@ async function watImport(pre){
     const acc=r2(num(g('a'))),paid0=r2(num(g('pd'))),cr=r2(num(g('cr')));credit+=cr;
     const paid=Math.min(paid0,acc),isEx=/^(true|نعم|1)$/i.test(String(g('ex')).trim());if(isEx)exempt++;
     pm[pr[0]]=(pm[pr[0]]||0)+1;
-    good.push({pid:pr[0],pn:pr[1].name,unit,owner:String(g('o')).trim(),phone:String(g('ph')).trim(),acc,paid,until:dt(g('t'))||'2026-12-31',isEx});if(acc<=0)zero++;
+    good.push({pid:pr[0],pn:pr[1].name,unit,hand:dt(g('h')),owner:String(g('o')).trim(),phone:String(g('ph')).trim(),acc,paid,until:dt(g('t'))||'2026-12-31',isEx});if(acc<=0)zero++;
   });
   if(!good.length){toast(bad.length?bad[0]:'لا توجد صفوف صالحة');return}
   const TYPE=SV_DOM.wat.type,year=+(good[0].until||'2026').slice(0,4);
@@ -38,6 +38,7 @@ async function watImport(pre){
       let fu=FU().find(z=>z.pid===o.pid&&normU(z.no)===normU(o.unit));
       if(!exist(o)){fu={id:'f'+uid(),pid:o.pid,no:o.unit,owner:'',phone:'',amt:0};FU().push(fu);nu++}
       if(fu){if(o.owner&&!fu.owner)fu.owner=o.owner;if(o.phone&&!fu.phone)fu.phone=o.phone}
+      if(o.hand){if(fu&&!fu.hand)fu.hand=o.hand;const pu0=((P()[o.pid]||{}).units||[]).find(z=>normU(z.no)===normU(o.unit));if(pu0&&!pu0.hand)pu0.hand=o.hand}
       if(!(o.acc>0)||dupF(o)||unsoldO(o))continue;
       const no=S.db.settings.nextSvc||1;S.db.settings.nextSvc=no+1;const vr=svVat();
       const x={id:'s'+uid(),no,pid:o.pid,unit:o.unit,type:TYPE,year,per:'سنوي',party:'owner',name:o.owner||svPartyName(o.pid,o.unit,'owner'),base:r2(o.acc/(1+vr/100)),vat:vr,total:o.acc,payee:'company',due:o.until,note:'مستحق حتى '+o.until+' — مرحَّل من ملف رسوم المياه المعتمد',pays:[],log:[{at:mtTime(),text:'استيراد رصيد رسوم المياه حتى '+o.until+': مستحق '+fm(o.acc)+'، مسدد '+fm(o.paid)}],created:today};

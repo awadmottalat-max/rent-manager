@@ -69,8 +69,8 @@ function svTools(dom,all,det){
 function svUnitForm(dom,pid,unit){
   const pids=Object.keys(P());if(!pids.length){toast('أضف مشروعًا أولًا');return}
   const ed=!!unit,pidv=pid||MSV(S[SV_DOM[dom||'svc'].pf].p)[0]||pids[0],c=ed?mtCtx(pidv,unit):{},fu=ed?FU().find(f=>f.pid===pidv&&normU(f.no)===normU(unit)):null;
-  formDlg({title:ed?'تعديل الوحدة والمالك — '+unit:'إضافة وحدة ومالك',save:'حفظ',vals:{pid:pidv,unit:unit||'',owner:c.owner||'',phone:(fu&&fu.phone)||''},fields:[
-    {k:'pid',l:'المشروع',t:'select',opts:pids.map(k=>[k,P()[k].name])},{k:'unit',l:'رقم الوحدة *'},{k:'owner',l:'اسم المالك *'},{k:'phone',l:'جوال المالك (واتساب)'},
+  formDlg({title:ed?'تعديل الوحدة والمالك — '+unit:'إضافة وحدة ومالك',save:'حفظ',vals:{pid:pidv,unit:unit||'',owner:c.owner||'',phone:(fu&&fu.phone)||'',hand:ed?svHand(pidv,unit):''},fields:[
+    {k:'pid',l:'المشروع',t:'select',opts:pids.map(k=>[k,P()[k].name])},{k:'unit',l:'رقم الوحدة *'},{k:'owner',l:'اسم المالك *'},{k:'phone',l:'جوال المالك (واتساب)'},{k:'hand',l:'تاريخ استلام الوحدة (يظهر في تقرير رسوم المياه)',t:'date'},
     {t:'info',k:'i',html:'<p class="sub">تظهر الوحدة والمالك في رسوم الخدمات والمياه والصيانة والمخزون. إن كانت الوحدة مرتبطة بعقد إيجار فاسم المالك يؤخذ من العقد أولًا.</p>'}],
     onSave:o=>{const u=nm(o.unit),ow=nm(o.owner);if(!o.pid||!P()[o.pid])return 'اختر المشروع';if(!u)return 'أدخل رقم الوحدة';if(!ow)return 'أدخل اسم المالك';
       const p=P()[o.pid],k=normU(u);
@@ -78,8 +78,8 @@ function svUnitForm(dom,pid,unit){
       let f=FU().find(z=>z.pid===pidv&&normU(z.no)===normU(unit||u));
       if(!ed&&mtUnits(o.pid).some(z=>normU(z)===k)){f=FU().find(z=>z.pid===o.pid&&normU(z.no)===k)}
       if(!f){f={id:'f'+uid(),pid:o.pid,no:u,owner:'',phone:'',amt:0};FU().push(f)}
-      const oldNo=f.no,oldPid=f.pid;Object.assign(f,{pid:o.pid,no:u,owner:ow,phone:nm(o.phone)});
-      const pu=(p.units||[]).find(z=>normU(z.no)===k);if(pu)pu.owner=ow;
+      const oldNo=f.no,oldPid=f.pid;Object.assign(f,{pid:o.pid,no:u,owner:ow,phone:nm(o.phone),hand:o.hand||''});
+      const pu=(p.units||[]).find(z=>normU(z.no)===k);if(pu){pu.owner=ow;pu.hand=o.hand||''}
       let n=0;for(const x of SV()){if(x.party==='owner'&&x.pid===oldPid&&normU(x.unit)===normU(oldNo)){x.pid=o.pid;x.unit=u;x.name=ow;n++}}
       persist();render();if(S._spkRet){S._spkRet=0;SPK.own='';spkRender()}toast((ed?'تم تعديل الوحدة والمالك':'تمت إضافة الوحدة والمالك')+(n?' — حُدّثت '+n+' رسوم':''))}});
 }

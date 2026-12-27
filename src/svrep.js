@@ -1,0 +1,33 @@
+/* تقارير رسوم المياه والخدمات — تصميم مطبوع احترافي: المالك، الوحدة، تاريخ الاستلام (للمياه)، الاستحقاق، المستحق/المسدد/المتبقي، الحالة، إجماليات المشاريع والإجمالي الكلي */
+const svHand=(pid,unit)=>{try{const k=normU(unit),f=(typeof FU==='function'?FU():[]).find(z=>z.pid===pid&&normU(z.no)===k),pu=((P()[pid]||{}).units||[]).find(z=>normU(z.no)===k);return(f&&f.hand)||(pu&&pu.hand)||''}catch{return ''}};
+const svOwnerOf=x=>{try{return String(x.name||(typeof svPartyName==='function'?svPartyName(x.pid,x.unit,'owner'):'')||'').trim()}catch{return String(x.name||'')}};
+function svRepRows(list,dom){
+  const stt=x=>svRem(x)<=0.005?'paid':svLate(x)?'late':'open',SL={paid:'مسدد',late:'متأخر',open:'مستحق'};
+  return list.map(x=>({pid:x.pid,pj:(P()[x.pid]||{}).name||'',owner:svOwnerOf(x),unit:String(x.unit||''),item:svLab(x),hand:dom==='wt'?svHand(x.pid,x.unit):'',due:x.due||'',tot:+x.total||0,paid:svPaid(x),rem:svRem(x),st:stt(x),stl:SL[stt(x)]}))
+   .sort((a,b)=>a.pj.localeCompare(b.pj,'ar')||String(a.unit).localeCompare(String(b.unit),'ar',{numeric:true})||String(a.due).localeCompare(String(b.due)));
+}
+function svRepDoc(dom,R,meta){
+  const wat=dom==='wt',n=v=>fm(Math.round(v*100)/100),sum=(L,k)=>L.reduce((a,r)=>a+(+r[k]||0),0);
+  const items=new Set(R.map(r=>r.item)).size>1,pjs=[...new Set(R.map(r=>r.pj))];
+  const lead=2+(items?1:0)+(wat?1:0)+1; // مالك + وحدة [+بند] [+استلام] + استحقاق
+  const heads=['المالك','الوحدة'].concat(items?['البند']:[]).concat(wat?['تاريخ استلام الوحدة']:[]).concat(['تاريخ الاستحقاق','المبلغ المستحق','المبلغ المسدد','المبلغ المتبقي','الحالة']);
+  const row=r=>`<tr class="${r.st}"><td class="svo">${esc(r.owner)||'<span class="svm">— بلا اسم —</span>'}</td><td class="svu">${esc(r.unit)}</td>${items?`<td class="svi">${esc(r.item)}</td>`:''}${wat?`<td class="svd">${r.hand?'<bdi>'+esc(r.hand)+'</bdi>':'<span class="svm">—</span>'}</td>`:''}<td class="svd">${r.due?'<bdi>'+esc(r.due)+'</bdi>':'—'}</td><td class="svn">${n(r.tot)}</td><td class="svn">${n(r.paid)}</td><td class="svn svr2">${n(r.rem)}</td><td class="svs"><span class="svp ${r.st}">${r.stl}</span></td></tr>`;
+  const totRow=(lab,L,cls)=>`<tr class="${cls}"><td colspan="${lead}">${lab}</td><td class="svn">${n(sum(L,'tot'))}</td><td class="svn">${n(sum(L,'paid'))}</td><td class="svn">${n(sum(L,'rem'))}</td><td class="svs">${sum(L,'tot')>0.005?Math.round(1000*sum(L,'paid')/sum(L,'tot'))/10+'%':''}</td></tr>`;
+  let body='';
+  for(const pj of pjs){const L=R.filter(r=>r.pj===pj);
+    body+=`<tr class="svpj"><td colspan="${lead+4}"><b><bdi>${esc(pj)||'—'}</bdi></b><span><bdi>${L.length}</bdi> بند</span></td></tr>`+L.map(row).join('');
+    if(pjs.length>1)body+=totRow('إجمالي مشروع '+esc(pj)+' ('+L.length+' بند)',L,'svsub')}
+  const T0=sum(R,'tot'),P0=sum(R,'paid'),M0=sum(R,'rem'),pc=T0>0.005?Math.round(1000*P0/T0)/10:0,late=R.filter(r=>r.st==='late').length;
+  const css=`<style>.svr .svk{display:flex;gap:10px;margin:2px 0 14px}.svr .svk div{flex:1;border:1px solid #d9dfec;border-top:3px solid #c9a24a;border-radius:8px;padding:8px 12px;background:#fbfcff}.svr .svk small{display:block;color:#6b7690;font-size:10.5px}.svr .svk b{font-size:16px;color:#14234b;font-variant-numeric:tabular-nums}.svr .svk .svrd b{color:#b42318}.svr .svk .svgn b{color:#067647}
+.svr table{width:100%;border-collapse:collapse;font-size:11.5px}.svr thead th{background:#14234b;color:#fff;padding:8px 8px;font-weight:700;border-bottom:3px solid #c9a24a;text-align:center;white-space:nowrap}
+.svr td{padding:6px 8px;border-bottom:1px solid #e6eaf3;vertical-align:middle}.svr tbody tr:nth-child(even):not(.svpj):not(.svsub){background:#f8f9fc}.svr td.svo{font-weight:600;color:#14234b}.svr td.svu{font-weight:700;text-align:center}.svr td.svi{color:#55607a}.svr td.svd{text-align:center;color:#33405e}.svr .svm{color:#9aa3b8}
+.svr td.svn{text-align:left;direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}.svr td.svr2{color:#14234b}.svr tr.late td.svr2{color:#b42318}.svr tr.paid td.svr2{color:#067647}.svr td.svs{text-align:center}
+.svr .svp{display:inline-block;padding:1px 10px;border-radius:999px;font-size:10.5px;font-weight:700;border:1px solid}.svr .svp.paid{background:#e8f7ee;color:#067647;border-color:#a6dfbd}.svr .svp.late{background:#fdecec;color:#b42318;border-color:#f3b4b0}.svr .svp.open{background:#fff6e0;color:#8a5a00;border-color:#efcf86}
+.svr tr.svpj td{background:#e7ecf7;color:#14234b;padding:8px 10px;border-top:2px solid #14234b;font-size:12.5px}.svr tr.svpj span{margin-inline-start:10px;color:#55607a;font-size:10.5px;font-weight:400}
+.svr tr.svsub td{background:#f1f4fb;font-weight:800;color:#14234b;border-top:1px solid #9aa8cc;border-bottom:2px solid #9aa8cc}.svr tr.svsub td.svs{font-size:10.5px}
+.svr tfoot td{background:#14234b!important;color:#fff!important;font-weight:800;font-size:12.5px;padding:10px 8px;border-top:3px solid #c9a24a;opacity:1!important}.svr tfoot td.svn{color:#f3d58a!important;font-size:13.5px}.svr tfoot td.svs{color:#f3d58a!important}
+.svr tr{break-inside:avoid}.svr thead{display:table-header-group}.svr tfoot{display:table-row-group}</style>`;
+  const kp=`<div class="svk"><div><small>عدد البنود</small><b>${R.length}</b></div><div><small>إجمالي المستحق</small><b>${n(T0)}</b></div><div class="svgn"><small>إجمالي المسدد</small><b>${n(P0)}</b></div><div class="svrd"><small>إجمالي المتبقي</small><b>${n(M0)}</b></div><div><small>نسبة التحصيل${late?' · '+late+' متأخر':''}</small><b>${pc}%</b></div></div>`;
+  const tbl=`<table><thead><tr>${heads.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${body||`<tr><td colspan="${lead+4}" style="text-align:center;padding:24px;color:#8a93a8">لا توجد بنود مطابقة.</td></tr>`}</tbody><tfoot>${totRow('الإجمالي الكلي'+(pjs.length>1?' — '+pjs.length+' مشاريع':'')+' ('+R.length+' بند)',R,'')}</tfoot></table>`;
+  return docHtml({title:meta.title,sub:meta.sub,land:true,body:css+'<div class="svr">'+(R.length?kp:'')+tbl+'</div>'});
+}
