@@ -52,15 +52,17 @@ function attCommit(){for(const k in ATT.reg)for(const f of ATT.reg[k].removed)na
 function attDiscard(){for(const k in ATT.reg)for(const f of ATT.reg[k].added)native.attDel(f.f);ATT.reg={}}
 document.getElementById('frm').addEventListener('close',()=>{attDiscard();ATT.dlg=null});
 /* مرفقات كيان محفوظ (عقد، دفعة…) تُدار مباشرة */
-function attDlg(title,getEnt){
-  const e=getEnt();if(!e)return;ATT.dlg={getEnt,title};
+const attOK=()=>!(S.cl&&S.cl.on&&S.cl.ro);
+const attBtn=(a,attrs,files,t)=>`<button class="btn sm" data-a="${a}" ${attrs} title="${t||'مرفقات الحركة — إضافة أو عرض بعد الحفظ'}">📎${(files||[]).length?' '+files.length:''}</button>`;
+function attDlg(title,getEnt,after){
+  const e=getEnt();if(!e)return;ATT.dlg={getEnt,title,after};
   const paint=()=>{const e=getEnt();const L=e.files||[];
     $('#frm').innerHTML=`<div class="dh"><h2>المرفقات — ${esc(title)}</h2><button class="x" data-a="fclose" aria-label="إغلاق">✕</button></div>
 <div class="fg"><div class="full">${L.length?`<table class="t"><thead><tr><th>الملف</th><th>الحجم</th><th>التاريخ</th><th></th></tr></thead><tbody>${L.map((f,i)=>`<tr><td><b>${esc(f.name)}</b></td><td>${fsz(f.size||0)}</td><td>${esc(f.added||'')}</td><td><button class="btn sm" data-a="attOpen" data-f="${esc(f.f)}">فتح</button> <button class="btn sm dng" data-a="attRmD" data-i="${i}">حذف</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">لا توجد مرفقات بعد. أرفق العقد الموقّع، الهوية، السجل التجاري، إيصال الحوالة، أو أي مستند داعم.</p>'}</div></div>
 <div class="ft"><button class="btn p" data-a="attAddD">+ إرفاق ملفات</button><button class="btn" data-a="fclose">إغلاق</button></div>`};
   ATT.paint=paint;paint();if(!$('#frm').open)$('#frm').showModal();
 }
-const attAfter=()=>{persist();ATT.paint&&ATT.paint();if($('#det').open&&typeof fillDet==='function')fillDet();render()};
+const attAfter=()=>{persist();ATT.paint&&ATT.paint();if($('#det').open&&typeof fillDet==='function')fillDet();render();try{ATT.dlg&&ATT.dlg.after&&ATT.dlg.after()}catch{}};
 Object.assign(act,{
   attAdd:async b=>{const s=ATT.reg[b.dataset.k];if(!s)return;const L=await native.attAdd();for(const f of L){s.list.push(f);s.added.push(f)}attRender(b.dataset.k)},
   attRm:b=>{const k=b.dataset.k,s=ATT.reg[k],i=+b.dataset.i,f=s.list[i];if(!f)return;s.list.splice(i,1);
