@@ -189,13 +189,13 @@ function anPrefill(){
 }
 let _pva=null;
 function docPv(html,title,pdfName){_pvh=html;_pvn=pdfName||(safe(plain(title||'report').replace(/^معاينة\s+(ال)?/,''))+'.pdf');let d=document.getElementById('pvd');if(!d){d=document.createElement('dialog');d.id='pvd';document.body.appendChild(d)}
-  d.innerHTML=`<div class="dh"><div><h2>${title}</h2><p>كما سيظهر في المطبوع — للمراجعة فقط</p></div><button class="x" data-a="pvClose" aria-label="إغلاق">✕</button></div><div class="db pvbody"><div class="pvpage">${html}</div></div><div class="ft"><button class="btn" data-a="pvClose">إغلاق المعاينة</button><button class="btn" data-a="pvPdf">حفظ PDF</button><button class="btn p" data-a="pvPrint">طباعة</button></div>`;if(!d.open)d.showModal();pvFit()}
+  d.innerHTML=`<div class="dh"><div><h2>${title}</h2><p>كما سيظهر في المطبوع — للمراجعة فقط</p></div><div class="pvbt"><button class="x mn" data-a="pvMin" aria-label="تصغير" title="تصغير — أكمل العمل في شاشة أخرى وارجع إليها من الشريط السفلي">–</button><button class="x" data-a="pvClose" aria-label="إغلاق" title="إغلاق">✕</button></div></div><div class="db pvbody"><div class="pvpage">${html}</div></div><div class="ft"><button class="btn" data-a="pvClose">إغلاق المعاينة</button><button class="btn" data-a="pvPdf">حفظ PDF</button><button class="btn p" data-a="pvPrint">طباعة</button></div>`;if(!d.open)d.showModal();pvFit()}
 let _pvh=null,_pvn=null;
 function pvFit(){const d=document.getElementById('pvd'),pg=d&&d.querySelector('.pvpage'),bd=d&&d.querySelector('.pvbody');if(!pg||!bd)return;const l=!!pg.querySelector('.doc.land');pg.classList.toggle('land',l);pg.style.zoom='';const need=pg.scrollWidth,have=bd.clientWidth-36;if(need>have&&have>300)pg.style.zoom=Math.max(.5,have/need).toFixed(3)}
 window.addEventListener('resize',()=>{if(document.getElementById('pvd')?.open)pvFit()});
 function anPreviewDlg(a){
   _pva=a;_pvh=null;let d=document.getElementById('pvd');if(!d){d=document.createElement('dialog');d.id='pvd';document.body.appendChild(d)}
-  d.innerHTML=`<div class="dh"><div><h2>معاينة التحليل المالي</h2><p>كما سيظهر في المطبوع — للمراجعة فقط</p></div><button class="x" data-a="pvClose" aria-label="إغلاق">✕</button></div><div class="db pvbody"><div class="pvpage">${anDoc(a)}</div></div><div class="ft"><button class="btn" data-a="pvClose">إغلاق المعاينة</button><button class="btn" data-a="pvPrint">طباعة / حفظ PDF (اختياري)</button></div>`;
+  d.innerHTML=`<div class="dh"><div><h2>معاينة التحليل المالي</h2><p>كما سيظهر في المطبوع — للمراجعة فقط</p></div><div class="pvbt"><button class="x mn" data-a="pvMin" aria-label="تصغير" title="تصغير — أكمل العمل في شاشة أخرى وارجع إليها من الشريط السفلي">–</button><button class="x" data-a="pvClose" aria-label="إغلاق" title="إغلاق">✕</button></div></div><div class="db pvbody"><div class="pvpage">${anDoc(a)}</div></div><div class="ft"><button class="btn" data-a="pvClose">إغلاق المعاينة</button><button class="btn" data-a="pvPrint">طباعة / حفظ PDF (اختياري)</button></div>`;
   if(!d.open)d.showModal();
 }
 const anCtype=(pid,c)=>{const p=P()[pid];if(!p||!c)return '';const k=normU(c.unit),t=nzs(c.tenant||''),s=pd(c.start)||0;return (p.contracts||[]).some(o=>o!==c&&normU(o.unit)===k&&nzs(o.tenant||'')===t&&(pd(o.start)||0)<s)?'renew':'new'};
@@ -298,4 +298,14 @@ document.addEventListener('change',e=>{
 });
 if(typeof printDoc==='function'){/* قائمة الطباعة العامة تستخدم S.pm المعدّ في كل عرض */}
 
+
+/* تصغير المعاينة: تبقى في شريط سفلي (يمكن تصغير أكثر من معاينة) والرجوع إليها بنقرة */
+const PVM=[];
+function pvDock(){let k=document.getElementById('pvdock');if(!k){k=document.createElement('div');k.id='pvdock';document.body.appendChild(k)}
+  k.hidden=!PVM.length;k.innerHTML=PVM.map(m=>`<div class="pvch"><button class="pvo" data-a="pvRes" data-i="${m.id}" title="فتح المعاينة">▣ ${esc(m.title)}</button><button class="pvx" data-a="pvDel" data-i="${m.id}" aria-label="إغلاق" title="إغلاق المعاينة">✕</button></div>`).join('')}
+Object.assign(act,{pvMin:()=>{const d=document.getElementById('pvd');if(!d||!d.open)return;
+    PVM.push({id:'m'+Date.now().toString(36)+PVM.length,title:(d.querySelector('h2')||{}).textContent||'معاينة',dlg:d.innerHTML,h:_pvh,n:_pvn,a:_pva});if(PVM.length>8)PVM.shift();d.close();pvDock()},
+  pvRes:b=>{const i=PVM.findIndex(m=>m.id===b.dataset.i);if(i<0)return;const m=PVM.splice(i,1)[0];let d=document.getElementById('pvd');if(!d){d=document.createElement('dialog');d.id='pvd';document.body.appendChild(d)}
+    _pvh=m.h;_pvn=m.n;_pva=m.a;d.innerHTML=m.dlg;if(!d.open)d.showModal();pvFit();pvDock()},
+  pvDel:b=>{const i=PVM.findIndex(m=>m.id===b.dataset.i);if(i>=0)PVM.splice(i,1);pvDock()}});
 Object.assign(act,{pvClose:()=>{const d=document.getElementById('pvd');if(d&&d.open)d.close()},pvPdf:()=>{if(_pvh)printArea(_pvh,_pvn)},pvPrint:()=>{if(_pvh)printArea(_pvh,null,_pvn);else if(_pva)printArea(anDoc(_pva),null,fname('تحليل مالي',_pva.unit?funit(_pva.unit):'',_pva.owner)+'.pdf')}});

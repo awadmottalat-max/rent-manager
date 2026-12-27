@@ -266,3 +266,8 @@ html[data-theme="dark"] .tw thead{filter:none}
 .bellp .bc .rn{font-size:12px;color:#8a5a00;font-style:normal}
 
 #frm .pcf{margin:8px 20px 0;padding:9px 12px;border-radius:10px;background:#fff8e6;border:1px solid #e6c36a;color:#7a5200;font-size:13px}
+
+#pvd .pvbt{display:flex;align-items:center;gap:2px}#pvd .pvbt .x{font-size:20px;line-height:1;border-radius:8px}#pvd .pvbt .mn{font-weight:700}
+#pvdock{position:fixed;inset-inline-end:16px;bottom:14px;z-index:60;display:flex;flex-direction:row-reverse;flex-wrap:wrap;gap:8px;max-width:calc(100vw - 32px);justify-content:flex-start}#pvdock[hidden]{display:none!important}
+#pvdock .pvch{display:flex;align-items:center;background:#14234b;color:#fff;border:1px solid #c9a24a;border-radius:10px;box-shadow:0 6px 18px rgba(10,20,50,.35);overflow:hidden}
+#pvdock .pvch button{all:unset;cursor:pointer;color:#fff;padding:8px 12px;font-size:13px;font-weight:600;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}#pvdock .pvch button:hover{background:#1f3470}#pvdock .pvch .pvx{padding:8px 10px;border-inline-start:1px solid rgba(255,255,255,.2);font-size:12px;opacity:.85}
