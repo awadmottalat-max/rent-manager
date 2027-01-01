@@ -17,7 +17,7 @@ function tabUd(){
   const all=udRows(),L=all.filter(r=>MS(D.p,r.pid)&&MS(D.udm,r.managed?'m':'o')&&MS(D.udo,r.rented?'rented':'vacant')&&(!Q||hitQ(Q,r.unit,r.owner,r.tenant,r.pj)));
   const cols=[{h:'#',k:'n'},{h:'المشروع',k:'t'},{h:'الوحدة',k:'t'},{h:'المالك',k:'t'},{h:'المستأجر',k:'t'},{h:'الحالة',k:'t'}];
   const rows=L.map((r,i)=>({cells:[i+1,esc(r.pj),'<b>'+esc(r.unit)+'</b>',esc(r.owner)||'—',esc(r.tenant)||'—',esc(r.st)]}));
-  const n=(f)=>L.filter(f).length,foot=['','الإجمالي ('+L.length+' وحدة)','','','مؤجرة: '+n(r=>r.rented),'خارج الإدارة: '+n(r=>!r.managed)];
+  const n=(f)=>L.filter(f).length,foot=['','الإجمالي ('+L.length+' وحدة)','','غير مؤجرة (ضمن الإدارة): '+n(r=>r.managed&&!r.rented),'مؤجرة: '+n(r=>r.rented),'خارج الإدارة: '+n(r=>!r.managed)];
   const sub=L.length+' وحدة'+(D.p?' — '+MSV(D.p).map(pname).join('، '):' — كل المشاريع');
   S.pm={title:'دليل الوحدات والملاك والمستأجرين',sub,cols,rows,foot,footSpan:0,noGrp:false,
     kpis:[{l:'عدد الوحدات',v:fm(L.length)},{l:'مؤجرة',v:fm(n(r=>r.rented))},{l:'غير مؤجرة',v:fm(n(r=>r.managed&&!r.rented))},{l:'خارج إدارة الأملاك',v:fm(n(r=>!r.managed))},{l:'بلا اسم مالك',v:fm(n(r=>!r.owner))}]};
