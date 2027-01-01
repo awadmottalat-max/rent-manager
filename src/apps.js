@@ -2,13 +2,13 @@
 /* التطبيقات الداخلية: إيجار · صيانة · خدمات · إدارة
    تقسيم في العرض فقط — البيانات واحدة ومترابطة، وكل تطبيق مربوط بدور المستخدم وسلسلة الموافقات. */
 const APPS=[
- {k:'rent',l:'إيجار',d:'العقود والتحصيل والملاك والمشاريع',ic:'building-2',views:['hub','projects','projfile','desk','chances','contracts','avail','heat','unit360','renew','alerts','coll','ext','ended','due','dueproj','ownstmt','mgmtrep','cmpproj','profit','tscore','risk','flow','kpi','people','tenants','agr','props','owners','inv','fin'],kinds:['contract','rent_pay','fee_pay','agreement','analysis'],rep:['ov','owner','tenant','mc','tab'],reps:['pay','age','proj','own','ded','units']},
+ {k:'rent',l:'إيجار',d:'العقود والتحصيل والملاك والمشاريع',ic:'building-2',views:['hub','projects','projfile','desk','chances','contracts','avail','heat','unit360','renew','alerts','coll','ext','ended','due','dueproj','ownstmt','mgmtrep','cmpproj','profit','tscore','risk','flow','kpi','people','tenants','agr','props','owners','inv','fin'],kinds:['contract','rent_pay','fee_pay','agreement','analysis'],rep:['ov','owner','tenant','mc','tab','ud'],reps:['pay','age','proj','own','ded','units']},
  {k:'rcpt',l:'الاستقبال',d:'تسجيل الطرود والمبالغ وطلبات الصيانة والنظافة',ic:'concierge-bell',views:['rcpt'],kinds:['other_pay','mt_quote'],rep:[],reps:[]},
- {k:'wat',l:'رسوم المياه',d:'رسوم المياه على الوحدات — إصدار وتحصيل وسداد',ic:'droplets',views:['wat'],kinds:['svc_pay'],rep:['wt'],reps:[]},
- {k:'svc',l:'رسوم الخدمات',d:'رسوم الخدمات واتحاد الملاك — إصدار وتحصيل ومتابعة',ic:'receipt',views:['svc','fee'],kinds:['svc_pay'],rep:['sv'],reps:[]},
- {k:'maint',l:'صيانة',d:'الصيانة والنظافة وعروض الأسعار',ic:'wrench',views:['quote','maint','pmplan','mtkpi'],kinds:['mt_quote','mt_close','mt_pay'],rep:['mt'],reps:[]},
+ {k:'wat',l:'رسوم المياه',d:'رسوم المياه على الوحدات — إصدار وتحصيل وسداد',ic:'droplets',views:['wat'],kinds:['svc_pay'],rep:['wt','ud'],reps:[]},
+ {k:'svc',l:'رسوم الخدمات',d:'رسوم الخدمات واتحاد الملاك — إصدار وتحصيل ومتابعة',ic:'receipt',views:['svc','fee'],kinds:['svc_pay'],rep:['sv','ud'],reps:[]},
+ {k:'maint',l:'صيانة',d:'الصيانة والنظافة وعروض الأسعار',ic:'wrench',views:['quote','maint','pmplan','mtkpi'],kinds:['mt_quote','mt_close','mt_pay'],rep:['mt','ud'],reps:[]},
  {k:'stock',l:'مخزون',d:'قطع الغيار والمواد — لكل مشروع مخزونه',ic:'package',views:['stk','stkmv','stkbuy'],kinds:[],rep:[],reps:[]},
- {k:'admin',l:'إدارة',d:'الموافقات والإعدادات وسجل التعديلات',ic:'shield-check',views:['audit','dq','docexp','lock','settings'],kinds:null,rep:['ov','owner','tenant','mc','tab','mt','sv','wt'],reps:['pay','age','proj','own','ded','units']}
+ {k:'admin',l:'إدارة',d:'الموافقات والإعدادات وسجل التعديلات',ic:'shield-check',views:['audit','dq','docexp','lock','settings'],kinds:null,rep:['ov','owner','tenant','mc','tab','mt','sv','wt','ud'],reps:['pay','age','proj','own','ded','units']}
 ];
 const APP_SHARED=['rep','approvals','help'];
 const appBy=k=>APPS.find(a=>a.k===k)||null;
@@ -131,9 +131,9 @@ ${rows.length?T(scols,srows,{foot:sfoot,footSpan:lead+(CAN?1:0)}):'<p class="emp
 }
 VF.rep=function(all){
   const A=curApp(),D=S.rp;ALLR=all;if(!A.rep.includes(D.tab))D.tab=A.rep[0];
-  const ownF=['ov','owner','tenant'].includes(D.tab),Q=String(D.q||'').trim();if(Q&&!ownF&&!['sv','wt','mt'].includes(D.tab))all=all.filter(x=>hitQ(Q,x.c.unit,x.c.owner,x.c.tenant,x.pn));
+  const ownF=['ov','owner','tenant'].includes(D.tab),Q=String(D.q||'').trim();if(Q&&!ownF&&!['sv','wt','mt','ud'].includes(D.tab))all=all.filter(x=>hitQ(Q,x.c.unit,x.c.owner,x.c.tenant,x.pn));
   const qbar=ownF?'':`<div class="bar rpq"><input type="search" id="rp_q" placeholder="بحث بالمالك أو الوحدة أو المستأجر… (افصل الأسماء بمسافة)" value="${esc(D.q||'')}"></div>`;
-  const body=qbar+(D.tab==='ov'?nameBar()+tabOv(all):D.tab==='owner'?tabOwner(all):D.tab==='tenant'?tabTenant(all):D.tab==='mc'?tabMc(all):D.tab==='mt'?tabMt(all):D.tab==='sv'?tabSv(all,'sv'):D.tab==='wt'?tabSv(all,'wt'):tabTables(all));
+  const body=qbar+(D.tab==='ov'?nameBar()+tabOv(all):D.tab==='owner'?tabOwner(all):D.tab==='tenant'?tabTenant(all):D.tab==='mc'?tabMc(all):D.tab==='mt'?tabMt(all):D.tab==='sv'?tabSv(all,'sv'):D.tab==='wt'?tabSv(all,'wt'):D.tab==='ud'?tabUd():tabTables(all));
   const tabs=RTALL.filter(([k])=>A.rep.includes(k));
   return `<h1>تقارير ${A.k==='admin'?'التطبيقات':'ال'+A.l}</h1><p class="sub">كل تقرير يُطبع ويُحفظ PDF ويُصدَّر Excel منسّقًا.</p>${tabs.length>1?`<div class="tabs">${tabs.map(([k,l])=>`<button data-a="rpTab" data-t="${k}" class="${D.tab===k?'on':''}">${l}</button>`).join('')}</div>`:''}${body}`;
 };

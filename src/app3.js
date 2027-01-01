@@ -237,7 +237,7 @@ function tabTables(all){
   return bar+html;
 }
 function rpRange(D){return `<label>من ${dateField('rp_from',D.from)}</label><label>إلى ${dateField('rp_to',D.to)}</label>`}
-const RT=[['ov','نظرة عامة'],['owner','كشف حساب مالك'],['tenant','كشف حساب مستأجر'],['mc','مقارنة الأشهر'],['tab','تقارير جدولية']];
+const RT=[['ov','نظرة عامة'],['owner','كشف حساب مالك'],['tenant','كشف حساب مستأجر'],['mc','مقارنة الأشهر'],['tab','تقارير جدولية'],['ud','دليل الوحدات']];
 /* ---------- مقارنة الأشهر: المتوقع مقابل المسدد لكل مشروع ---------- */
 function tabMc(all){
   const D=S.rp,yrs=new Set();for(const x of all)for(const i of x.r.inst)if(i.date!=null)yrs.add(+iso(i.date).slice(0,4));
